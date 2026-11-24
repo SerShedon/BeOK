@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Личный журнал энергобаланса с недельным обзором и короткими действиями."
+    />
+    <title>Энергобаланс | BeOK</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" type="module"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="shell header-inner">
+        <div>
+          <p class="eyebrow">BeOK / личный ритм</p>
+          <h1>Энергобаланс</h1>
+          <p class="header-copy">
+            Замечайте, что забирает ресурс, и собирайте небольшие способы его вернуть.
+          </p>
+        </div>
+        <div class="period-block" aria-label="Период обзора">
+          <span class="period-label">Обзор за 7 дней</span>
+          <strong id="period-label">...</strong>
+        </div>
+      </div>
+    </header>
+
+    <main class="shell main-content">
+      <section class="intro-row" aria-labelledby="intro-title">
+        <div>
+          <p class="section-index">01 / журнал</p>
+          <h2 id="intro-title">Что меняет ваш ресурс</h2>
+          <p class="section-copy">
+            Фиксируйте конкретные ситуации сразу или в конце дня. Через неделю здесь появятся
+            повторяющиеся паттерны, а не абстрактная оценка состояния.
+          </p>
+        </div>
+        <div class="summary-strip" aria-live="polite">
+          <div class="summary-item">
+            <strong id="drainer-count">0</strong>
+            <span>потерь энергии</span>
+          </div>
+          <div class="summary-item">
+            <strong id="restorer-count">0</strong>
+            <span>восстановителей</span>
+          </div>
+          <div class="summary-item accent-summary">
+            <strong id="average-impact">—</strong>
+            <span>среднее влияние</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="workspace-grid" aria-label="Журнал событий">
+        <article class="panel log-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="panel-index">Запись</p>
+              <h2>Добавить событие</h2>
+            </div>
+            <span class="status-dot" aria-hidden="true"></span>
+          </div>
+
+          <div class="segmented-control" role="group" aria-label="Тип события">
+            <button
+              class="segment is-active"
+              type="button"
+              aria-pressed="true"
+              data-kind="drainer"
+            >
+              Потеря энергии
+            </button>
+            <button
+              class="segment"
+              type="button"
+              aria-pressed="false"
+              data-kind="restorer"
+            >
+              Восстанавливает
+            </button>
+          </div>
+
+          <form id="event-form" class="event-form">
+            <div class="field">
+              <label for="event-type">Что произошло</label>
+              <input
+                id="event-type"
+                name="type"
+                type="text"
+                list="event-types"
+                placeholder="Например, созвон без паузы"
+                autocomplete="off"
+                required
+              />
+              <datalist id="event-types"></datalist>
+            </div>
+
+            <div class="field">
+              <label for="event-context">Контекст</label>
+              <textarea
+                id="event-context"
+                name="context"
+                rows="3"
+                placeholder="Где, с кем или после чего это случилось?"
+                required
+              ></textarea>
+            </div>
+
+            <div class="range-field">
+              <div class="range-label">
+                <label for="event-impact">Субъективное влияние</label>
+                <output id="impact-output" for="event-impact">3 / 5</output>
+              </div>
+              <input id="event-impact" name="impact" type="range" min="1" max="5" value="3" />
+              <div class="range-scale" aria-hidden="true"><span>почти не заметно</span><span>очень сильно</span></div>
+            </div>
+
+            <div class="range-field" id="effort-field" hidden>
+              <div class="range-label">
+                <label for="event-effort">Стоимость повторения</label>
+                <output id="effort-output" for="event-effort">2 / 5</output>
+              </div>
+              <input id="event-effort" name="effort" type="range" min="1" max="5" value="2" />
+              <div class="range-scale" aria-hidden="true"><span>легко встроить</span><span>требует усилий</span></div>
+            </div>
+
+            <button class="primary-button" type="submit">Сохранить потерю энергии</button>
+            <p class="form-note" id="form-note">Интенсивность — это ваша субъективная оценка, а не диагноз.</p>
+            <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+          </form>
+        </article>
+
+        <article class="panel journal-panel">
+          <div class="panel-heading journal-heading">
+            <div>
+              <p class="panel-index">Лента</p>
+              <h2>Последние записи</h2>
+            </div>
+            <span class="count-label" id="journal-count">0 записей</span>
+          </div>
+          <div class="journal-list" id="journal-list" aria-live="polite"></div>
+        </article>
+      </section>
+
+      <section class="insights-section" aria-labelledby="insights-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-index">02 / обзор</p>
+            <h2 id="insights-title">Повторяющиеся паттерны</h2>
+            <p class="section-copy">
+              Группировка показывает, что встречается чаще и сильнее влияет на ваш ресурс в текущем периоде.
+            </p>
+          </div>
+        </div>
+
+        <div class="insights-grid">
+          <article class="insight-panel drainer-insight">
+            <div class="insight-heading">
+              <div>
+                <span class="insight-mark drain-mark" aria-hidden="true"></span>
+                <h3>Потери энергии</h3>
+              </div>
+              <span class="insight-caption">частота и сила</span>
+            </div>
+            <div id="drainer-insights" class="metric-list"></div>
+          </article>
+
+          <article class="insight-panel restorer-insight">
+            <div class="insight-heading">
+              <div>
+                <span class="insight-mark restore-mark" aria-hidden="true"></span>
+                <h3>Восстановители</h3>
+              </div>
+              <span class="insight-caption">частота и отдача</span>
+            </div>
+            <div id="restorer-insights" class="metric-list"></div>
+          </article>
+        </div>
+
+        <div class="quick-win-band">
+          <div class="quick-win-title">
+            <span class="quick-win-icon" aria-hidden="true">+</span>
+            <div>
+              <p class="panel-index">Приоритет</p>
+              <h3>Quick wins</h3>
+            </div>
+          </div>
+          <div id="quick-wins" class="quick-win-content"></div>
+        </div>
+      </section>
+
+      <section class="actions-section" aria-labelledby="actions-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-index">03 / фокус недели</p>
+            <h2 id="actions-title">Следующие небольшие шаги</h2>
+            <p class="section-copy">
+              Короткий список на неделю: ожидаемый эффект и сложность видны до того, как вы решите попробовать.
+            </p>
+          </div>
+        </div>
+        <div id="actions-list" class="actions-list"></div>
+      </section>
+
+      <section class="actions-section" aria-labelledby="recovery-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-index">04 / восстановление</p>
+            <h2 id="recovery-title">Цель и ограниченный фокус-план</h2>
+            <p class="section-copy">
+              Сформулируйте один реалистичный фокус на короткий горизонт. Если цель слишком широкая, система попросит сузить ее.
+            </p>
+          </div>
+        </div>
+
+        <section class="workspace-grid" aria-label="Recovery focus">
+          <article class="panel log-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="panel-index">План</p>
+                <h2>Конструктор цели</h2>
+              </div>
+            </div>
+
+            <form id="recovery-form" class="event-form">
+              <div class="field">
+                <label for="goal-text">Цель восстановления</label>
+                <input
+                  id="goal-text"
+                  name="goalText"
+                  type="text"
+                  placeholder="Например, уменьшить вечернее истощение"
+                  autocomplete="off"
+                  required
+                />
+              </div>
+
+              <div class="field">
+                <label for="goal-horizon">Горизонт (дней)</label>
+                <input id="goal-horizon" name="goalHorizon" type="number" min="3" max="21" value="7" required />
+              </div>
+
+              <div class="field">
+                <label for="goal-criteria">Критерий прогресса</label>
+                <input
+                  id="goal-criteria"
+                  name="goalCriteria"
+                  type="text"
+                  placeholder="Например, 4 из 7 дней заканчиваю работу без перегруза"
+                  autocomplete="off"
+                  required
+                />
+              </div>
+
+              <div class="field">
+                <label for="focus-priorities">Приоритеты недели (до 3, по одному на строку)</label>
+                <textarea
+                  id="focus-priorities"
+                  name="priorities"
+                  rows="3"
+                  placeholder="1 важная рабочая задача&#10;Буфер между встречами"
+                  required
+                ></textarea>
+              </div>
+
+              <div class="field">
+                <label for="recovery-practices">Короткие практики (до 3, по одной на строку)</label>
+                <textarea
+                  id="recovery-practices"
+                  name="practices"
+                  rows="3"
+                  placeholder="10 минут прогулки&#10;2 паузы без экрана"
+                  required
+                ></textarea>
+              </div>
+
+              <button class="primary-button" type="submit">Сохранить recovery-план</button>
+              <p class="form-note" id="scope-warning"></p>
+              <p class="form-status" id="recovery-status" role="status" aria-live="polite"></p>
+            </form>
+          </article>
+
+          <article class="panel journal-panel">
+            <div class="panel-heading journal-heading">
+              <div>
+                <p class="panel-index">Результат</p>
+                <h2>Активный план</h2>
+              </div>
+              <span class="count-label" id="checkin-count">0 записей</span>
+            </div>
+            <div id="recovery-plan" class="actions-list" aria-live="polite"></div>
+          </article>
+        </section>
+      </section>
+
+      <section class="actions-section" aria-labelledby="checkin-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-index">05 / ежедневный ритм</p>
+            <h2 id="checkin-title">Ежедневный check-in</h2>
+            <p class="section-copy">
+              Короткая отметка состояния адаптирует план на день. Адаптация не увеличивает нагрузку, а при перегрузе упрощает фокус.
+            </p>
+          </div>
+        </div>
+
+        <article class="panel log-panel">
+          <form id="checkin-form" class="event-form">
+            <div class="range-field">
+              <div class="range-label">
+                <label for="checkin-energy">Энергия сегодня</label>
+                <output id="checkin-energy-output" for="checkin-energy">3 / 5</output>
+              </div>
+              <input id="checkin-energy" name="energy" type="range" min="1" max="5" value="3" />
+            </div>
+
+            <div class="range-field">
+              <div class="range-label">
+                <label for="checkin-stress">Стресс сегодня</label>
+                <output id="checkin-stress-output" for="checkin-stress">3 / 5</output>
+              </div>
+              <input id="checkin-stress" name="stress" type="range" min="1" max="5" value="3" />
+            </div>
+
+            <div class="field">
+              <label for="checkin-progress">Прогресс по фокусу</label>
+              <select id="checkin-progress" name="progress">
+                <option value="on-track">В ритме</option>
+                <option value="partial">Частично выполнено</option>
+                <option value="off-track">Срыв из-за перегруза</option>
+              </select>
+            </div>
+
+            <div class="field checkbox-field">
+              <label>
+                <input id="checkin-overload" type="checkbox" name="overload" />
+                Было ощущение перегруза
+              </label>
+            </div>
+
+            <button class="primary-button" type="submit">Завершить check-in</button>
+            <p class="form-status" id="checkin-status" role="status" aria-live="polite"></p>
+          </form>
+        </article>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="shell footer-inner">
+        <span>BeOK</span>
+        <p>Эта страница помогает наблюдать за повседневным ресурсом и не является медицинской диагностикой.</p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -72,6 +72,27 @@
 5. Добавить health-signals guidance + safety policy enforcement как четвертый инкремент.
 6. После стабилизации подготовить отдельный change для расширения в общую wellness-модель.
 
+## Verification Traceability (MVP)
+
+Трассировка сценариев OpenSpec на автотесты ведется через именование тестов с префиксом
+`[<capability>] <Requirement> / <Scenario>` в `energy.test.mjs`.
+
+| Capability | Requirement | Scenario | Automated test |
+|---|---|---|---|
+| burnout-energy-balance | Energy Loss and Restorers Log | Log energy loss event | `[burnout-energy-balance] Energy Loss and Restorers Log / Log energy loss event` |
+| burnout-energy-balance | Energy Loss and Restorers Log | Log energy restoring event | `[burnout-energy-balance] Energy Loss and Restorers Log / Log energy restoring event` |
+| burnout-energy-balance | Weekly Energy Insights | Generate weekly insight report | `[burnout-energy-balance] Weekly Energy Insights / Generate weekly insight report` |
+| burnout-energy-balance | Weekly Energy Insights | Highlight quick wins | `[burnout-energy-balance] Weekly Energy Insights / Highlight quick wins` |
+| burnout-energy-balance | Action Prioritization | Build weekly prioritized actions | `[burnout-energy-balance] Action Prioritization / Build weekly prioritized actions` |
+| burnout-recovery-focus | Recovery Goal Definition | Define short-horizon recovery goal | `[burnout-recovery-focus] Recovery Goal Definition / Define short-horizon recovery goal` |
+| burnout-recovery-focus | Recovery Goal Definition | Prevent over-scoped goals | `[burnout-recovery-focus] Recovery Goal Definition / Prevent over-scoped goals` |
+| burnout-recovery-focus | Focus Plan Builder | Build constrained focus plan | `[burnout-recovery-focus] Focus Plan Builder / Build constrained focus plan` |
+| burnout-recovery-focus | Focus Plan Builder | Re-plan after disruption | `[burnout-recovery-focus] Focus Plan Builder / Re-plan after disruption` |
+| burnout-recovery-focus | Daily Check-in for Recovery | Complete daily check-in | `[burnout-recovery-focus] Daily Check-in for Recovery / Complete daily check-in` |
+
+Непривязанные тесты (валидация полей, storage и граничные условия) остаются
+поддерживающими и дополняют проверку сценариев.
+
 ## Open Questions
 
 - Какая целевая платформа для MVP в первой итерации: web, mobile или чат-интерфейс.

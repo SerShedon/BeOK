@@ -1,0 +1,28 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "pwa-chrome",
+            "request": "launch",
+            "name": "Launch Chrome against BeOK",
+            "url": "http://127.0.0.1:4173",
+            "webRoot": "${workspaceFolder}",
+            "preLaunchTask": "Run BeOK server"
+        },
+        {
+            "type": "pwa-node",
+            "request": "launch",
+            "name": "Launch Energy tests",
+            "cwd": "${workspaceFolder}",
+            "runtimeExecutable": "node",
+            "runtimeArgs": [
+                "--test",
+                "energy.test.mjs"
+            ],
+            "console": "integratedTerminal"
+        }
+    ]
+}
