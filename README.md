@@ -6,11 +6,31 @@ BeOK — pet-проект о том, как развивать продукт о
 
 ## Быстрый старт
 
+### Docker (рекомендуется)
+
+Нужны Docker Engine и Docker Compose. Из корня проекта:
+
+```powershell
+docker compose up --build -d
+docker compose ps
+```
+
+Откройте <http://127.0.0.1:4173>. Используйте этот же адрес, что и при запуске напрямую через Node.js, чтобы браузер продолжал обращаться к тому же `localStorage` origin. Просмотр логов и остановка:
+
+```powershell
+docker compose logs -f
+docker compose down
+```
+
+Чтобы использовать другой локальный порт, задайте `BEOK_PORT`, например `$env:BEOK_PORT=8080` перед запуском Compose. Данные приложения по-прежнему хранятся в `localStorage` браузера, а не в контейнере.
+
+### Запуск напрямую через Node.js
+
 ```powershell
 node server.mjs
 ```
 
-Откройте <http://127.0.0.1:4173>. Локальные тесты:
+Откройте <http://127.0.0.1:4173>. Параметры `HOST` и `PORT` можно переопределить переменными окружения. Локальные тесты:
 
 ```powershell
 node --test energy.test.mjs

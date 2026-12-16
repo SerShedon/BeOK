@@ -4,7 +4,7 @@
 
 - Сейчас разрабатывается концепт приложения (MVP-концепция и проверка подходов).
 - Текущая реализация прототипа: статический фронтенд на HTML/CSS + vanilla JavaScript (ES modules).
-- Локальный запуск выполняется через простой Node.js сервер (`server.mjs`) без фреймворка и без сборщика.
+- Локальный запуск выполняется через Node.js сервер (`server.mjs`) без фреймворка и сборщика; также доступен Docker Compose (`compose.yaml`).
 - Быстрый архитектурный обзор проекта ведётся в `docs/architecture-overview.md`.
 - Архитектурные схемы разделены: `docs/architecture-mvp.md` описывает локальный MVP, `docs/architecture-target.md` — целевое масштабируемое видение; `docs/architecture-diagrams.md` служит индексом.
 - Обоснование выбора технологий, альтернатив и условий пересмотра ведётся в `docs/architecture.md`.
@@ -19,7 +19,7 @@
 ## OpenSpec workflow
 
 - Проект ведется по OpenSpec: источник требований и задач находится в `openspec/`.
-- Завершенный change энергобаланса и восстановления находится в `openspec/changes/archive/2026-11-24-define-burnout-mvp/`; активные продуктовые changes — `define-burnout-foundation-assessment` и `define-burnout-health-signals`.
+- Завершенный change энергобаланса и восстановления находится в `openspec/changes/archive/2026-11-24-define-burnout-mvp/`; активные changes — `define-burnout-foundation-assessment`, `define-burnout-health-signals` и `containerize-local-prototype`.
 - При реализации сначала актуализируются/проверяются spec-артефакты change, затем закрываются пункты tasks с отметкой выполнения.
 
 ## Локальная проверка тестов

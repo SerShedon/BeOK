@@ -32,7 +32,7 @@ MVP не доказывает целевые 5 млн DAU, 99.99% доступн
 
 ## 2. Состав MVP
 
-Текущий прототип — статический frontend на HTML/CSS и vanilla JavaScript с ES modules. Node.js-сервер [`server.mjs`](../server.mjs) только раздаёт статические файлы и принимает `GET`/`HEAD`; браузер хранит журнал энергии и план восстановления в `localStorage`. На следующем прикладном шаге добавляются API-сервис и PostgreSQL; доменные области остаются модулями одного backend-процесса.
+Текущий прототип — статический frontend на HTML/CSS и vanilla JavaScript с ES modules. Node.js-сервер [`server.mjs`](../server.mjs) только раздаёт статические файлы и принимает `GET`/`HEAD`; он запускается напрямую через Node.js или в Docker Compose. Браузер хранит журнал энергии и план восстановления в `localStorage`; приложение не сохраняет пользовательские данные в контейнере. На следующем прикладном шаге добавляются API-сервис и PostgreSQL; доменные области остаются модулями одного backend-процесса.
 
 ```mermaid
 flowchart TB
@@ -44,13 +44,14 @@ flowchart TB
         api["Прикладной MVP\nASP.NET Core API\nодин модульный сервис"]
         pg[("PostgreSQL local\nприкладной MVP")]
         logs["stdout / stderr\nлокальные логи"]
-        compose["Docker Compose\nопционально для PostgreSQL\nи локальной наблюдаемости"]
+        compose["Docker Compose\nтекущий статический сервер\nприкладной API/БД — позже"]
     end
 
     browser -->|"http://localhost:4173\nстатические файлы"| service
     browser -->|"события, план, check-ins"| browserStore
     browser -.->|"следующий прикладной этап: API"| api
     api --> pg
+    compose -.-> service
     compose -.-> pg
     service --> logs
 ```

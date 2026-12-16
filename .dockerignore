@@ -1,0 +1,11 @@
+.git
+.git/**
+.vscode
+.kilo
+docs
+openspec
+AGENTS.md
+README.md
+node_modules
+npm-debug.log*
+*.log
