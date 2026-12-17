@@ -19,7 +19,7 @@
 ## OpenSpec workflow
 
 - Проект ведется по OpenSpec: источник требований и задач находится в `openspec/`.
-- Завершенный change энергобаланса и восстановления находится в `openspec/changes/archive/2026-11-24-define-burnout-mvp/`; активные changes — `define-burnout-foundation-assessment`, `define-burnout-health-signals` и `containerize-local-prototype`.
+- Завершённые changes энергобаланса и восстановления, а также контейнеризации локального прототипа находятся в `openspec/changes/archive/`; активные продуктовые changes — `define-burnout-foundation-assessment` и `define-burnout-health-signals`.
 - При реализации сначала актуализируются/проверяются spec-артефакты change, затем закрываются пункты tasks с отметкой выполнения.
 
 ## Локальная проверка тестов
