@@ -2,7 +2,7 @@
 
 BeOK — pet-проект о том, как развивать продукт от локального MVP к обоснованной целевой архитектуре. В репозитории можно посмотреть как работающий прототип, так и требования, OpenSpec/SDD-процесс, C4-представления и технические компромиссы.
 
-> **Важно:** production-архитектура — целевое видение и предмет проектирования. Она не развёрнута и не прошла нагрузочную проверку. Текущий прототип — статический frontend с браузерным `localStorage`; Node.js-сервер только раздаёт файлы.
+> **Важно:** production-архитектура — целевое видение и предмет проектирования. Она не развёрнута и не прошла нагрузочную проверку. Текущий локальный MVP использует статический frontend, ASP.NET Core API и PostgreSQL; план восстановления и check-in пока остаются в браузерном `localStorage`.
 
 ## Быстрый старт
 
@@ -15,14 +15,16 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Откройте <http://127.0.0.1:4173>. Используйте этот же адрес, что и при запуске напрямую через Node.js, чтобы браузер продолжал обращаться к тому же `localStorage` origin. Просмотр логов и остановка:
+Откройте <http://127.0.0.1:4173>. Журнал событий сохраняется в PostgreSQL, а план восстановления и check-in — в `localStorage` браузера. Просмотр логов и остановка:
 
 ```powershell
 docker compose logs -f
 docker compose down
 ```
 
-Чтобы использовать другой локальный порт, задайте `BEOK_PORT`, например `$env:BEOK_PORT=8080` перед запуском Compose. Данные приложения по-прежнему хранятся в `localStorage` браузера, а не в контейнере.
+Чтобы использовать другой локальный порт frontend, задайте `BEOK_PORT`, например `$env:BEOK_PORT=8080` перед запуском Compose. Серверный журнал сохраняется в именованном volume `beok-postgres-data`.
+
+Для осознанного удаления локального серверного журнала выполните `docker compose down -v`, затем запустите Compose заново. Это удалит volume PostgreSQL; старые записи из browser `localStorage` в новую базу не импортируются.
 
 ### Запуск напрямую через Node.js
 
@@ -30,18 +32,57 @@ docker compose down
 node server.mjs
 ```
 
-Откройте <http://127.0.0.1:4173>. Параметры `HOST` и `PORT` можно переопределить переменными окружения. Локальные тесты:
+Откройте <http://127.0.0.1:4173>. Для работы журнала отдельно запустите API и PostgreSQL либо задайте `API_URL` на доступный API; по умолчанию прокси использует `http://127.0.0.1:5080`. Параметры `HOST`, `PORT` и `API_URL` можно переопределить переменными окружения.
+
+Для запуска API напрямую:
+
+```powershell
+dotnet run --project src/BeOk.Api
+```
+
+API в профиле `Development` читает локальную строку подключения из `src/BeOk.Api/appsettings.Development.json`. Для другого подключения используйте переменную `ConnectionStrings__BeOk`; значения из переменных окружения имеют приоритет над `appsettings.*.json`. В Compose параметры PostgreSQL можно переопределить через `BEOK_DB_NAME`, `BEOK_DB_USER` и `BEOK_DB_PASSWORD`.
+
+Локальные тесты:
+
+```powershell
+dotnet test BeOk.slnx
+```
+
+Интеграционные тесты API запускают PostgreSQL через Testcontainers, поэтому нужен доступный Docker Engine. Node.js-тесты:
 
 ```powershell
 node --test energy.test.mjs
 ```
+
+### Структура ASP.NET Core API
+
+API оформлен как обычный ASP.NET Core Web API с контроллерами:
+
+```text
+src/BeOk.Api/
+├── Controllers/       HTTP routes and status codes
+├── Contracts/         request/response DTOs
+├── Services/          application operations
+├── Domain/            domain model and validation
+├── Data/              EF Core context and migrations
+├── Configuration/     typed configuration options
+├── Extensions/        dependency registration and app startup
+├── Program.cs         composition root
+└── appsettings.*.json environment configuration
+```
+
+`Program.cs` собирает приложение, а обработчики HTTP находятся в `Controllers`. Строка подключения и CORS origins читаются стандартным конфигурационным pipeline ASP.NET Core. Правила `.editorconfig` закрепляют `camelCase` для параметров и локальных переменных, `PascalCase` для публичных членов и `_camelCase` для приватных полей.
+
+В доменной модели вид события задан enum `EnergyEventKind`. В PostgreSQL он хранится как `smallint` (`1` — `Drainer`, `2` — `Restorer`), а HTTP API по-прежнему использует строки `drainer` и `restorer`. Для существующей базы предусмотрена EF Core migration, преобразующая значения.
+
+Тестовые зависимости управляются NuGet в `tests/BeOk.Api.Tests/BeOk.Api.Tests.csproj`. Unit-тесты `EnergyEventService` используют EF Core InMemory, а тестовые проверки написаны на `FluentAssertions`; API integration tests по-прежнему запускают настоящий PostgreSQL через Testcontainers.
 
 ## Архитектурный маршрут
 
 Для быстрого знакомства:
 
 1. [Архитектурный кейс](docs/architecture-overview.md) — требования, SDD/OpenSpec, технологии, решения и ограничения.
-2. [Архитектура MVP](docs/architecture-mvp.md) — что есть локально и какой ближайший прикладной шаг.
+2. [Архитектура MVP](docs/architecture-mvp.md) — текущее локальное приложение и его границы.
 3. [Целевая архитектура](docs/architecture-target.md) — C4, deployment, масштабирование, ClickHouse и архивирование.
 4. [Обоснование технологий](docs/architecture.md) — почему выбраны представители стека, альтернативы и условия пересмотра.
 5. [System design baseline](docs/system-design.md) — аудитория, профиль нагрузки, SLO, RTO/RPO, безопасность и хранение.

@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BeOk.Api/BeOk.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BeOk.Api.Tests/BeOk.Api.Tests.csproj" />
+  </Folder>
+</Solution>

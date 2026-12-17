@@ -7,6 +7,10 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: 4173
+      API_URL: http://api:8080
+    depends_on:
+      api:
+        condition: service_healthy
     restart: unless-stopped
     healthcheck:
       test:
@@ -18,3 +22,38 @@ services:
       timeout: 5s
       retries: 3
       start_period: 5s
+  api:
+    build:
+      context: .
+      dockerfile: src/BeOk.Api/Dockerfile
+    ports:
+      - "127.0.0.1:5080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+      ConnectionStrings__BeOk: Host=postgres;Port=5432;Database=${BEOK_DB_NAME:-beok};Username=${BEOK_DB_USER:-beok};Password=${BEOK_DB_PASSWORD:-beok}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget --spider -q http://127.0.0.1:8080/health/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${BEOK_DB_NAME:-beok}
+      POSTGRES_USER: ${BEOK_DB_USER:-beok}
+      POSTGRES_PASSWORD: ${BEOK_DB_PASSWORD:-beok}
+    volumes:
+      - beok-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+volumes:
+  beok-postgres-data:

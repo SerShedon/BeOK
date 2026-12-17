@@ -16,7 +16,7 @@
 - `local-development-runtime`: запуск и проверка существующего прототипа BeOK в локальном контейнере.
 
 ### Modified Capabilities
-- None.
+- Нет.
 
 ## Impact
 

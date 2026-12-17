@@ -1,0 +1,20 @@
+# .NET build output
+**/bin/
+**/obj/
+
+# Generated binaries
+*.dll
+*.exe
+*.pdb
+
+# Local tooling and test output
+.vs/
+TestResults/
+*.user
+*.suo
+
+# Local configuration overrides
+.env
+.env.*
+!.env.example
+**/appsettings.Local.json

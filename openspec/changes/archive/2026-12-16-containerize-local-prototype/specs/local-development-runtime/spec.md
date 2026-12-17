@@ -6,7 +6,7 @@
 
 ## ADDED Requirements
 
-### Requirement: Containerized Local Prototype
+### Requirement: Контейнерный запуск локального прототипа
 Проект ДОЛЖЕН предоставлять Docker Compose-сервис, который собирает и запускает существующий статический frontend и Node.js-сервер, публикует настроенный локальный порт приложения и сообщает о доступности HTTP-приложения.
 
 #### Scenario: Запуск прототипа через Compose

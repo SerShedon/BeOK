@@ -14,7 +14,7 @@
 - задать цель и план восстановления;
 - выполнить ежедневный check-in и адаптировать план.
 
-Текущая реализация и локальный запуск доступны в корне репозитория. Серверная авторизация, API и PostgreSQL пока отсутствуют.
+Текущая реализация и локальный запуск доступны в корне репозитория. Серверная авторизация и multi-user модель отсутствуют; журнал событий уже обслуживается ASP.NET Core API и PostgreSQL, а план восстановления и check-in пока используют `localStorage`.
 
 ### Запланировано продуктовыми спецификациями
 
@@ -32,24 +32,25 @@ MVP не доказывает целевые 5 млн DAU, 99.99% доступн
 
 ## 2. Состав MVP
 
-Текущий прототип — статический frontend на HTML/CSS и vanilla JavaScript с ES modules. Node.js-сервер [`server.mjs`](../server.mjs) только раздаёт статические файлы и принимает `GET`/`HEAD`; он запускается напрямую через Node.js или в Docker Compose. Браузер хранит журнал энергии и план восстановления в `localStorage`; приложение не сохраняет пользовательские данные в контейнере. На следующем прикладном шаге добавляются API-сервис и PostgreSQL; доменные области остаются модулями одного backend-процесса.
+Текущий локальный MVP — статический frontend на HTML/CSS и vanilla JavaScript с ES modules, Node.js-сервер [`server.mjs`](../server.mjs) со статикой и same-origin proxy `/api`, ASP.NET Core API и PostgreSQL. Журнал событий хранится на сервере, а план восстановления и check-in остаются в `localStorage` до отдельной миграции. Все доменные области backend остаются модулями одного процесса.
 
 ```mermaid
 flowchart TB
     browser["Браузер разработчика / тестировщика"]
 
     subgraph machine["Одна локальная машина"]
-        service["Node.js static server\nserver.mjs\nGET / HEAD\nбез прикладного API"]
-        browserStore[("Browser localStorage\nтекущие данные прототипа")]
+        service["Node.js web server\nserver.mjs\nstatic files + /api proxy"]
+        browserStore[("Browser localStorage\nплан + check-ins")]
         api["Прикладной MVP\nASP.NET Core API\nодин модульный сервис"]
-        pg[("PostgreSQL local\nприкладной MVP")]
+        pg[("PostgreSQL local\nжурнал событий")]
         logs["stdout / stderr\nлокальные логи"]
-        compose["Docker Compose\nтекущий статический сервер\nприкладной API/БД — позже"]
+        compose["Docker Compose\nfrontend + API + PostgreSQL"]
     end
 
     browser -->|"http://localhost:4173\nстатические файлы"| service
-    browser -->|"события, план, check-ins"| browserStore
-    browser -.->|"следующий прикладной этап: API"| api
+    browser -->|"план, check-ins"| browserStore
+    browser -->|"same-origin /api через proxy"| service
+    service --> api
     api --> pg
     compose -.-> service
     compose -.-> pg
@@ -58,18 +59,38 @@ flowchart TB
 
 ## 3. C4 Container для прикладного MVP
 
-В текущем прототипе прикладного API нет: Node.js отдаёт статику, а данные сохраняет browser `localStorage`. В следующем прикладном MVP контейнерный уровень остаётся небольшим: Vue UI, один backend-сервис и PostgreSQL. Отдельные микросервисы, Redis, Kafka, Kubernetes и Graylog не добавляются.
+В текущем прикладном MVP контейнерный уровень остаётся небольшим: vanilla JS UI, Node.js web/proxy, один backend-сервис и PostgreSQL. Отдельные микросервисы, Redis, Kafka, Kubernetes и Graylog не добавляются.
 
 ```mermaid
 flowchart LR
     user["Пользователь"] --> browser["Браузер\nVue UI / vanilla JS сейчас"]
-    browser --> static["Node.js static server\nтолько текущий прототип"]
+    browser --> static["Node.js web server\nstatic files + same-origin proxy"]
     browser --> api["BeOK API\nASP.NET Core\nприкладной MVP"]
     api --> storage[("PostgreSQL")]
     api -.-> logs["stdout / stderr"]
 ```
 
-При переходе к серверному хранению `localStorage` заменяется PostgreSQL через API. Контракты API и схема данных сохраняют доменные границы, чтобы последующее выделение сервисов не требовало переписывать продуктовые сценарии.
+Журнал событий хранится в PostgreSQL через API, тогда как план восстановления и check-in пока остаются в `localStorage`. Контракты API и схема данных сохраняют доменные границы, чтобы последующее выделение сервисов не требовало переписывать продуктовые сценарии.
+
+### Структура backend-проекта
+
+ASP.NET Core API использует обычную структуру Web API с контроллерами и разделением ответственности:
+
+```text
+src/BeOk.Api/
+├── Controllers/       HTTP-маршруты и статусы ответов
+├── Contracts/         DTO запросов и ответов
+├── Services/          прикладные операции журнала
+├── Domain/            сущность и доменная валидация
+├── Data/              EF Core context и migrations
+├── Configuration/     типизированные настройки
+├── Extensions/        регистрация зависимостей и запуск приложения
+└── Program.cs         composition root
+```
+
+`appsettings.json` содержит общие настройки и разрешённые frontend origins, `appsettings.Development.json` — локальное подключение к PostgreSQL. В Docker connection string передаётся через `ConnectionStrings__BeOk` из Compose, поэтому его можно переопределить переменными окружения без изменения исходников.
+
+Вид события внутри backend — enum `EnergyEventKind`; в PostgreSQL он отображается в `smallint` (`1`/`2`) с check constraint. HTTP-контракт сохраняет строки `drainer`/`restorer`, чтобы frontend не зависел от физического типа колонки.
 
 ## 4. Доменные компоненты внутри одного сервиса
 
@@ -84,7 +105,7 @@ flowchart TB
     content["Content\nобразовательные материалы"]
     policy["Application services\nвалидация, auth, политики"]
     storage["Persistence layer"]
-    db[("Browser localStorage сейчас / PostgreSQL в прикладном MVP")]
+    db[("localStorage: план/check-in\nPostgreSQL: журнал событий")]
 
     http --> journal
     http --> assessment
@@ -111,15 +132,15 @@ sequenceDiagram
     actor U as Пользователь
     participant B as Браузер
     participant S as BeOK UI / API
-    participant D as localStorage сейчас / PostgreSQL в прикладном MVP
+    participant D as localStorage: план/check-in / PostgreSQL: журнал
 
     U->>B: Открывает приложение
-    B->>S: HTTP-запрос страницы (сейчас) / API (прикладной MVP)
+    B->>S: HTTP-запрос страницы и same-origin API proxy
     S->>D: Читает сохранённое состояние
     D-->>S: Данные
     S-->>B: Экран и данные
     U->>B: Добавляет событие энергии
-    B->>S: Сохраняет локально (сейчас) / API запрос (прикладной MVP)
+    B->>S: API запрос журнала / localStorage для plan/check-in
     S->>D: Сохраняет изменение
     D-->>S: Успешное сохранение
     S-->>B: Подтверждение
@@ -139,8 +160,8 @@ sequenceDiagram
 ## 7. Переход от MVP к production
 
 1. Зафиксировать доменные сущности и API-контракты.
-2. Перевести серверное состояние на PostgreSQL.
-3. Перейти от текущего Node.js-прототипа к модульному ASP.NET Core backend, когда появится потребность в прикладном сервере и выбран .NET-стек.
+2. Перевести журнал серверного состояния на PostgreSQL — выполнено для первого вертикального среза.
+3. Перевести следующие capability на модульный ASP.NET Core backend по мере стабилизации контрактов.
 4. Добавить backup/PITR, базовое мониторирование и проверку восстановления.
 5. По измерениям определить, какие домены требуют отдельного сервиса, кэша, очереди или независимого масштабирования.
 

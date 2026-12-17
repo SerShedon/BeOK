@@ -8,12 +8,11 @@ import {
   getPeriod,
   getPeriodEvents,
   loadCheckIns,
-  loadEvents,
   loadRecoveryPlan,
   saveCheckIns,
-  saveEvents,
   saveRecoveryPlan,
 } from "./energy.mjs";
+import { createEnergyEvent, deleteEnergyEvent, loadEnergyEvents } from "./api.mjs";
 
 const kindLabels = {
   drainer: "Потеря энергии",
@@ -39,7 +38,7 @@ const typeSuggestions = {
 
 const state = {
   kind: "drainer",
-  events: loadEvents(),
+  events: [],
   recoveryPlan: loadRecoveryPlan(),
   checkIns: loadCheckIns(),
 };
@@ -424,6 +423,25 @@ function showStatus(message) {
   }, 3500);
 }
 
+function setFormBusy(isBusy) {
+  elements.submit.disabled = isBusy;
+  elements.type.disabled = isBusy;
+  elements.context.disabled = isBusy;
+  elements.impact.disabled = isBusy;
+  elements.effort.disabled = isBusy || state.kind !== "restorer";
+}
+
+async function refreshEvents() {
+  try {
+    state.events = await loadEnergyEvents();
+    render();
+  } catch (error) {
+    state.events = [];
+    render();
+    showStatus(error?.message || "Не удалось загрузить журнал.");
+  }
+}
+
 function showRecoveryStatus(message) {
   setText(elements.recoveryStatus, message);
   window.setTimeout(() => {
@@ -448,30 +466,37 @@ document.querySelectorAll(".segment").forEach((segment) => {
 elements.impact.addEventListener("input", () => updateRangeOutput(elements.impact, elements.impactOutput));
 elements.effort.addEventListener("input", () => updateRangeOutput(elements.effort, elements.effortOutput));
 
-elements.form.addEventListener("submit", (event) => {
+elements.form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const formData = new FormData(elements.form);
   const type = String(formData.get("type") || "").trim();
   const context = String(formData.get("context") || "").trim();
   if (!type || !context) return;
 
-  const newEvent = createEvent({
-    kind: state.kind,
-    type,
-    context,
-    impact: Number(formData.get("impact")),
-    effort: state.kind === "restorer" ? Number(formData.get("effort")) : null,
-  });
-  state.events.unshift(newEvent);
-  saveEvents(state.events);
-  elements.form.reset();
-  elements.impact.value = "3";
-  elements.effort.value = "2";
-  updateRangeOutput(elements.impact, elements.impactOutput);
-  updateRangeOutput(elements.effort, elements.effortOutput);
-  render();
-  showStatus("Запись сохранена");
-  elements.type.focus();
+  try {
+    const newEvent = createEvent({
+      kind: state.kind,
+      type,
+      context,
+      impact: Number(formData.get("impact")),
+      effort: state.kind === "restorer" ? Number(formData.get("effort")) : null,
+    });
+    setFormBusy(true);
+    const savedEvent = await createEnergyEvent(newEvent);
+    state.events = [savedEvent, ...state.events];
+    elements.form.reset();
+    elements.impact.value = "3";
+    elements.effort.value = "2";
+    updateRangeOutput(elements.impact, elements.impactOutput);
+    updateRangeOutput(elements.effort, elements.effortOutput);
+    render();
+    showStatus("Запись сохранена на сервере");
+    elements.type.focus();
+  } catch (error) {
+    showStatus(error?.message || "Не удалось сохранить запись.");
+  } finally {
+    setFormBusy(false);
+  }
 });
 
 elements.recoveryForm?.addEventListener("submit", (event) => {
@@ -526,12 +551,18 @@ elements.checkInForm?.addEventListener("submit", (event) => {
   showCheckInStatus("Check-in завершен. Дневной план адаптирован без увеличения нагрузки.");
 });
 
-elements.journalList.addEventListener("click", (event) => {
+elements.journalList.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-event-id]");
   if (!button) return;
-  state.events = state.events.filter((item) => item.id !== button.dataset.eventId);
-  saveEvents(state.events);
-  render();
+  try {
+    button.disabled = true;
+    await deleteEnergyEvent(button.dataset.eventId);
+    state.events = state.events.filter((item) => item.id !== button.dataset.eventId);
+    render();
+  } catch (error) {
+    button.disabled = false;
+    showStatus(error?.message || "Не удалось удалить запись.");
+  }
 });
 
 updateRangeOutput(elements.impact, elements.impactOutput);
@@ -546,3 +577,4 @@ if (elements.checkInStress && elements.checkInStressOutput) {
 }
 updateFormForKind();
 render();
+refreshEvents();
