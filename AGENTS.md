@@ -19,11 +19,13 @@
 ## OpenSpec workflow
 
 - Проект ведется по OpenSpec: источник требований и задач находится в `openspec/`.
-- Завершённые changes энергобаланса и восстановления, а также контейнеризации локального прототипа находятся в `openspec/changes/archive/`; активные продуктовые changes — `define-burnout-foundation-assessment` и `define-burnout-health-signals`.
+- Завершённые changes энергобаланса и восстановления, контейнеризации локального прототипа, .NET API журнала, серверной аналитики и переноса плана восстановления/check-in на C# находятся в `openspec/changes/archive/`; активные продуктовые changes — `define-burnout-foundation-assessment` и `define-burnout-health-signals`.
+- Локальный MVP уже переведён на C#-backend с тонким frontend: журнал, недельная аналитика (`/api/energy-insights`), план восстановления (`/api/recovery-plan`) и check-in (`/api/recovery-checkins`) хранятся и рассчитываются на сервере; `energy.mjs`/`api.mjs` удалены, `server.mjs` — только статика и proxy.
 - При реализации сначала актуализируются/проверяются spec-артефакты change, затем закрываются пункты tasks с отметкой выполнения.
 
 ## Локальная проверка тестов
 
-- Через терминал: `node --test energy.test.mjs`.
-- Через VS Code Launch: `Run and Debug` -> `Launch Energy tests`.
-- Ожидаемый результат: все тесты проходят (`pass` без `fail`).
+- Через терминал: `dotnet test BeOk.slnx` (unit-тесты на InMemory и интеграционные на Testcontainers).
+- Через VS Code Tasks: `Run .NET tests`.
+- Ожидаемый результат: все тесты проходят (`Passed!`, без `Failed`).
+- Node.js-тестов у frontend больше нет (`energy.mjs`/`api.mjs` удалены); frontend — тонкий клиент.

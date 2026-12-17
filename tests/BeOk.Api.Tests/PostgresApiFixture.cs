@@ -41,7 +41,7 @@ public sealed class PostgresApiFixture : IAsyncLifetime
             .Options;
 
         await using var db = new BeOkDbContext(options);
-        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE energy_events");
+        await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE recovery_checkins, recovery_plans, energy_events CASCADE");
     }
 
     public async Task DisposeAsync()

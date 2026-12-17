@@ -1,0 +1,95 @@
+using BeOk.Api.Data;
+using BeOk.Api.Domain;
+using BeOk.Api.Services;
+using Microsoft.EntityFrameworkCore;
+
+namespace BeOk.Api.Tests;
+
+public sealed class EnergyInsightsServiceTests
+{
+    private static readonly DateTimeOffset Reference = new(2026, 11, 24, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task GetAsync_returns_null_average_for_empty_period()
+    {
+        await using var dbContext = CreateDbContext();
+        var service = new EnergyInsightsService(dbContext);
+
+        var insights = await service.GetAsync(Reference, CancellationToken.None);
+
+        insights.Summary.DrainerCount.Should().Be(0);
+        insights.Summary.RestorerCount.Should().Be(0);
+        insights.Summary.AverageImpact.Should().BeNull();
+        insights.Drainers.Should().BeEmpty();
+        insights.Restorers.Should().BeEmpty();
+        insights.Actions.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetAsync_uses_only_events_inside_the_week_window()
+    {
+        await using var dbContext = CreateDbContext();
+        dbContext.EnergyEvents.AddRange(
+            CreateEvent(EnergyEventKind.Drainer, "Почта", 5, at: Reference.AddDays(0)),
+            CreateEvent(EnergyEventKind.Drainer, "Почта", 4, at: Reference.AddDays(-1)),
+            CreateEvent(EnergyEventKind.Drainer, "Вне периода", 3, at: Reference.AddDays(-10)));
+        await dbContext.SaveChangesAsync();
+        var service = new EnergyInsightsService(dbContext);
+
+        var insights = await service.GetAsync(Reference, CancellationToken.None);
+
+        insights.Drainers.Should().ContainSingle();
+        insights.Drainers[0].Type.Should().Be("Почта");
+        insights.Drainers[0].Count.Should().Be(2);
+        insights.Drainers[0].AverageImpact.Should().Be(4.5);
+        insights.Summary.DrainerCount.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task GetAsync_computes_summary_and_period_window()
+    {
+        await using var dbContext = CreateDbContext();
+        dbContext.EnergyEvents.AddRange(
+            CreateEvent(EnergyEventKind.Drainer, "Почта", 5, at: Reference.AddDays(0)),
+            CreateEvent(EnergyEventKind.Restorer, "Прогулка", 4, effort: 2, at: Reference.AddDays(-2)));
+        await dbContext.SaveChangesAsync();
+        var service = new EnergyInsightsService(dbContext);
+
+        var insights = await service.GetAsync(Reference, CancellationToken.None);
+
+        insights.Period.StartAt.Should().Be(new DateTimeOffset(2026, 11, 18, 0, 0, 0, TimeSpan.Zero));
+        insights.Summary.DrainerCount.Should().Be(1);
+        insights.Summary.RestorerCount.Should().Be(1);
+        insights.Summary.AverageImpact.Should().Be(4.5);
+        insights.Restorers.Should().ContainSingle();
+        insights.QuickWins.Should().ContainSingle(item => item.Type == "Прогулка");
+    }
+
+    private static BeOkDbContext CreateDbContext()
+    {
+        var options = new DbContextOptionsBuilder<BeOkDbContext>()
+            .UseInMemoryDatabase($"energy-insights-{Guid.NewGuid()}")
+            .Options;
+
+        return new BeOkDbContext(options);
+    }
+
+    private static EnergyEvent CreateEvent(
+        EnergyEventKind kind,
+        string type,
+        int impact,
+        DateTimeOffset at,
+        int? effort = null)
+    {
+        return new EnergyEvent
+        {
+            Id = Guid.NewGuid(),
+            Kind = kind,
+            Type = type,
+            Context = "Тестовый контекст",
+            Impact = impact,
+            Effort = kind == EnergyEventKind.Restorer ? effort ?? 2 : null,
+            CreatedAt = at,
+        };
+    }
+}

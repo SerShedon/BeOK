@@ -2,7 +2,7 @@
 
 BeOK — pet-проект о том, как развивать продукт от локального MVP к обоснованной целевой архитектуре. В репозитории можно посмотреть как работающий прототип, так и требования, OpenSpec/SDD-процесс, C4-представления и технические компромиссы.
 
-> **Важно:** production-архитектура — целевое видение и предмет проектирования. Она не развёрнута и не прошла нагрузочную проверку. Текущий локальный MVP использует статический frontend, ASP.NET Core API и PostgreSQL; план восстановления и check-in пока остаются в браузерном `localStorage`.
+> **Важно:** production-архитектура — целевое видение и предмет проектирования. Она не развёрнута и не прошла нагрузочную проверку. Текущий локальный MVP использует статический frontend как тонкий клиент, ASP.NET Core API и PostgreSQL; журнал событий, недельная аналитика, план восстановления и check-in хранятся и рассчитываются на сервере.
 
 ## Быстрый старт
 
@@ -15,7 +15,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Откройте <http://127.0.0.1:4173>. Журнал событий сохраняется в PostgreSQL, а план восстановления и check-in — в `localStorage` браузера. Просмотр логов и остановка:
+Откройте <http://127.0.0.1:4173>. Журнал событий, недельная аналитика, план восстановления и check-in хранятся в PostgreSQL. Просмотр логов и остановка:
 
 ```powershell
 docker compose logs -f
@@ -48,11 +48,7 @@ API в профиле `Development` читает локальную строку
 dotnet test BeOk.slnx
 ```
 
-Интеграционные тесты API запускают PostgreSQL через Testcontainers, поэтому нужен доступный Docker Engine. Node.js-тесты:
-
-```powershell
-node --test energy.test.mjs
-```
+Интеграционные тесты API запускают PostgreSQL через Testcontainers, поэтому нужен доступный Docker Engine. Вся доменная логика (журнал, аналитика, план восстановления, check-in) покрыта C#-тестами; отдельного JavaScript-тестового набора у frontend нет — он работает как тонкий клиент.
 
 ### Структура ASP.NET Core API
 
@@ -75,7 +71,16 @@ src/BeOk.Api/
 
 В доменной модели вид события задан enum `EnergyEventKind`. В PostgreSQL он хранится как `smallint` (`1` — `Drainer`, `2` — `Restorer`), а HTTP API по-прежнему использует строки `drainer` и `restorer`. Для существующей базы предусмотрена EF Core migration, преобразующая значения.
 
-Тестовые зависимости управляются NuGet в `tests/BeOk.Api.Tests/BeOk.Api.Tests.csproj`. Unit-тесты `EnergyEventService` используют EF Core InMemory, а тестовые проверки написаны на `FluentAssertions`; API integration tests по-прежнему запускают настоящий PostgreSQL через Testcontainers.
+Frontend не выполняет доменных расчётов. API отдаёт готовые данные через следующие endpoints:
+
+- `GET/POST/DELETE /api/energy-events` — журнал событий;
+- `GET /api/energy-insights` — недельная сводка, паттерны, quick wins и приоритезированные действия;
+- `GET/POST /api/recovery-plan` — активный план восстановления;
+- `GET/POST /api/recovery-checkins` — ежедневный check-in и его история.
+
+План восстановления (`RecoveryPlan`) и check-in (`RecoveryCheckIn`) хранятся в PostgreSQL; дневная адаптация плана вычисляется на сервере и не увеличивает нагрузку. Данные прежнего `localStorage` не импортируются.
+
+Тестовые зависимости управляются NuGet в `tests/BeOk.Api.Tests/BeOk.Api.Tests.csproj`. Unit-тесты сервисов используют EF Core InMemory, доменные расчёты покрыты отдельными unit-тестами, а тестовые проверки написаны на `FluentAssertions`; API integration tests запускают настоящий PostgreSQL через Testcontainers.
 
 ## Архитектурный маршрут
 

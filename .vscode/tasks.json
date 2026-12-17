@@ -19,9 +19,9 @@
       }
     },
     {
-      "label": "Run Energy tests",
+      "label": "Run .NET tests",
       "type": "shell",
-      "command": "node --test energy.test.mjs",
+      "command": "dotnet test BeOk.slnx",
       "group": "test",
       "problemMatcher": []
     }

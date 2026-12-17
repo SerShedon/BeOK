@@ -11,18 +11,6 @@
             "url": "http://127.0.0.1:4173",
             "webRoot": "${workspaceFolder}",
             "preLaunchTask": "Run BeOK server"
-        },
-        {
-            "type": "pwa-node",
-            "request": "launch",
-            "name": "Launch Energy tests",
-            "cwd": "${workspaceFolder}",
-            "runtimeExecutable": "node",
-            "runtimeArgs": [
-                "--test",
-                "energy.test.mjs"
-            ],
-            "console": "integratedTerminal"
         }
     ]
 }

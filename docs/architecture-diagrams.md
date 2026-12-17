@@ -6,7 +6,7 @@
 
 | Документ | Что показывает | Этап |
 | --- | --- | --- |
-| [`architecture-mvp.md`](architecture-mvp.md) | Текущий static server + browser `localStorage`, затем один прикладной API-сервис с PostgreSQL, критичный пользовательский поток и границы MVP | Сейчас |
+| [`architecture-mvp.md`](architecture-mvp.md) | Текущий тонкий frontend, Node.js static server/proxy и ASP.NET Core API с PostgreSQL, критичный пользовательский поток и границы MVP | Сейчас |
 | [`architecture-target.md`](architecture-target.md) | C4 Context/Container/Component, Kubernetes, сервисы, масштабирование, Kafka, Redis, Graylog, ClickHouse, архивирование и отказные режимы | Целевое видение |
 | [`architecture-overview.md`](architecture-overview.md) | Архитектурный кейс проекта: требования, SDD/OpenSpec, технологии, решения, схемы и дальнейшие предложения | Для быстрого знакомства |
 

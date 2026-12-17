@@ -14,7 +14,7 @@
 - задать цель и план восстановления;
 - выполнить ежедневный check-in и адаптировать план.
 
-Текущая реализация и локальный запуск доступны в корне репозитория. Серверная авторизация и multi-user модель отсутствуют; журнал событий уже обслуживается ASP.NET Core API и PostgreSQL, а план восстановления и check-in пока используют `localStorage`.
+Текущая реализация и локальный запуск доступны в корне репозитория. Серверная авторизация и multi-user модель отсутствуют; журнал событий, недельная аналитика, план восстановления и check-in обслуживаются ASP.NET Core API и PostgreSQL, а frontend работает как тонкий клиент и не хранит доменные данные в браузере.
 
 ### Запланировано продуктовыми спецификациями
 
@@ -32,7 +32,7 @@ MVP не доказывает целевые 5 млн DAU, 99.99% доступн
 
 ## 2. Состав MVP
 
-Текущий локальный MVP — статический frontend на HTML/CSS и vanilla JavaScript с ES modules, Node.js-сервер [`server.mjs`](../server.mjs) со статикой и same-origin proxy `/api`, ASP.NET Core API и PostgreSQL. Журнал событий хранится на сервере, а план восстановления и check-in остаются в `localStorage` до отдельной миграции. Все доменные области backend остаются модулями одного процесса.
+Текущий локальный MVP — статический frontend на HTML/CSS и vanilla JavaScript с ES modules, Node.js-сервер [`server.mjs`](../server.mjs) со статикой и same-origin proxy `/api`, ASP.NET Core API и PostgreSQL. Журнал событий, недельная аналитика, план восстановления и check-in хранятся и рассчитываются на сервере. Все доменные области backend остаются модулями одного процесса.
 
 ```mermaid
 flowchart TB
@@ -40,15 +40,13 @@ flowchart TB
 
     subgraph machine["Одна локальная машина"]
         service["Node.js web server\nserver.mjs\nstatic files + /api proxy"]
-        browserStore[("Browser localStorage\nплан + check-ins")]
         api["Прикладной MVP\nASP.NET Core API\nодин модульный сервис"]
-        pg[("PostgreSQL local\nжурнал событий")]
+        pg[("PostgreSQL local\nжурнал, аналитика, план, check-in")]
         logs["stdout / stderr\nлокальные логи"]
         compose["Docker Compose\nfrontend + API + PostgreSQL"]
     end
 
     browser -->|"http://localhost:4173\nстатические файлы"| service
-    browser -->|"план, check-ins"| browserStore
     browser -->|"same-origin /api через proxy"| service
     service --> api
     api --> pg
@@ -70,7 +68,7 @@ flowchart LR
     api -.-> logs["stdout / stderr"]
 ```
 
-Журнал событий хранится в PostgreSQL через API, тогда как план восстановления и check-in пока остаются в `localStorage`. Контракты API и схема данных сохраняют доменные границы, чтобы последующее выделение сервисов не требовало переписывать продуктовые сценарии.
+Журнал событий, аналитика, план восстановления и check-in хранятся и рассчитываются на сервере (ASP.NET Core + PostgreSQL). Контракты API и схема данных сохраняют доменные границы, чтобы последующее выделение сервисов не требовало переписывать продуктовые сценарии.
 
 ### Структура backend-проекта
 
@@ -105,7 +103,7 @@ flowchart TB
     content["Content\nобразовательные материалы"]
     policy["Application services\nвалидация, auth, политики"]
     storage["Persistence layer"]
-    db[("localStorage: план/check-in\nPostgreSQL: журнал событий")]
+    db[("PostgreSQL\nжурнал, аналитика, план, check-in")]
 
     http --> journal
     http --> assessment
@@ -132,7 +130,7 @@ sequenceDiagram
     actor U as Пользователь
     participant B as Браузер
     participant S as BeOK UI / API
-    participant D as localStorage: план/check-in / PostgreSQL: журнал
+    participant D as PostgreSQL: журнал, аналитика, план, check-in
 
     U->>B: Открывает приложение
     B->>S: HTTP-запрос страницы и same-origin API proxy
@@ -140,7 +138,7 @@ sequenceDiagram
     D-->>S: Данные
     S-->>B: Экран и данные
     U->>B: Добавляет событие энергии
-    B->>S: API запрос журнала / localStorage для plan/check-in
+    B->>S: API запрос журнала / аналитики / плана / check-in
     S->>D: Сохраняет изменение
     D-->>S: Успешное сохранение
     S-->>B: Подтверждение

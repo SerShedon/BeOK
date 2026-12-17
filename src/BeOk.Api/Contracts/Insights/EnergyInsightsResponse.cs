@@ -1,0 +1,57 @@
+namespace BeOk.Api.Contracts.Insights;
+
+public sealed record EnergyInsightsResponse
+{
+    public EnergyInsightsResponse(
+        PeriodResponse period,
+        InsightsSummaryResponse summary,
+        IReadOnlyList<EnergyTypeAggregateResponse> drainers,
+        IReadOnlyList<EnergyTypeAggregateResponse> restorers,
+        IReadOnlyList<EnergyTypeAggregateResponse> quickWins,
+        IReadOnlyList<EnergyActionResponse> actions)
+    {
+        Period = period;
+        Summary = summary;
+        Drainers = drainers;
+        Restorers = restorers;
+        QuickWins = quickWins;
+        Actions = actions;
+    }
+
+    /// <summary>Reporting window in UTC.</summary>
+    public PeriodResponse Period { get; }
+
+    /// <summary>Week summary counts and average impact.</summary>
+    public InsightsSummaryResponse Summary { get; }
+
+    /// <summary>Drainer patterns ranked by frequency and impact.</summary>
+    public IReadOnlyList<EnergyTypeAggregateResponse> Drainers { get; }
+
+    /// <summary>Restorer patterns ranked by frequency and impact.</summary>
+    public IReadOnlyList<EnergyTypeAggregateResponse> Restorers { get; }
+
+    /// <summary>High-impact, low-effort restorers.</summary>
+    public IReadOnlyList<EnergyTypeAggregateResponse> QuickWins { get; }
+
+    /// <summary>Prioritized weekly actions.</summary>
+    public IReadOnlyList<EnergyActionResponse> Actions { get; }
+}
+
+public sealed record PeriodResponse(DateTimeOffset StartAt, DateTimeOffset EndAt);
+
+public sealed record InsightsSummaryResponse(
+    int DrainerCount,
+    int RestorerCount,
+    double? AverageImpact);
+
+public sealed record EnergyTypeAggregateResponse(
+    string Type,
+    int Count,
+    double AverageImpact,
+    double AverageEffort);
+
+public sealed record EnergyActionResponse(
+    string Title,
+    string Detail,
+    string Effect,
+    string Difficulty);

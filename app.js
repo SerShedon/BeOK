@@ -1,18 +1,7 @@
-import {
-  aggregateByType,
-  adaptPlanAfterCheckIn,
-  assessGoalScope,
-  buildActions,
-  createRecoveryPlan,
-  createEvent,
-  getPeriod,
-  getPeriodEvents,
-  loadCheckIns,
-  loadRecoveryPlan,
-  saveCheckIns,
-  saveRecoveryPlan,
-} from "./energy.mjs";
-import { createEnergyEvent, deleteEnergyEvent, loadEnergyEvents } from "./api.mjs";
+const API_ENERGY_EVENTS = "/api/energy-events";
+const API_ENERGY_INSIGHTS = "/api/energy-insights";
+const API_RECOVERY_PLAN = "/api/recovery-plan";
+const API_RECOVERY_CHECKINS = "/api/recovery-checkins";
 
 const kindLabels = {
   drainer: "Потеря энергии",
@@ -39,8 +28,9 @@ const typeSuggestions = {
 const state = {
   kind: "drainer",
   events: [],
-  recoveryPlan: loadRecoveryPlan(),
-  checkIns: loadCheckIns(),
+  insights: null,
+  plan: null,
+  checkIns: [],
 };
 
 const elements = {
@@ -85,6 +75,74 @@ const elements = {
   checkInStatus: document.querySelector("#checkin-status"),
   checkInCount: document.querySelector("#checkin-count"),
 };
+
+// ---------------------------------------------------------------------------
+// API client
+// ---------------------------------------------------------------------------
+
+async function send(path, options = {}) {
+  let response;
+  try {
+    response = await fetch(path, {
+      ...options,
+      headers: {
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...options.headers,
+      },
+    });
+  } catch {
+    throw new Error("Не удалось связаться с сервером. Проверьте, запущено ли приложение.");
+  }
+
+  if (response.status === 204) return null;
+
+  if (!response.ok) {
+    let message = `Сервер вернул ошибку ${response.status}.`;
+    try {
+      const problem = await response.json();
+      const details = Object.values(problem.errors ?? {}).flat();
+      message = details.join(" ") || problem.title || message;
+    } catch {
+      // Use the generic HTTP error when the response has no problem details.
+    }
+    throw new Error(message);
+  }
+
+  return response.json();
+}
+
+const loadEnergyEvents = () => send(API_ENERGY_EVENTS);
+
+const createEnergyEvent = (event) =>
+  send(API_ENERGY_EVENTS, {
+    method: "POST",
+    body: JSON.stringify({
+      kind: event.kind,
+      type: event.type,
+      context: event.context,
+      impact: event.impact,
+      effort: event.effort,
+    }),
+  });
+
+const deleteEnergyEvent = (id) =>
+  send(`${API_ENERGY_EVENTS}/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+const loadInsights = () => send(API_ENERGY_INSIGHTS);
+
+const loadRecoveryPlan = () => send(API_RECOVERY_PLAN);
+
+const createRecoveryPlan = (payload) =>
+  send(API_RECOVERY_PLAN, { method: "POST", body: JSON.stringify(payload) });
+
+const loadCheckIns = () => send(API_RECOVERY_CHECKINS);
+
+const createCheckIn = (payload) =>
+  send(API_RECOVERY_CHECKINS, { method: "POST", body: JSON.stringify(payload) });
+
+// ---------------------------------------------------------------------------
+// Formatting helpers
+// ---------------------------------------------------------------------------
 
 function formatDate(date, options = {}) {
   return new Intl.DateTimeFormat("ru-RU", {
@@ -135,16 +193,32 @@ function emptyState(message) {
   return wrapper;
 }
 
-function renderPeriodSummary(periodEvents) {
-  const { start, end } = getPeriod();
-  setText(elements.period, formatPeriod(start, end));
+function parseMultilineList(value) {
+  return String(value || "")
+    .split(/\r?\n/g)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
 
-  const drainers = periodEvents.filter((event) => event.kind === "drainer");
-  const restorers = periodEvents.filter((event) => event.kind === "restorer");
-  const impacts = periodEvents.map((event) => Number(event.impact));
-  setText(elements.drainerCount, String(drainers.length));
-  setText(elements.restorerCount, String(restorers.length));
-  setText(elements.averageImpact, impacts.length ? `${formatNumber(impacts.reduce((sum, value) => sum + value, 0) / impacts.length)}/5` : "—");
+// ---------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------
+
+function renderPeriodSummary() {
+  const insights = state.insights;
+  if (!insights) {
+    setText(elements.period, "—");
+    setText(elements.drainerCount, "0");
+    setText(elements.restorerCount, "0");
+    setText(elements.averageImpact, "—");
+    return;
+  }
+
+  setText(elements.period, formatPeriod(new Date(insights.period.startAt), new Date(insights.period.endAt)));
+  setText(elements.drainerCount, String(insights.summary.drainerCount));
+  setText(elements.restorerCount, String(insights.summary.restorerCount));
+  const average = insights.summary.averageImpact;
+  setText(elements.averageImpact, average == null ? "—" : `${formatNumber(average)}/5`);
 }
 
 function renderJournal() {
@@ -243,7 +317,7 @@ function renderMetricList(container, items, kind) {
     const detail = document.createElement("span");
     detail.className = "metric-detail";
     detail.textContent = `Среднее влияние: ${formatNumber(item.averageImpact)}/5`;
-    if (kind === "restorer" && item.efforts.length > 0) {
+    if (kind === "restorer" && item.averageEffort > 0) {
       detail.textContent += ` · стоимость: ${formatNumber(item.averageEffort)}/5`;
     }
 
@@ -252,10 +326,9 @@ function renderMetricList(container, items, kind) {
   });
 }
 
-function renderQuickWins(restorerItems) {
+function renderQuickWins(quickWins) {
   elements.quickWins.replaceChildren();
-  const quickWins = restorerItems.filter((item) => item.averageImpact >= 4 && item.averageEffort <= 2);
-  if (quickWins.length === 0) {
+  if (!quickWins || quickWins.length === 0) {
     elements.quickWins.append(emptyState("Появится, когда восстановитель будет давать сильный эффект при небольшой стоимости повторения."));
     return;
   }
@@ -273,10 +346,9 @@ function renderQuickWins(restorerItems) {
   });
 }
 
-function renderActions(drainerItems, restorerItems) {
+function renderActions(actions) {
   elements.actions.replaceChildren();
-  const actions = buildActions(drainerItems, restorerItems);
-  if (actions.length === 0) {
+  if (!actions || actions.length === 0) {
     elements.actions.append(emptyState("Сначала добавьте несколько событий. Здесь появится короткий список действий на ближайшую неделю."));
     return;
   }
@@ -311,30 +383,23 @@ function renderActions(drainerItems, restorerItems) {
   });
 }
 
-function renderInsights(periodEvents) {
-  const drainerItems = aggregateByType(periodEvents, "drainer");
-  const restorerItems = aggregateByType(periodEvents, "restorer");
-  renderMetricList(elements.drainerInsights, drainerItems, "drainer");
-  renderMetricList(elements.restorerInsights, restorerItems, "restorer");
-  renderQuickWins(restorerItems);
-  renderActions(drainerItems, restorerItems);
-}
-
-function parseMultilineList(value) {
-  return String(value || "")
-    .split(/\r?\n/g)
-    .map((item) => item.trim())
-    .filter(Boolean);
+function renderInsights() {
+  const insights = state.insights;
+  renderMetricList(elements.drainerInsights, insights?.drainers ?? [], "drainer");
+  renderMetricList(elements.restorerInsights, insights?.restorers ?? [], "restorer");
+  renderQuickWins(insights?.quickWins ?? []);
+  renderActions(insights?.actions ?? []);
 }
 
 function renderRecoveryPlan() {
   elements.recoveryPlan.replaceChildren();
-  const plan = state.recoveryPlan;
+  const plan = state.plan;
+  setText(elements.checkInCount, `${state.checkIns.length} ${pluralizeRecords(state.checkIns.length)}`);
+
   if (!plan) {
     elements.recoveryPlan.append(
       emptyState("Создайте короткую цель и ограниченный фокус-план. После этого ежедневный check-in сможет адаптировать день."),
     );
-    setText(elements.checkInCount, `0 ${pluralizeRecords(0)}`);
     return;
   }
 
@@ -380,16 +445,18 @@ function renderRecoveryPlan() {
 
   wrapper.append(number, body, tags);
   elements.recoveryPlan.append(wrapper);
-  setText(elements.checkInCount, `${state.checkIns.length} ${pluralizeRecords(state.checkIns.length)}`);
 }
 
 function render() {
-  const periodEvents = getPeriodEvents(state.events);
-  renderPeriodSummary(periodEvents);
+  renderPeriodSummary();
   renderJournal();
-  renderInsights(periodEvents);
+  renderInsights();
   renderRecoveryPlan();
 }
+
+// ---------------------------------------------------------------------------
+// Form helpers
+// ---------------------------------------------------------------------------
 
 function updateFormForKind() {
   const isRestorer = state.kind === "restorer";
@@ -423,25 +490,6 @@ function showStatus(message) {
   }, 3500);
 }
 
-function setFormBusy(isBusy) {
-  elements.submit.disabled = isBusy;
-  elements.type.disabled = isBusy;
-  elements.context.disabled = isBusy;
-  elements.impact.disabled = isBusy;
-  elements.effort.disabled = isBusy || state.kind !== "restorer";
-}
-
-async function refreshEvents() {
-  try {
-    state.events = await loadEnergyEvents();
-    render();
-  } catch (error) {
-    state.events = [];
-    render();
-    showStatus(error?.message || "Не удалось загрузить журнал.");
-  }
-}
-
 function showRecoveryStatus(message) {
   setText(elements.recoveryStatus, message);
   window.setTimeout(() => {
@@ -455,6 +503,51 @@ function showCheckInStatus(message) {
     if (elements.checkInStatus.textContent === message) setText(elements.checkInStatus, "");
   }, 4000);
 }
+
+function setFormBusy(isBusy) {
+  elements.submit.disabled = isBusy;
+  elements.type.disabled = isBusy;
+  elements.context.disabled = isBusy;
+  elements.impact.disabled = isBusy;
+  elements.effort.disabled = isBusy || state.kind !== "restorer";
+}
+
+// ---------------------------------------------------------------------------
+// Data loading
+// ---------------------------------------------------------------------------
+
+async function refreshEnergy() {
+  try {
+    const [events, insights] = await Promise.all([loadEnergyEvents(), loadInsights()]);
+    state.events = events;
+    state.insights = insights;
+  } catch (error) {
+    state.events = [];
+    state.insights = null;
+    showStatus(error?.message || "Не удалось загрузить журнал.");
+  }
+}
+
+async function refreshRecovery() {
+  try {
+    const [plan, checkIns] = await Promise.all([loadRecoveryPlan(), loadCheckIns()]);
+    state.plan = plan;
+    state.checkIns = checkIns ?? [];
+  } catch (error) {
+    state.plan = null;
+    state.checkIns = [];
+    showRecoveryStatus(error?.message || "Не удалось загрузить план восстановления.");
+  }
+}
+
+async function bootstrap() {
+  await Promise.allSettled([refreshEnergy(), refreshRecovery()]);
+  render();
+}
+
+// ---------------------------------------------------------------------------
+// Event wiring
+// ---------------------------------------------------------------------------
 
 document.querySelectorAll(".segment").forEach((segment) => {
   segment.addEventListener("click", () => {
@@ -474,16 +567,15 @@ elements.form.addEventListener("submit", async (event) => {
   if (!type || !context) return;
 
   try {
-    const newEvent = createEvent({
+    setFormBusy(true);
+    await createEnergyEvent({
       kind: state.kind,
       type,
       context,
       impact: Number(formData.get("impact")),
       effort: state.kind === "restorer" ? Number(formData.get("effort")) : null,
     });
-    setFormBusy(true);
-    const savedEvent = await createEnergyEvent(newEvent);
-    state.events = [savedEvent, ...state.events];
+    await refreshEnergy();
     elements.form.reset();
     elements.impact.value = "3";
     elements.effort.value = "2";
@@ -499,56 +591,49 @@ elements.form.addEventListener("submit", async (event) => {
   }
 });
 
-elements.recoveryForm?.addEventListener("submit", (event) => {
+elements.recoveryForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const priorities = parseMultilineList(elements.focusPriorities.value);
-  const practices = parseMultilineList(elements.recoveryPractices.value);
-
-  const scope = assessGoalScope(elements.goalText.value, elements.goalCriteria.value);
-  if (scope.isOverscoped) {
-    setText(elements.scopeWarning, `${scope.reasons.join(" ")} ${scope.suggestion}`.trim());
-    return;
-  }
   setText(elements.scopeWarning, "");
 
   try {
-    state.recoveryPlan = createRecoveryPlan({
+    const plan = await createRecoveryPlan({
       goalText: elements.goalText.value,
       horizonDays: Number(elements.goalHorizon.value),
       criteriaText: elements.goalCriteria.value,
-      priorities,
-      practices,
+      priorities: parseMultilineList(elements.focusPriorities.value),
+      practices: parseMultilineList(elements.recoveryPractices.value),
     });
-    saveRecoveryPlan(state.recoveryPlan);
+    state.plan = plan;
     renderRecoveryPlan();
     showRecoveryStatus("Цель и фокус-план сохранены.");
   } catch (error) {
-    showRecoveryStatus(error?.message || "Не удалось сохранить план.");
+    const message = error?.message || "Не удалось сохранить план.";
+    setText(elements.scopeWarning, message);
+    showRecoveryStatus(message);
   }
 });
 
-elements.checkInForm?.addEventListener("submit", (event) => {
+elements.checkInForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!state.recoveryPlan) {
+  if (!state.plan) {
     showCheckInStatus("Сначала сохраните цель восстановления и фокус-план.");
     return;
   }
 
-  const checkIn = {
-    id: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-    energy: Number(elements.checkInEnergy.value),
-    stress: Number(elements.checkInStress.value),
-    progress: elements.checkInProgress.value,
-    overload: elements.checkInOverload.checked,
-    createdAt: new Date().toISOString(),
-  };
-
-  state.recoveryPlan = adaptPlanAfterCheckIn(state.recoveryPlan, checkIn);
-  saveRecoveryPlan(state.recoveryPlan);
-  state.checkIns.unshift(checkIn);
-  saveCheckIns(state.checkIns);
-  renderRecoveryPlan();
-  showCheckInStatus("Check-in завершен. Дневной план адаптирован без увеличения нагрузки.");
+  try {
+    const submission = await createCheckIn({
+      energy: Number(elements.checkInEnergy.value),
+      stress: Number(elements.checkInStress.value),
+      progress: elements.checkInProgress.value,
+      overload: elements.checkInOverload.checked,
+    });
+    state.plan = submission.plan;
+    state.checkIns = [submission.checkIn, ...state.checkIns];
+    renderRecoveryPlan();
+    showCheckInStatus("Check-in завершен. Дневной план адаптирован без увеличения нагрузки.");
+  } catch (error) {
+    showCheckInStatus(error?.message || "Не удалось сохранить check-in.");
+  }
 });
 
 elements.journalList.addEventListener("click", async (event) => {
@@ -557,7 +642,7 @@ elements.journalList.addEventListener("click", async (event) => {
   try {
     button.disabled = true;
     await deleteEnergyEvent(button.dataset.eventId);
-    state.events = state.events.filter((item) => item.id !== button.dataset.eventId);
+    await refreshEnergy();
     render();
   } catch (error) {
     button.disabled = false;
@@ -577,4 +662,4 @@ if (elements.checkInStress && elements.checkInStressOutput) {
 }
 updateFormForKind();
 render();
-refreshEvents();
+bootstrap();

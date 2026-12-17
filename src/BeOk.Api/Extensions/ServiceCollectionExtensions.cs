@@ -15,6 +15,8 @@ public static class ServiceCollectionExtensions
         services.AddBeOkDatabase(configuration);
         services.AddBeOkCors(configuration);
         services.AddScoped<IEnergyEventService, EnergyEventService>();
+        services.AddScoped<IEnergyInsightsService, EnergyInsightsService>();
+        services.AddScoped<IRecoveryPlanService, RecoveryPlanService>();
         services.AddHealthChecks().AddDbContextCheck<BeOkDbContext>();
 
         return services;
