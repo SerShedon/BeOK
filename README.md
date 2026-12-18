@@ -2,7 +2,7 @@
 
 BeOK — pet-проект о том, как развивать продукт от локального MVP к обоснованной целевой архитектуре. В репозитории можно посмотреть как работающий прототип, так и требования, OpenSpec/SDD-процесс, C4-представления и технические компромиссы.
 
-> **Важно:** production-архитектура — целевое видение и предмет проектирования. Она не развёрнута и не прошла нагрузочную проверку. Текущий локальный MVP использует Vue 3 SPA как тонкий клиент, ASP.NET Core API и PostgreSQL; журнал событий, недельная аналитика, план восстановления и check-in хранятся и рассчитываются на сервере.
+> **Важно:** production-архитектура — целевое видение и предмет проектирования. Она не развёрнута и не прошла нагрузочную проверку. Текущий локальный MVP использует Vue 3 SPA как тонкий клиент, ASP.NET Core API и PostgreSQL; журнал событий, недельная аналитика, план восстановления и check-in хранятся и рассчитываются на сервере. Вход пользователя выполняется через **Keycloak** (OIDC), данные разделены по владельцу.
 
 ## Быстрый старт
 
@@ -15,7 +15,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Откройте <http://127.0.0.1:4173>. Журнал событий, недельная аналитика, план восстановления и check-in хранятся в PostgreSQL. Просмотр логов и остановка:
+Откройте <http://127.0.0.1:4173> — приложение перенаправит на страницу входа Keycloak. Локальный тестовый пользователь: **`demo` / `demo`** (роль `user`). Журнал событий, недельная аналитика, план восстановления и check-in хранятся в PostgreSQL. Просмотр логов и остановка:
 
 ```powershell
 docker compose logs -f
@@ -26,13 +26,31 @@ docker compose down
 
 Для осознанного удаления локального серверного журнала выполните `docker compose down -v`, затем запустите Compose заново. Это удалит volume PostgreSQL; старые записи из browser `localStorage` в новую базу не импортируются.
 
+### Аутентификация (Keycloak)
+
+Compose поднимает **Keycloak** (OIDC) с realm `beok`, импортируемым из кода:
+
+```text
+keycloak/realm/beok-realm.json   # realm, клиент beok-frontend, роль user, тестовый пользователь
+```
+
+- **Приложение** — <http://127.0.0.1:4173>: вход обязателен (SPA public client + PKCE, `keycloak-js`), токен уходит в `Authorization: Bearer` при запросах к `/api`.
+- **Keycloak Admin** — <http://127.0.0.1:8080> (`admin` / `admin`).
+- **API** валидирует JWT (подпись, issuer, audience `beok-api`, срок) и требует роль `user`; без действующего токена доменные эндпоинты отвечают `401`, а `/health*` остаются анонимными.
+- API хранит пользователей в таблице `users` (синхронизация по `sub` из Keycloak) и связывает доменные записи с владельцем (`OwnerId`): каждый пользователь видит и меняет только свои данные.
+- Все первичные ключи генерируются как **UUIDv7**.
+- Realm-настройки в `keycloak/realm/beok-realm.json` применяются при **первом** старте Keycloak. После правки файла пересоздайте контейнер: `docker compose rm -sf keycloak; docker compose up -d keycloak`.
+
+Аутентификация включается флагом `Authentication:Enabled` (в `appsettings.json` — `false`, в Docker — `true`). Поэтому локальный `dotnet run` без Keycloak использует фиксированного dev-пользователя, а тесты — собственную тестовую схему. Решение и условия пересмотра — в ADR [`docs/adr/0002-authentication-keycloak.md`](docs/adr/0002-authentication-keycloak.md).
+
 ### Наблюдаемость (Grafana, Prometheus, Loki)
 
 `docker compose up` дополнительно поднимает локальный стек наблюдаемости. Все UI-порты — только на loopback:
 
 - **Grafana** — <http://127.0.0.1:3001> (анонимный доступ, датасорсы Prometheus + Loki, дашборд «BeOK API»: RPS, p95 latency, доля 5xx, панель логов API);
-- **Prometheus** — <http://127.0.0.1:9090>;
-- **Loki** — <http://127.0.0.1:3100> (HTTP-API для логов, **без веб-UI**: корень отдаёт `404 page not found` — это нормально).
+- **Prometheus** — <http://127.0.0.1:9090>.
+
+Loki наружу не публикуется (UI у него нет): логи смотрят через Grafana, а внутри сети Grafana обращается к `http://loki:3100`.
 
 ASP.NET Core API инструментирован через **OpenTelemetry** и экспортирует метрики (ASP.NET Core/HttpClient/runtime) и структурированные логи по OTLP в **OTel Collector**, который отдаёт метрики Prometheus и доставляет логи в Loki. Инструментация включается флагом `Observability:Enabled` (в `appsettings.json` — `false`, в `appsettings.Docker.json` — `true`), поэтому локальный `dotnet run` и тесты не требуют стека наблюдаемости.
 
@@ -47,7 +65,7 @@ ASP.NET Core API инструментирован через **OpenTelemetry** �
 3. В строке запроса введите `{service_name="beok-api"}` (можно сузить: `{service_name="beok-api"} |= "error"`).
 4. Нажмите **Run query** — логи API появятся с фильтрацией по сервису и времени.
 
-Панель «API logs» на дашборде «BeOK API» делает тот же запрос. Прямой заход на `http://127.0.0.1:3100` даёт `404` — это ожидаемо (у Loki нет UI, порт нужен только для HTTP-API/отладки).
+Панель «API logs» на дашборде «BeOK API» делает тот же запрос. Loki не публикует порт наружу — к нему обращается только Grafana внутри сети Compose.
 
 > **Примечание про healthcheck:** панель RPS/p95 показывает и запросы `/health/ready`, которые каждые 10 секунд дёргает Docker healthcheck API (`interval: 10s` в `compose.yaml`) — отсюда ровная «пила» ~0.1 req/s. Это не пользовательский трафик; при желании можно исключить `http_route` health-эндпоинтов в запросах дашборда.
 
@@ -85,6 +103,8 @@ node server.mjs
 
 Откройте <http://127.0.0.1:4173>. Для работы журнала отдельно запустите API и PostgreSQL либо задайте `API_URL` на доступный API; по умолчанию прокси использует `http://127.0.0.1:5080`. Параметры `HOST`, `PORT` и `API_URL` можно переопределить переменными окружения. `server.mjs` раздаёт собранный `dist/` (с SPA-fallback на `index.html`) и проксирует `/api`.
 
+Настройки OIDC встраиваются в SPA на этапе сборки (Vite отдаёт только переменные с префиксом `VITE_`). Значения по умолчанию: `VITE_AUTH_ENABLED=true`, `VITE_KEYCLOAK_URL=http://localhost:8080`, `VITE_KEYCLOAK_REALM=beok`, `VITE_KEYCLOAK_CLIENT_ID=beok-frontend`. Чтобы собрать frontend без Keycloak, задайте `$env:VITE_AUTH_ENABLED="false"` (или build-arg `VITE_AUTH_ENABLED=false` в Docker) перед `npm run build`.
+
 ### Разработка frontend (Vite dev)
 
 Фронтенд — Vue 3 + Vite (SFC, TypeScript, Pinia):
@@ -105,7 +125,7 @@ Vite dev-сервер проксирует `/api` на `API_URL` (по умол�
 dotnet run --project src/BeOk.Api
 ```
 
-API в профиле `Development` читает локальную строку подключения из `src/BeOk.Api/appsettings.Development.json`. Для другого подключения используйте переменную `ConnectionStrings__BeOk`; значения из переменных окружения имеют приоритет над `appsettings.*.json`. В Compose параметры PostgreSQL можно переопределить через `BEOK_DB_NAME`, `BEOK_DB_USER` и `BEOK_DB_PASSWORD`.
+API в профиле `Development` читает локальную строку подключения из `src/BeOk.Api/appsettings.Development.json`. Для другого подключения используйте переменную `ConnectionStrings__BeOk`; значения из переменных окружения имеют приоритет над `appsettings.*.json`. В Compose параметры PostgreSQL можно переопределить через `BEOK_DB_NAME`, `BEOK_DB_USER` и `BEOK_DB_PASSWORD`. Без Docker `Authentication:Enabled=false`, поэтому API работает с фиксированным dev-пользователем; для реальной проверки токенов задайте `Authentication__Enabled=true` и параметры Keycloak (`Authentication__Authority`, `Authentication__Audience`).
 
 Локальные тесты:
 
@@ -136,12 +156,13 @@ src/BeOk.Api/
 
 В доменной модели вид события задан enum `EnergyEventKind`. В PostgreSQL он хранится как `smallint` (`1` — `Drainer`, `2` — `Restorer`), а HTTP API по-прежнему использует строки `drainer` и `restorer`. Для существующей базы предусмотрена EF Core migration, преобразующая значения.
 
-Frontend не выполняет доменных расчётов. API отдаёт готовые данные через следующие endpoints:
+Frontend не выполняет доменных расчётов. API отдаёт готовые данные через следующие endpoints (все требуют действующий токен с ролью `user`, данные принадлежат владельцу):
 
 - `GET/POST/DELETE /api/energy-events` — журнал событий;
 - `GET /api/energy-insights` — недельная сводка, паттерны, quick wins и приоритезированные действия;
 - `GET/POST /api/recovery-plan` — активный план восстановления;
-- `GET/POST /api/recovery-checkins` — ежедневный check-in и его история.
+- `GET/POST /api/recovery-checkins` — ежедневный check-in и его история;
+- `GET /health`, `GET /health/ready` — healthcheck (анонимно).
 
 План восстановления (`RecoveryPlan`) и check-in (`RecoveryCheckIn`) хранятся в PostgreSQL; дневная адаптация плана вычисляется на сервере и не увеличивает нагрузку. Данные прежнего `localStorage` не импортируются.
 

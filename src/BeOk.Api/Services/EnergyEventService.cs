@@ -8,16 +8,20 @@ namespace BeOk.Api.Services;
 public sealed class EnergyEventService : IEnergyEventService
 {
     private readonly BeOkDbContext _dbContext;
+    private readonly ICurrentUserAccessor _currentUser;
 
-    public EnergyEventService(BeOkDbContext dbContext)
+    public EnergyEventService(BeOkDbContext dbContext, ICurrentUserAccessor currentUser)
     {
         _dbContext = dbContext;
+        _currentUser = currentUser;
     }
 
     public async Task<IReadOnlyList<EnergyEventResponse>> GetAllAsync(CancellationToken cancellationToken)
     {
+        var ownerId = _currentUser.UserId;
         var entities = await _dbContext.EnergyEvents
             .AsNoTracking()
+            .Where(entity => entity.OwnerId == ownerId)
             .OrderByDescending(entity => entity.CreatedAt)
             .ToListAsync(cancellationToken);
 
@@ -38,7 +42,8 @@ public sealed class EnergyEventService : IEnergyEventService
 
         var entity = new EnergyEvent
         {
-            Id = Guid.NewGuid(),
+            Id = Guid.CreateVersion7(),
+            OwnerId = _currentUser.UserId,
             Kind = kind,
             Type = request.Type.Trim(),
             Context = request.Context.Trim(),
@@ -55,7 +60,9 @@ public sealed class EnergyEventService : IEnergyEventService
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
-        var entity = await _dbContext.EnergyEvents.FindAsync([id], cancellationToken);
+        var ownerId = _currentUser.UserId;
+        var entity = await _dbContext.EnergyEvents
+            .FirstOrDefaultAsync(item => item.Id == id && item.OwnerId == ownerId, cancellationToken);
         if (entity is null)
         {
             return false;

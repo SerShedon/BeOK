@@ -46,6 +46,9 @@ namespace BeOk.Api.Data.Migrations
                     b.Property<short>("Kind")
                         .HasColumnType("smallint");
 
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -54,6 +57,8 @@ namespace BeOk.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedAt");
+
+                    b.HasIndex("OwnerId");
 
                     b.ToTable("energy_events", null, t =>
                         {
@@ -82,6 +87,9 @@ namespace BeOk.Api.Data.Migrations
                     b.Property<bool>("Overload")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
                     b.Property<short>("Progress")
                         .HasColumnType("smallint");
 
@@ -94,6 +102,8 @@ namespace BeOk.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedAt");
+
+                    b.HasIndex("OwnerId");
 
                     b.HasIndex("RecoveryPlanId");
 
@@ -135,6 +145,9 @@ namespace BeOk.Api.Data.Migrations
                     b.Property<int>("LoadScore")
                         .HasColumnType("integer");
 
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
                     b.PrimitiveCollection<List<string>>("Practices")
                         .IsRequired()
                         .HasColumnType("text[]");
@@ -147,6 +160,8 @@ namespace BeOk.Api.Data.Migrations
 
                     b.HasIndex("IsActive");
 
+                    b.HasIndex("OwnerId");
+
                     b.ToTable("recovery_plans", null, t =>
                         {
                             t.HasCheckConstraint("ck_recovery_plans_horizon", "\"HorizonDays\" BETWEEN 3 AND 21");
@@ -155,8 +170,50 @@ namespace BeOk.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BeOk.Api.Domain.User", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExternalId")
+                        .IsUnique();
+
+                    b.ToTable("users", (string)null);
+                });
+
+            modelBuilder.Entity("BeOk.Api.Domain.EnergyEvent", b =>
+                {
+                    b.HasOne("BeOk.Api.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("BeOk.Api.Domain.RecoveryCheckIn", b =>
                 {
+                    b.HasOne("BeOk.Api.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("BeOk.Api.Domain.RecoveryPlan", "RecoveryPlan")
                         .WithMany()
                         .HasForeignKey("RecoveryPlanId")
@@ -164,6 +221,15 @@ namespace BeOk.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("RecoveryPlan");
+                });
+
+            modelBuilder.Entity("BeOk.Api.Domain.RecoveryPlan", b =>
+                {
+                    b.HasOne("BeOk.Api.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

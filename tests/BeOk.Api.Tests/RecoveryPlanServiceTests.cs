@@ -8,11 +8,13 @@ namespace BeOk.Api.Tests;
 
 public sealed class RecoveryPlanServiceTests
 {
+    private static readonly Guid OwnerId = Guid.CreateVersion7();
+
     [Fact]
     public async Task GetActive_returns_null_when_no_plan_exists()
     {
         await using var dbContext = CreateDbContext();
-        var service = new RecoveryPlanService(dbContext);
+        var service = new RecoveryPlanService(dbContext, new FixedCurrentUser(OwnerId));
 
         var plan = await service.GetActiveAsync(CancellationToken.None);
 
@@ -23,7 +25,7 @@ public sealed class RecoveryPlanServiceTests
     public async Task Create_persists_plan_and_returns_base_view()
     {
         await using var dbContext = CreateDbContext();
-        var service = new RecoveryPlanService(dbContext);
+        var service = new RecoveryPlanService(dbContext, new FixedCurrentUser(OwnerId));
 
         var outcome = await service.CreateAsync(
             new CreateRecoveryPlanRequest(
@@ -45,7 +47,7 @@ public sealed class RecoveryPlanServiceTests
     public async Task Create_returns_errors_without_persisting_invalid_plan()
     {
         await using var dbContext = CreateDbContext();
-        var service = new RecoveryPlanService(dbContext);
+        var service = new RecoveryPlanService(dbContext, new FixedCurrentUser(OwnerId));
 
         var outcome = await service.CreateAsync(
             new CreateRecoveryPlanRequest("", 7, "", [], []),
@@ -60,7 +62,7 @@ public sealed class RecoveryPlanServiceTests
     public async Task Creating_a_new_plan_deactivates_the_previous_one()
     {
         await using var dbContext = CreateDbContext();
-        var service = new RecoveryPlanService(dbContext);
+        var service = new RecoveryPlanService(dbContext, new FixedCurrentUser(OwnerId));
 
         await service.CreateAsync(ValidPlan("Первый план"), CancellationToken.None);
         await service.CreateAsync(ValidPlan("Второй план"), CancellationToken.None);
@@ -74,7 +76,7 @@ public sealed class RecoveryPlanServiceTests
     public async Task Submit_check_in_without_active_plan_returns_error()
     {
         await using var dbContext = CreateDbContext();
-        var service = new RecoveryPlanService(dbContext);
+        var service = new RecoveryPlanService(dbContext, new FixedCurrentUser(OwnerId));
 
         var outcome = await service.SubmitCheckInAsync(
             new CreateRecoveryCheckInRequest(3, 3, "on-track", false),
@@ -89,7 +91,7 @@ public sealed class RecoveryPlanServiceTests
     public async Task Submit_check_in_adapts_plan_without_increasing_load()
     {
         await using var dbContext = CreateDbContext();
-        var service = new RecoveryPlanService(dbContext);
+        var service = new RecoveryPlanService(dbContext, new FixedCurrentUser(OwnerId));
         var created = await service.CreateAsync(ValidPlan("План"), CancellationToken.None);
         var baselineLoad = created.Plan!.LoadScore;
 
@@ -109,7 +111,7 @@ public sealed class RecoveryPlanServiceTests
     public async Task Submit_check_in_rejects_out_of_range_values()
     {
         await using var dbContext = CreateDbContext();
-        var service = new RecoveryPlanService(dbContext);
+        var service = new RecoveryPlanService(dbContext, new FixedCurrentUser(OwnerId));
         await service.CreateAsync(ValidPlan("План"), CancellationToken.None);
 
         var outcome = await service.SubmitCheckInAsync(
@@ -124,7 +126,7 @@ public sealed class RecoveryPlanServiceTests
     public async Task Get_check_ins_returns_history_newest_first()
     {
         await using var dbContext = CreateDbContext();
-        var service = new RecoveryPlanService(dbContext);
+        var service = new RecoveryPlanService(dbContext, new FixedCurrentUser(OwnerId));
         await service.CreateAsync(ValidPlan("План"), CancellationToken.None);
         await service.SubmitCheckInAsync(new CreateRecoveryCheckInRequest(3, 3, "on-track", false), CancellationToken.None);
         await service.SubmitCheckInAsync(new CreateRecoveryCheckInRequest(2, 4, "partial", true), CancellationToken.None);

@@ -130,6 +130,43 @@ h3 {
   border-left: 1px solid #55706b;
 }
 
+.header-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 18px;
+}
+
+.auth-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  text-align: right;
+}
+
+.auth-note {
+  max-width: 220px;
+  color: #8fa6a1;
+  font-size: 0.85rem;
+}
+
+.auth-logout {
+  padding: 6px 14px;
+  border: 1px solid #55706b;
+  border-radius: 999px;
+  background: transparent;
+  color: #f8f6f0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-logout:hover {
+  border-color: var(--coral);
+  color: var(--coral);
+}
+
 .period-label {
   display: block;
   margin-bottom: 8px;
@@ -779,6 +816,15 @@ textarea:focus-visible {
   .period-block {
     width: max-content;
     margin-top: 30px;
+  }
+
+  .header-meta {
+    align-items: flex-start;
+  }
+
+  .auth-block {
+    align-items: flex-start;
+    text-align: left;
   }
 
   .intro-row,

@@ -11,6 +11,11 @@ public sealed class RecoveryCheckIn
     public Guid Id { get; set; }
 
     /// <summary>
+    /// Gets or sets the owning user identifier.
+    /// </summary>
+    public Guid OwnerId { get; set; }
+
+    /// <summary>
     /// Gets or sets the owning recovery plan identifier.
     /// </summary>
     public Guid RecoveryPlanId { get; set; }

@@ -1,10 +1,12 @@
 using BeOk.Api.Contracts.Insights;
 using BeOk.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BeOk.Api.Controllers;
 
 [ApiController]
+[Authorize(Policy = "user")]
 [Route("api/energy-insights")]
 public sealed class EnergyInsightsController : ControllerBase
 {

@@ -2,6 +2,11 @@ services:
   beok:
     build:
       context: .
+      args:
+        VITE_AUTH_ENABLED: "true"
+        VITE_KEYCLOAK_URL: ${AUTH_PUBLIC_URL:-http://localhost:8080}
+        VITE_KEYCLOAK_REALM: ${AUTH_REALM:-beok}
+        VITE_KEYCLOAK_CLIENT_ID: ${AUTH_CLIENT_ID:-beok-frontend}
     ports:
       - "127.0.0.1:${BEOK_PORT:-4173}:4173"
     environment:
@@ -35,9 +40,15 @@ services:
       OTEL_SERVICE_NAME: beok-api
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
       OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+      Authentication__Enabled: "true"
+      Authentication__Authority: ${AUTH_AUTHORITY:-http://localhost:8080/realms/beok}
+      Authentication__MetadataAddress: http://keycloak:8080/realms/beok/.well-known/openid-configuration
+      Authentication__Audience: beok-api
     depends_on:
       postgres:
         condition: service_healthy
+      keycloak:
+        condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "wget --spider -q http://127.0.0.1:8080/health/ready || exit 1"]
       interval: 10s
@@ -58,6 +69,25 @@ services:
       timeout: 5s
       retries: 5
       start_period: 5s
+
+  # ---------- Аутентификация (Keycloak) ----------
+  # Keycloak — OIDC/OAuth2 провайдер идентификации. В dev-режиме (start-dev) с embedded H2;
+  # realm `beok` импортируется из keycloak/realm/beok-realm.json при старте (realm as code).
+  # Браузер ходит на http://localhost:8080, API внутри сети — на http://keycloak:8080.
+  # UI/админка: http://127.0.0.1:8080 (admin / admin). Тестовый пользователь: demo / demo (роль user).
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_ENABLED: "true"
+    volumes:
+      - ./keycloak/realm:/opt/keycloak/data/import:ro
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
 
   # ---------- Локальный стек наблюдаемости ----------
   # Конфиги и дашборды лежат в ./observability и провижнятся при старте (переживают `down -v`):
@@ -94,7 +124,7 @@ services:
       - otel-collector
   # Loki — хранилище логов (аналог Prometheus для логов). У него НЕТ веб-UI:
   # смотреть логи — только через Grafana (Explore → датасорс Loki, запрос {service_name="beok-api"}).
-  # Порт 3100 публикуется только для отладки/HTTP-API; Grafana ходит на http://loki:3100 внутри сети.
+  # Порт наружу не публикуется; Grafana ходит на http://loki:3100 внутри сети.
   # Локальный инструмент; целевой production-лог-бэкенд — Graylog (см. ADR).
   loki:
     image: grafana/loki:3.3.2
@@ -103,8 +133,6 @@ services:
       - ./observability/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
       - beok-loki-data:/loki
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:3100:3100"
   # Grafana — дашборды и просмотр логов. Датасорсы (Prometheus + Loki) и дашборд «BeOK API»
   # провижнятся из ./observability/grafana/provisioning и .../dashboards при старте.
   # UI: http://127.0.0.1:3001 (анонимный доступ). volume beok-grafana-data хранит состояние UI,

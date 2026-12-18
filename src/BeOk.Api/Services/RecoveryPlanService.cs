@@ -8,10 +8,12 @@ namespace BeOk.Api.Services;
 public sealed class RecoveryPlanService : IRecoveryPlanService
 {
     private readonly BeOkDbContext _dbContext;
+    private readonly ICurrentUserAccessor _currentUser;
 
-    public RecoveryPlanService(BeOkDbContext dbContext)
+    public RecoveryPlanService(BeOkDbContext dbContext, ICurrentUserAccessor currentUser)
     {
         _dbContext = dbContext;
+        _currentUser = currentUser;
     }
 
     public async Task<RecoveryPlanResponse?> GetActiveAsync(CancellationToken cancellationToken)
@@ -42,9 +44,10 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
             return new RecoveryPlanCreationOutcome(null, validation.Errors);
         }
 
+        var ownerId = _currentUser.UserId;
         var data = validation.Plan!;
         var activePlans = await _dbContext.RecoveryPlans
-            .Where(item => item.IsActive)
+            .Where(item => item.IsActive && item.OwnerId == ownerId)
             .ToListAsync(cancellationToken);
 
         foreach (var activePlan in activePlans)
@@ -54,7 +57,8 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
 
         var plan = new RecoveryPlan
         {
-            Id = Guid.NewGuid(),
+            Id = Guid.CreateVersion7(),
+            OwnerId = ownerId,
             GoalText = data.GoalText,
             HorizonDays = data.HorizonDays,
             CriteriaText = data.CriteriaText,
@@ -106,7 +110,8 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
 
         var checkIn = new RecoveryCheckIn
         {
-            Id = Guid.NewGuid(),
+            Id = Guid.CreateVersion7(),
+            OwnerId = plan.OwnerId,
             RecoveryPlanId = plan.Id,
             Energy = request.Energy,
             Stress = request.Stress,
@@ -133,9 +138,10 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
             return [];
         }
 
+        var ownerId = _currentUser.UserId;
         var checkIns = await _dbContext.RecoveryCheckIns
             .AsNoTracking()
-            .Where(item => item.RecoveryPlanId == plan.Id)
+            .Where(item => item.RecoveryPlanId == plan.Id && item.OwnerId == ownerId)
             .OrderByDescending(item => item.CreatedAt)
             .ToListAsync(cancellationToken);
 
@@ -144,18 +150,20 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
 
     private async Task<RecoveryPlan?> GetActivePlanAsync(CancellationToken cancellationToken)
     {
+        var ownerId = _currentUser.UserId;
         return await _dbContext.RecoveryPlans
             .AsNoTracking()
-            .Where(item => item.IsActive)
+            .Where(item => item.IsActive && item.OwnerId == ownerId)
             .OrderByDescending(item => item.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
     private async Task<RecoveryCheckIn?> GetLatestCheckInAsync(Guid planId, CancellationToken cancellationToken)
     {
+        var ownerId = _currentUser.UserId;
         return await _dbContext.RecoveryCheckIns
             .AsNoTracking()
-            .Where(item => item.RecoveryPlanId == planId)
+            .Where(item => item.RecoveryPlanId == planId && item.OwnerId == ownerId)
             .OrderByDescending(item => item.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
     }

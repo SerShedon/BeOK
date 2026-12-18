@@ -1,7 +1,7 @@
 using BeOk.Api.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddBeOkApi(builder.Configuration);
+builder.Services.AddBeOkApi(builder.Configuration, builder.Environment);
 builder.AddBeOkObservability();
 
 var app = builder.Build();

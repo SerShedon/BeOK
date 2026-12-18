@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace BeOk.Api.Controllers;
 
 [ApiController]
+[AllowAnonymous]
 [Route("health")]
 public sealed class HealthController : ControllerBase
 {

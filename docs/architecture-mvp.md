@@ -8,13 +8,13 @@
 
 ### Реализовано в текущем прототипе
 
-- открыть приложение;
+- открыть приложение (вход через Keycloak);
 - записать события потери и восстановления энергии;
 - открыть историю, недельные паттерны и quick wins;
 - задать цель и план восстановления;
 - выполнить ежедневный check-in и адаптировать план.
 
-Текущая реализация и локальный запуск доступны в корне репозитория. Серверная авторизация и multi-user модель отсутствуют; журнал событий, недельная аналитика, план восстановления и check-in обслуживаются ASP.NET Core API и PostgreSQL, а frontend работает как тонкий клиент и не хранит доменные данные в браузере.
+Текущая реализация и локальный запуск доступны в корне репозитория. Журнал событий, недельная аналитика, план восстановления и check-in обслуживаются ASP.NET Core API и PostgreSQL, а frontend работает как тонкий клиент и не хранит доменные данные в браузере. Вход выполняется через **Keycloak** (OIDC); пользователи хранятся в таблице `users` API, доменные записи разделены по владельцу (`OwnerId`), роль `user` проверяется на сервере. Multi-tenant за пределами одного realm и несколько ролей пока не реализованы.
 
 ### Запланировано продуктовыми спецификациями
 
@@ -32,7 +32,7 @@ MVP не доказывает целевые 5 млн DAU, 99.99% доступн
 
 ## 2. Состав MVP
 
-Текущий локальный MVP — Vue 3 SPA на Vite (SFC, TypeScript, Pinia), собираемая в `dist/`, Node.js-сервер [`server.mjs`](../server.mjs) со статикой (`dist/`) и same-origin proxy `/api`, ASP.NET Core API и PostgreSQL. Журнал событий, недельная аналитика, план восстановления и check-in хранятся и рассчитываются на сервере. Все доменные области backend остаются модулями одного процесса.
+Текущий локальный MVP — Vue 3 SPA на Vite (SFC, TypeScript, Pinia), собираемая в `dist/`, Node.js-сервер [`server.mjs`](../server.mjs) со статикой (`dist/`) и same-origin proxy `/api`, ASP.NET Core API, PostgreSQL и Keycloak (OIDC). Журнал событий, недельная аналитика, план восстановления и check-in хранятся и рассчитываются на сервере. Все доменные области backend остаются модулями одного процесса.
 
 ```mermaid
 flowchart TB
@@ -41,35 +41,51 @@ flowchart TB
     subgraph machine["Одна локальная машина"]
         service["Node.js web server\nserver.mjs\nstatic files + /api proxy"]
         api["Прикладной MVP\nASP.NET Core API\nодин модульный сервис"]
-        pg[("PostgreSQL local\nжурнал, аналитика, план, check-in")]
+        pg[("PostgreSQL local\nжурнал, аналитика, план, check-in\nusers")]
+        kc["Keycloak\nrealm beok (OIDC)"]
         obs["Стек наблюдаемости\nOTel Collector + Prometheus\n+ Grafana + Loki (локально)"]
-        compose["Docker Compose\nfrontend + API + PostgreSQL\n+ observability"]
+        compose["Docker Compose\nfrontend + API + PostgreSQL\n+ Keycloak + observability"]
     end
 
     browser -->|"http://localhost:4173\nстатические файлы"| service
     browser -->|"same-origin /api через proxy"| service
+    browser -->|"OIDC login (PKCE)"| kc
     service --> api
     api --> pg
+    api -->|"JWKS / OIDC metadata"| kc
     api -.->|"OTLP метрики и логи"| obs
     compose -.-> service
     compose -.-> pg
+    compose -.-> kc
     compose -.-> obs
 ```
 
 ## 3. C4 Container для прикладного MVP
 
-В текущем прикладном MVP контейнерный уровень остаётся небольшим: Vue 3 UI, Node.js web/proxy, один backend-сервис и PostgreSQL. Отдельные микросервисы, Redis, Kafka, Kubernetes и Graylog не добавляются. Рядом локально поднимается стек наблюдаемости (OTel Collector, Prometheus, Grafana, Loki) — как инструмент проверки, не как часть production-контура.
+В текущем прикладном MVP контейнерный уровень остаётся небольшим: Vue 3 UI, Node.js web/proxy, один backend-сервис, PostgreSQL и Keycloak (OIDC). Отдельные микросервисы, Redis, Kafka, Kubernetes и Graylog не добавляются. Рядом локально поднимается стек наблюдаемости (OTel Collector, Prometheus, Grafana, Loki) — как инструмент проверки, не как часть production-контура.
 
 ```mermaid
 flowchart LR
     user["Пользователь"] --> browser["Браузер\nVue 3 UI"]
     browser --> static["Node.js web server\nstatic files + same-origin proxy"]
     browser --> api["BeOK API\nASP.NET Core\nприкладной MVP"]
+    browser -->|"OIDC login"| kc["Keycloak\nrealm beok"]
+    api -->|"JWT validation (JWKS)"| kc
     api --> storage[("PostgreSQL")]
     api -.-> logs["stdout / stderr"]
 ```
 
 Журнал событий, аналитика, план восстановления и check-in хранятся и рассчитываются на сервере (ASP.NET Core + PostgreSQL). Контракты API и схема данных сохраняют доменные границы, чтобы последующее выделение сервисов не требовало переписывать продуктовые сценарии.
+
+Аутентификация и владение данными:
+
+- вход — OIDC через Keycloak (SPA public client + PKCE, `keycloak-js`), SPA передаёт `Authorization: Bearer <access token>`;
+- API валидирует JWT (подпись, issuer, audience `beok-api`, срок) и требует роль `user` (realm-роль из `realm_access`); `/health*` анонимны;
+- `UserProvisioningMiddleware` синхронизирует пользователя из токена (`sub` → таблица `users`, `Username` из `preferred_username`) и кладёт внутренний ID в `ICurrentUserAccessor`;
+- доменные записи имеют `OwnerId` (FK → `users.Id`), все запросы фильтруются по владельцу;
+- все первичные ключи — **UUIDv7** (`Guid.CreateVersion7()`).
+
+Аутентификация отключается флагом `Authentication:Enabled`: вне Docker (`false`) используется фиксированный dev-пользователь, в окружении `Testing` — тестовая схема; в Docker — реальный JWT Bearer. Подробности и условия пересмотра — в ADR [`docs/adr/0002-authentication-keycloak.md`](adr/0002-authentication-keycloak.md).
 
 ### Структура backend-проекта
 
@@ -87,7 +103,7 @@ src/BeOk.Api/
 └── Program.cs         composition root
 ```
 
-`appsettings.json` содержит общие настройки и разрешённые frontend origins, `appsettings.Development.json` — локальное подключение к PostgreSQL. В Docker connection string передаётся через `ConnectionStrings__BeOk` из Compose, поэтому его можно переопределить переменными окружения без изменения исходников.
+`appsettings.json` содержит общие настройки и разрешённые frontend origins, `appsettings.Development.json` — локальное подключение к PostgreSQL. В Docker connection string передаётся через `ConnectionStrings__BeOk` из Compose, поэтому его можно переопределить переменными окружения без изменения исходников. Секция `Authentication` задаёт флаг включения, `Authority`/`MetadataAddress`/`Audience` Keycloak и требуемую роль.
 
 Вид события внутри backend — enum `EnergyEventKind`; в PostgreSQL он отображается в `smallint` (`1`/`2`) с check constraint. HTTP-контракт сохраняет строки `drainer`/`restorer`, чтобы frontend не зависел от физического типа колонки.
 
@@ -153,8 +169,7 @@ sequenceDiagram
 - Формат логов — структурированный, без текста дневника, ответов самооценки, токенов и других чувствительных данных.
 - В локальном Docker Compose поднят стек наблюдаемости: **OpenTelemetry** в API (метрики ASP.NET Core/HttpClient/runtime + логи по OTLP), **OTel Collector**, **Prometheus**, **Grafana** и **Loki**. UI доступен только на loopback:
   - Grafana — `http://127.0.0.1:3001` (датасорсы Prometheus + Loki, дашборд «BeOK API»);
-  - Prometheus — `http://127.0.0.1:9090`;
-  - Loki — `http://127.0.0.1:3100`.
+  - Prometheus — `http://127.0.0.1:9090`.
 - Инструментация включается флагом `Observability:Enabled` (по умолчанию вне Docker выключена), поэтому `dotnet run` и тесты не требуют стека наблюдаемости.
 - Экспорт телеметрии асинхронный: недоступность Collector/Prometheus/Loki не влияет на пользовательские запросы API.
 - **Loki — локальный инструмент**, целевым production-лог-бэкендом остаётся **Graylog**. Prometheus/Grafana также остаются локальной проверкой подхода, а не production-инсталляцией.

@@ -11,6 +11,11 @@ public sealed class RecoveryPlan
     public Guid Id { get; set; }
 
     /// <summary>
+    /// Gets or sets the owning user identifier.
+    /// </summary>
+    public Guid OwnerId { get; set; }
+
+    /// <summary>
     /// Gets or sets the trimmed recovery goal text.
     /// </summary>
     public string GoalText { get; set; } = string.Empty;

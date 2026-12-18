@@ -1,3 +1,4 @@
+import { getAccessToken } from "../auth/keycloak";
 import type {
   CreateCheckInPayload,
   CreateCheckInResponse,
@@ -14,16 +15,30 @@ const API_ENERGY_INSIGHTS = "/api/energy-insights";
 const API_RECOVERY_PLAN = "/api/recovery-plan";
 const API_RECOVERY_CHECKINS = "/api/recovery-checkins";
 
+async function authorizationHeader(): Promise<Record<string, string>> {
+  const token = await getAccessToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 async function send<T>(path: string, options: RequestInit = {}): Promise<T | null> {
-  let response: Response;
-  try {
-    response = await fetch(path, {
+  const request = async (): Promise<Response> =>
+    fetch(path, {
       ...options,
       headers: {
         ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...options.headers,
+        ...(await authorizationHeader()),
       },
     });
+
+  let response: Response;
+  try {
+    response = await request();
+    // A token can expire between obtaining it and the request reaching the API:
+    // refresh it once and retry before surfacing an authentication error.
+    if (response.status === 401) {
+      response = await request();
+    }
   } catch {
     throw new Error("Не удалось связаться с сервером. Проверьте, запущено ли приложение.");
   }

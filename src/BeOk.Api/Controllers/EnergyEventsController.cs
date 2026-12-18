@@ -1,10 +1,12 @@
 using BeOk.Api.Contracts.EnergyEvents;
 using BeOk.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BeOk.Api.Controllers;
 
 [ApiController]
+[Authorize(Policy = "user")]
 [Route("api/energy-events")]
 public sealed class EnergyEventsController : ControllerBase
 {

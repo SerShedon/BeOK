@@ -62,6 +62,11 @@ public sealed class EnergyEvent
     public Guid Id { get; set; }
 
     /// <summary>
+    /// Gets or sets the owning user identifier.
+    /// </summary>
+    public Guid OwnerId { get; set; }
+
+    /// <summary>
     /// Gets or sets the event kind: <see cref="EnergyEventKind.Drainer"/> or
     /// <see cref="EnergyEventKind.Restorer"/>.
     /// </summary>

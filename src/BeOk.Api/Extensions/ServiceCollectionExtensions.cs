@@ -9,11 +9,15 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddBeOkApi(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IHostEnvironment environment)
     {
         services.AddControllers();
         services.AddBeOkDatabase(configuration);
         services.AddBeOkCors(configuration);
+        services.AddBeOkAuthentication(configuration, environment);
+        services.AddScoped<IUserProvisioningService, UserProvisioningService>();
+        services.AddScoped<ICurrentUserAccessor, CurrentUserAccessor>();
         services.AddScoped<IEnergyEventService, EnergyEventService>();
         services.AddScoped<IEnergyInsightsService, EnergyInsightsService>();
         services.AddScoped<IRecoveryPlanService, RecoveryPlanService>();

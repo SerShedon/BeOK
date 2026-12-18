@@ -8,11 +8,13 @@ namespace BeOk.Api.Tests;
 
 public sealed class EnergyEventServiceTests
 {
+    private static readonly Guid OwnerId = Guid.CreateVersion7();
+
     [Fact]
     public async Task CreateAsync_trims_text_sets_server_fields_and_persists_event()
     {
         await using var dbContext = CreateDbContext();
-        var service = new EnergyEventService(dbContext);
+        var service = new EnergyEventService(dbContext, new FixedCurrentUser(OwnerId));
         var before = DateTimeOffset.UtcNow;
 
         var result = await service.CreateAsync(
@@ -31,13 +33,14 @@ public sealed class EnergyEventServiceTests
         result.Event.CreatedAt.Should().BeOnOrAfter(before).And.BeOnOrBefore(DateTimeOffset.UtcNow);
         persistedEvent.Kind.Should().Be(EnergyEventKind.Drainer);
         persistedEvent.Id.Should().Be(result.Event.Id);
+        persistedEvent.OwnerId.Should().Be(OwnerId);
     }
 
     [Fact]
     public async Task CreateAsync_returns_validation_errors_without_persisting_invalid_event()
     {
         await using var dbContext = CreateDbContext();
-        var service = new EnergyEventService(dbContext);
+        var service = new EnergyEventService(dbContext, new FixedCurrentUser(OwnerId));
 
         var result = await service.CreateAsync(
             new CreateEnergyEventRequest("drainer", "Встреча", "Работа", 4, 2),
@@ -57,7 +60,7 @@ public sealed class EnergyEventServiceTests
         var newerEvent = CreateEntity(EnergyEventKind.Restorer, "Прогулка", DateTimeOffset.UtcNow);
         dbContext.EnergyEvents.AddRange(olderEvent, newerEvent);
         await dbContext.SaveChangesAsync();
-        var service = new EnergyEventService(dbContext);
+        var service = new EnergyEventService(dbContext, new FixedCurrentUser(OwnerId));
 
         var events = await service.GetAllAsync(CancellationToken.None);
 
@@ -67,13 +70,29 @@ public sealed class EnergyEventServiceTests
     }
 
     [Fact]
+    public async Task GetAllAsync_excludes_events_owned_by_other_users()
+    {
+        await using var dbContext = CreateDbContext();
+        var ownEvent = CreateEntity(EnergyEventKind.Drainer, "Своё", DateTimeOffset.UtcNow);
+        var foreignEvent = CreateEntity(EnergyEventKind.Drainer, "Чужое", DateTimeOffset.UtcNow);
+        foreignEvent.OwnerId = Guid.CreateVersion7();
+        dbContext.EnergyEvents.AddRange(ownEvent, foreignEvent);
+        await dbContext.SaveChangesAsync();
+        var service = new EnergyEventService(dbContext, new FixedCurrentUser(OwnerId));
+
+        var events = await service.GetAllAsync(CancellationToken.None);
+
+        events.Should().ContainSingle(item => item.Id == ownEvent.Id);
+    }
+
+    [Fact]
     public async Task DeleteAsync_removes_existing_event()
     {
         await using var dbContext = CreateDbContext();
         var entity = CreateEntity(EnergyEventKind.Drainer, "Встреча", DateTimeOffset.UtcNow);
         dbContext.EnergyEvents.Add(entity);
         await dbContext.SaveChangesAsync();
-        var service = new EnergyEventService(dbContext);
+        var service = new EnergyEventService(dbContext, new FixedCurrentUser(OwnerId));
 
         var deleted = await service.DeleteAsync(entity.Id, CancellationToken.None);
 
@@ -82,10 +101,26 @@ public sealed class EnergyEventServiceTests
     }
 
     [Fact]
+    public async Task DeleteAsync_cannot_delete_event_owned_by_another_user()
+    {
+        await using var dbContext = CreateDbContext();
+        var entity = CreateEntity(EnergyEventKind.Drainer, "Чужое", DateTimeOffset.UtcNow);
+        entity.OwnerId = Guid.CreateVersion7();
+        dbContext.EnergyEvents.Add(entity);
+        await dbContext.SaveChangesAsync();
+        var service = new EnergyEventService(dbContext, new FixedCurrentUser(OwnerId));
+
+        var deleted = await service.DeleteAsync(entity.Id, CancellationToken.None);
+
+        deleted.Should().BeFalse();
+        (await dbContext.EnergyEvents.CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
     public async Task DeleteAsync_returns_false_when_event_does_not_exist()
     {
         await using var dbContext = CreateDbContext();
-        var service = new EnergyEventService(dbContext);
+        var service = new EnergyEventService(dbContext, new FixedCurrentUser(OwnerId));
 
         var deleted = await service.DeleteAsync(Guid.NewGuid(), CancellationToken.None);
 
@@ -106,7 +141,8 @@ public sealed class EnergyEventServiceTests
     {
         return new EnergyEvent
         {
-            Id = Guid.NewGuid(),
+            Id = Guid.CreateVersion7(),
+            OwnerId = OwnerId,
             Kind = kind,
             Type = type,
             Context = "Тестовый контекст",

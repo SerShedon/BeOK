@@ -7,13 +7,14 @@ namespace BeOk.Api.Tests;
 
 public sealed class EnergyInsightsServiceTests
 {
+    private static readonly Guid OwnerId = Guid.CreateVersion7();
     private static readonly DateTimeOffset Reference = new(2026, 11, 24, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
     public async Task GetAsync_returns_null_average_for_empty_period()
     {
         await using var dbContext = CreateDbContext();
-        var service = new EnergyInsightsService(dbContext);
+        var service = new EnergyInsightsService(dbContext, new FixedCurrentUser(OwnerId));
 
         var insights = await service.GetAsync(Reference, CancellationToken.None);
 
@@ -34,7 +35,7 @@ public sealed class EnergyInsightsServiceTests
             CreateEvent(EnergyEventKind.Drainer, "Почта", 4, at: Reference.AddDays(-1)),
             CreateEvent(EnergyEventKind.Drainer, "Вне периода", 3, at: Reference.AddDays(-10)));
         await dbContext.SaveChangesAsync();
-        var service = new EnergyInsightsService(dbContext);
+        var service = new EnergyInsightsService(dbContext, new FixedCurrentUser(OwnerId));
 
         var insights = await service.GetAsync(Reference, CancellationToken.None);
 
@@ -53,7 +54,7 @@ public sealed class EnergyInsightsServiceTests
             CreateEvent(EnergyEventKind.Drainer, "Почта", 5, at: Reference.AddDays(0)),
             CreateEvent(EnergyEventKind.Restorer, "Прогулка", 4, effort: 2, at: Reference.AddDays(-2)));
         await dbContext.SaveChangesAsync();
-        var service = new EnergyInsightsService(dbContext);
+        var service = new EnergyInsightsService(dbContext, new FixedCurrentUser(OwnerId));
 
         var insights = await service.GetAsync(Reference, CancellationToken.None);
 
@@ -83,7 +84,8 @@ public sealed class EnergyInsightsServiceTests
     {
         return new EnergyEvent
         {
-            Id = Guid.NewGuid(),
+            Id = Guid.CreateVersion7(),
+            OwnerId = OwnerId,
             Kind = kind,
             Type = type,
             Context = "Тестовый контекст",

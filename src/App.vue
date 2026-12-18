@@ -8,9 +8,19 @@
           Замечайте, что забирает ресурс, и собирайте небольшие способы его вернуть.
         </p>
       </div>
-      <div class="period-block" aria-label="Период обзора">
-        <span class="period-label">Обзор за 7 дней</span>
-        <strong>{{ periodLabel }}</strong>
+      <div class="header-meta">
+        <div class="period-block" aria-label="Период обзора">
+          <span class="period-label">Обзор за 7 дней</span>
+          <strong>{{ periodLabel }}</strong>
+        </div>
+        <div v-if="authEnabled" class="auth-block">
+          <span class="period-label">{{ currentUsername ? "Вы вошли как" : "Вход" }}</span>
+          <strong v-if="currentUsername">{{ currentUsername }}</strong>
+          <button v-if="currentUsername" type="button" class="auth-logout" @click="logout">
+            Выйти
+          </button>
+          <span v-else class="auth-note">{{ authError ?? "Перенаправление на страницу входа…" }}</span>
+        </div>
       </div>
     </div>
   </header>
@@ -97,6 +107,7 @@ import CheckInForm from "./components/CheckInForm.vue";
 import { useEnergyStore } from "./stores/energy";
 import { useRecoveryStore } from "./stores/recovery";
 import { formatPeriod } from "./lib/format";
+import { authEnabled, authError, currentUsername, logout } from "./auth/keycloak";
 
 const energyStore = useEnergyStore();
 const recoveryStore = useRecoveryStore();

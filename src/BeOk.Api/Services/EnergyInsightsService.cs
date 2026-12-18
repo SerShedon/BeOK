@@ -8,10 +8,12 @@ namespace BeOk.Api.Services;
 public sealed class EnergyInsightsService : IEnergyInsightsService
 {
     private readonly BeOkDbContext _dbContext;
+    private readonly ICurrentUserAccessor _currentUser;
 
-    public EnergyInsightsService(BeOkDbContext dbContext)
+    public EnergyInsightsService(BeOkDbContext dbContext, ICurrentUserAccessor currentUser)
     {
         _dbContext = dbContext;
+        _currentUser = currentUser;
     }
 
     public async Task<EnergyInsightsResponse> GetAsync(
@@ -19,10 +21,12 @@ public sealed class EnergyInsightsService : IEnergyInsightsService
         CancellationToken cancellationToken)
     {
         var window = PeriodWindow.For(reference);
+        var ownerId = _currentUser.UserId;
 
         var events = await _dbContext.EnergyEvents
             .AsNoTracking()
-            .Where(energyEvent => energyEvent.CreatedAt >= window.StartAt
+            .Where(energyEvent => energyEvent.OwnerId == ownerId
+                && energyEvent.CreatedAt >= window.StartAt
                 && energyEvent.CreatedAt < window.EndExclusive)
             .ToListAsync(cancellationToken);
 

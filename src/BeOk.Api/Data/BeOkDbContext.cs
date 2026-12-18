@@ -14,6 +14,8 @@ public sealed class BeOkDbContext(DbContextOptions<BeOkDbContext> options) : DbC
     // 3. Преобразование enum в smallint (HasConversion) и CHECK-констрейнты доступны только через Fluent.
     // Бизнес-валидация входных запросов (с русскими сообщениями и кросс-полевыми правилами) живёт в Domain,
     // а не в DataAnnotations на DTO, чтобы не дублировать источник правды.
+    public DbSet<User> Users => Set<User>();
+
     public DbSet<EnergyEvent> EnergyEvents => Set<EnergyEvent>();
 
     public DbSet<RecoveryPlan> RecoveryPlans => Set<RecoveryPlan>();
@@ -22,9 +24,21 @@ public sealed class BeOkDbContext(DbContextOptions<BeOkDbContext> options) : DbC
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        ConfigureUser(modelBuilder);
         ConfigureEnergyEvent(modelBuilder);
         ConfigureRecoveryPlan(modelBuilder);
         ConfigureRecoveryCheckIn(modelBuilder);
+    }
+
+    private static void ConfigureUser(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<User>();
+        entity.ToTable("users");
+        entity.HasKey(item => item.Id);
+        entity.Property(item => item.ExternalId).HasMaxLength(256).IsRequired();
+        entity.Property(item => item.Username).HasMaxLength(256).IsRequired();
+        entity.Property(item => item.CreatedAt).IsRequired();
+        entity.HasIndex(item => item.ExternalId).IsUnique();
     }
 
     private static void ConfigureEnergyEvent(ModelBuilder modelBuilder)
@@ -45,6 +59,11 @@ public sealed class BeOkDbContext(DbContextOptions<BeOkDbContext> options) : DbC
         entity.Property(item => item.Type).HasMaxLength(500).IsRequired();
         entity.Property(item => item.Context).HasMaxLength(500).IsRequired();
         entity.Property(item => item.CreatedAt).IsRequired();
+        entity.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(item => item.OwnerId)
+            .OnDelete(DeleteBehavior.Cascade);
+        entity.HasIndex(item => item.OwnerId);
         entity.HasIndex(item => item.CreatedAt);
     }
 
@@ -65,6 +84,11 @@ public sealed class BeOkDbContext(DbContextOptions<BeOkDbContext> options) : DbC
         entity.Property(item => item.CreatedAt).IsRequired();
         entity.Property(item => item.Priorities).HasColumnType("text[]").IsRequired();
         entity.Property(item => item.Practices).HasColumnType("text[]").IsRequired();
+        entity.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(item => item.OwnerId)
+            .OnDelete(DeleteBehavior.Cascade);
+        entity.HasIndex(item => item.OwnerId);
         entity.HasIndex(item => item.IsActive);
     }
 
@@ -86,10 +110,15 @@ public sealed class BeOkDbContext(DbContextOptions<BeOkDbContext> options) : DbC
         entity.Property(item => item.Stress).IsRequired();
         entity.Property(item => item.Overload).IsRequired();
         entity.Property(item => item.CreatedAt).IsRequired();
+        entity.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(item => item.OwnerId)
+            .OnDelete(DeleteBehavior.Cascade);
         entity.HasOne(item => item.RecoveryPlan)
             .WithMany()
             .HasForeignKey(item => item.RecoveryPlanId)
             .OnDelete(DeleteBehavior.Cascade);
+        entity.HasIndex(item => item.OwnerId);
         entity.HasIndex(item => item.RecoveryPlanId);
         entity.HasIndex(item => item.CreatedAt);
     }
