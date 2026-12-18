@@ -59,6 +59,16 @@ services:
       retries: 5
       start_period: 5s
 
+  # ---------- Локальный стек наблюдаемости ----------
+  # Конфиги и дашборды лежат в ./observability и провижнятся при старте (переживают `down -v`):
+  #   observability/otel-collector/config.yml, prometheus/prometheus.yml,
+  #   loki/loki-config.yml, grafana/provisioning/**, grafana/dashboards/beok-api.json
+  # Подробности и workflow правки дашборда — README и docs/adr/0001-local-observability-stack.md.
+
+  # OTel Collector — единая точка сборки телеметрии.
+  # API (OpenTelemetry) шлёт сюда метрики и логи по OTLP (4317 gRPC, 4318 HTTP).
+  # Коллектор отдаёт метрики по HTTP (prometheus exporter на :8889) и шлёт логи в Loki.
+  # Приложение не привязано к конкретному хранилищу: сменить backend = поменять только конфиг коллектора.
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.115.1
     command: ["--config=/etc/otelcol/config.yml"]
@@ -70,6 +80,8 @@ services:
     ports:
       - "127.0.0.1:4317:4317"
       - "127.0.0.1:4318:4318"
+  # Prometheus — хранилище метрик (time-series). Скрейпит метрики с OTel Collector (:8889).
+  # UI: http://127.0.0.1:9090 (только loopback).
   prometheus:
     image: prom/prometheus:v3.1.0
     volumes:
@@ -80,6 +92,10 @@ services:
       - "127.0.0.1:9090:9090"
     depends_on:
       - otel-collector
+  # Loki — хранилище логов (аналог Prometheus для логов). У него НЕТ веб-UI:
+  # смотреть логи — только через Grafana (Explore → датасорс Loki, запрос {service_name="beok-api"}).
+  # Порт 3100 публикуется только для отладки/HTTP-API; Grafana ходит на http://loki:3100 внутри сети.
+  # Локальный инструмент; целевой production-лог-бэкенд — Graylog (см. ADR).
   loki:
     image: grafana/loki:3.3.2
     command: ["-config.file=/etc/loki/loki-config.yml"]
@@ -89,6 +105,10 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:3100:3100"
+  # Grafana — дашборды и просмотр логов. Датасорсы (Prometheus + Loki) и дашборд «BeOK API»
+  # провижнятся из ./observability/grafana/provisioning и .../dashboards при старте.
+  # UI: http://127.0.0.1:3001 (анонимный доступ). volume beok-grafana-data хранит состояние UI,
+  # но дашборд/датасорсы восстанавливаются из файлов репозитория даже после `down -v`.
   grafana:
     image: grafana/grafana:11.4.0
     environment:

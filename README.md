@@ -32,11 +32,44 @@ docker compose down
 
 - **Grafana** — <http://127.0.0.1:3001> (анонимный доступ, датасорсы Prometheus + Loki, дашборд «BeOK API»: RPS, p95 latency, доля 5xx, панель логов API);
 - **Prometheus** — <http://127.0.0.1:9090>;
-- **Loki** — <http://127.0.0.1:3100>.
+- **Loki** — <http://127.0.0.1:3100> (HTTP-API для логов, **без веб-UI**: корень отдаёт `404 page not found` — это нормально).
 
 ASP.NET Core API инструментирован через **OpenTelemetry** и экспортирует метрики (ASP.NET Core/HttpClient/runtime) и структурированные логи по OTLP в **OTel Collector**, который отдаёт метрики Prometheus и доставляет логи в Loki. Инструментация включается флагом `Observability:Enabled` (в `appsettings.json` — `false`, в `appsettings.Docker.json` — `true`), поэтому локальный `dotnet run` и тесты не требуют стека наблюдаемости.
 
 Чтобы увидеть данные на дашборде, выполните несколько запросов к API (например, откройте приложение и добавьте событие) — метрики и логи появятся в Grafana через 10–20 секунд.
+
+#### Как смотреть логи
+
+У Loki **нет собственного веб-интерфейса**, поэтому логи смотрят через **Grafana**:
+
+1. Откройте <http://127.0.0.1:3001> → **Explore** (иконка компаса в левом меню).
+2. Вверху выберите датасорс **Loki**.
+3. В строке запроса введите `{service_name="beok-api"}` (можно сузить: `{service_name="beok-api"} |= "error"`).
+4. Нажмите **Run query** — логи API появятся с фильтрацией по сервису и времени.
+
+Панель «API logs» на дашборде «BeOK API» делает тот же запрос. Прямой заход на `http://127.0.0.1:3100` даёт `404` — это ожидаемо (у Loki нет UI, порт нужен только для HTTP-API/отладки).
+
+> **Примечание про healthcheck:** панель RPS/p95 показывает и запросы `/health/ready`, которые каждые 10 секунд дёргает Docker healthcheck API (`interval: 10s` в `compose.yaml`) — отсюда ровная «пила» ~0.1 req/s. Это не пользовательский трафик; при желании можно исключить `http_route` health-эндпоинтов в запросах дашборда.
+
+#### Как менять дашборд и конфиги наблюдаемости
+
+Дашборд и все конфиги хранятся **как код** в каталоге [`observability/`](observability/) и провижнятся сверху вниз при старте контейнеров:
+
+```text
+observability/
+├── otel-collector/config.yml          # приём OTLP → Prometheus exporter + экспорт логов в Loki
+├── prometheus/prometheus.yml          # scrape-таргет otel-collector:8889
+├── loki/loki-config.yml               # хранилище Loki
+└── grafana/
+    ├── provisioning/datasources/datasources.yml   # датасорсы Prometheus + Loki
+    ├── provisioning/dashboards/dashboards.yml     # провайдер дашбордов (/etc/grafana/dashboards)
+    └── dashboards/beok-api.json                   # сам дашборд «BeOK API»
+```
+
+- **Править дашборд** — редактируйте `observability/grafana/dashboards/beok-api.json` в репозитории, затем перезапустите Grafana: `docker compose restart grafana` (или `docker compose up -d`). Изменение версионируется в git.
+- **Править датасорсы / конфиги** — редактируйте соответствующий файл в `observability/` и перезапускайте сервис (`docker compose restart grafana|prometheus|loki|otel-collector`).
+- **Не импортируйте/экспортируйте JSON вручную через UI:** правки, сделанные в UI, живут в volume `beok-grafana-data` и перезаписываются провижном при рестарте; источник истины — файлы репозитория.
+- **`docker compose down -v`** удаляет volume'ы (история метрик/логов и данные приложения), но **не** эти файлы — после следующего `docker compose up` датасорсы и дашборд восстанавливаются автоматически.
 
 > **Граница:** Loki здесь — **локальный** инструмент; целевым production-лог-бэкендом остаётся **Graylog**. Подробности и условия пересмотра — в ADR [`docs/adr/0001-local-observability-stack.md`](docs/adr/0001-local-observability-stack.md).
 
