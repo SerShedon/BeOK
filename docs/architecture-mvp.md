@@ -42,22 +42,23 @@ flowchart TB
         service["Node.js web server\nserver.mjs\nstatic files + /api proxy"]
         api["Прикладной MVP\nASP.NET Core API\nодин модульный сервис"]
         pg[("PostgreSQL local\nжурнал, аналитика, план, check-in")]
-        logs["stdout / stderr\nлокальные логи"]
-        compose["Docker Compose\nfrontend + API + PostgreSQL"]
+        obs["Стек наблюдаемости\nOTel Collector + Prometheus\n+ Grafana + Loki (локально)"]
+        compose["Docker Compose\nfrontend + API + PostgreSQL\n+ observability"]
     end
 
     browser -->|"http://localhost:4173\nстатические файлы"| service
     browser -->|"same-origin /api через proxy"| service
     service --> api
     api --> pg
+    api -.->|"OTLP метрики и логи"| obs
     compose -.-> service
     compose -.-> pg
-    service --> logs
+    compose -.-> obs
 ```
 
 ## 3. C4 Container для прикладного MVP
 
-В текущем прикладном MVP контейнерный уровень остаётся небольшим: Vue 3 UI, Node.js web/proxy, один backend-сервис и PostgreSQL. Отдельные микросервисы, Redis, Kafka, Kubernetes и Graylog не добавляются.
+В текущем прикладном MVP контейнерный уровень остаётся небольшим: Vue 3 UI, Node.js web/proxy, один backend-сервис и PostgreSQL. Отдельные микросервисы, Redis, Kafka, Kubernetes и Graylog не добавляются. Рядом локально поднимается стек наблюдаемости (OTel Collector, Prometheus, Grafana, Loki) — как инструмент проверки, не как часть production-контура.
 
 ```mermaid
 flowchart LR
@@ -149,10 +150,14 @@ sequenceDiagram
 
 ## 6. Локальная наблюдаемость
 
-- Логи приложения — stdout/stderr; для контейнеров достаточно `docker compose logs`.
 - Формат логов — структурированный, без текста дневника, ответов самооценки, токенов и других чувствительных данных.
-- Локальные health-check и базовые метрики добавляются вместе с прикладным backend.
-- Prometheus/Grafana и Loki могут использоваться как локальные инструменты обучения и проверки, но не являются обязательной частью MVP.
+- В локальном Docker Compose поднят стек наблюдаемости: **OpenTelemetry** в API (метрики ASP.NET Core/HttpClient/runtime + логи по OTLP), **OTel Collector**, **Prometheus**, **Grafana** и **Loki**. UI доступен только на loopback:
+  - Grafana — `http://127.0.0.1:3001` (датасорсы Prometheus + Loki, дашборд «BeOK API»);
+  - Prometheus — `http://127.0.0.1:9090`;
+  - Loki — `http://127.0.0.1:3100`.
+- Инструментация включается флагом `Observability:Enabled` (по умолчанию вне Docker выключена), поэтому `dotnet run` и тесты не требуют стека наблюдаемости.
+- Экспорт телеметрии асинхронный: недоступность Collector/Prometheus/Loki не влияет на пользовательские запросы API.
+- **Loki — локальный инструмент**, целевым production-лог-бэкендом остаётся **Graylog**. Prometheus/Grafana также остаются локальной проверкой подхода, а не production-инсталляцией.
 - Graylog, Kafka, ClickHouse и Kubernetes в MVP отсутствуют.
 
 ## 7. Переход от MVP к production

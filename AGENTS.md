@@ -8,6 +8,7 @@
 - Быстрый архитектурный обзор проекта ведётся в `docs/architecture-overview.md`.
 - Архитектурные схемы разделены: `docs/architecture-mvp.md` описывает локальный MVP, `docs/architecture-target.md` — целевое масштабируемое видение; `docs/architecture-diagrams.md` служит индексом.
 - Обоснование выбора технологий, альтернатив и условий пересмотра ведётся в `docs/architecture.md`.
+- Локальный стек наблюдаемости: ASP.NET Core API инструментирован через OpenTelemetry (метрики + логи по OTLP) → OTel Collector → Prometheus (метрики) и Loki (логи); Grafana с дашбордом «BeOK API». UI только на loopback (Grafana `127.0.0.1:3001`, Prometheus `127.0.0.1:9090`, Loki `127.0.0.1:3100`). Инструментация включается флагом `Observability:Enabled` (по умолчанию вне Docker выключена). Loki — локальный инструмент, целевой production-лог-бэкенд — Graylog. Решение и условия пересмотра — в `docs/adr/0001-local-observability-stack.md`.
 - Целевой системный дизайн и эксплуатационные требования ведутся в `docs/system-design.md`: 100 млн пользователей за всё время, 20 млн MAU, 5 млн DAU, 99.99% доступности; первый рынок — Россия, production-план — Yandex Cloud, будущие рынки — Европа и США.
 
 ## Важно
@@ -19,7 +20,7 @@
 ## OpenSpec workflow
 
 - Проект ведется по OpenSpec: источник требований и задач находится в `openspec/`.
-- Завершённые changes энергобаланса и восстановления, контейнеризации локального прототипа, .NET API журнала, серверной аналитики, переноса плана восстановления/check-in на C# и миграции frontend на Vue 3 находятся в `openspec/changes/archive/`; активные продуктовые changes — `define-burnout-foundation-assessment` и `define-burnout-health-signals`.
+- Завершённые changes энергобаланса и восстановления, контейнеризации локального прототипа, .NET API журнала, серверной аналитики, переноса плана восстановления/check-in на C#, миграции frontend на Vue 3 и локального стека наблюдаемости находятся в `openspec/changes/archive/`; активные продуктовые changes — `define-burnout-foundation-assessment` и `define-burnout-health-signals`.
 - Локальный MVP уже переведён на C#-backend с тонким frontend: журнал, недельная аналитика (`/api/energy-insights`), план восстановления (`/api/recovery-plan`) и check-in (`/api/recovery-checkins`) хранятся и рассчитываются на сервере; `energy.mjs`/`api.mjs` удалены, `server.mjs` — только статика (`dist/`) и proxy.
 - При реализации сначала актуализируются/проверяются spec-артефакты change, затем закрываются пункты tasks с отметкой выполнения.
 

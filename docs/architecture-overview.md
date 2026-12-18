@@ -66,8 +66,8 @@ C4 отвечает на разные уровни вопроса «из чег�
 
 | Этап | Основной профиль |
 | --- | --- |
-| Сейчас | Vue 3 (Vite + SFC + TypeScript + Pinia) thin UI, Node.js static server/proxy (`dist/`), ASP.NET Core API, PostgreSQL, xUnit + Testcontainers |
-| Прикладной MVP | Vue 3, ASP.NET Core API, PostgreSQL, локальный запуск / Docker Compose |
+| Сейчас | Vue 3 (Vite + SFC + TypeScript + Pinia) thin UI, Node.js static server/proxy (`dist/`), ASP.NET Core API, PostgreSQL, xUnit + Testcontainers; локальный стек наблюдаемости: OpenTelemetry, OTel Collector, Prometheus, Grafana, Loki |
+| Прикладной MVP | Vue 3, ASP.NET Core API, PostgreSQL, локальный запуск / Docker Compose, локальная наблюдаемость (OTel + Prometheus + Grafana + Loki) |
 | Целевой контур | несколько ASP.NET Core сервисов, Kubernetes, PostgreSQL HA, Redis, Kafka, OpenTelemetry, Prometheus/Grafana, Graylog, ClickHouse для OLAP и object storage для архива/backup |
 | Возможное будущее | Angular при доказанной организационной/технической потребности; multi-region/DR после международного запуска и отдельного проектирования |
 
@@ -82,7 +82,7 @@ C4 отвечает на разные уровни вопроса «из чег�
 - **Архив:** выбранные долгоживущие пользовательские данные старше года переходят в более дешёвый object storage с manifest/checksum и процедурой восстановления. Архив ≠ backup; deletion/export проходит и online, и archive слои.
 - **Деградация:** запись подтверждается только после commit; при отказе очереди запись остаётся сохранённой, insights задерживаются; при проблеме с записью явно показывается read-only/ошибка, а не ложное подтверждение.
 - **Privacy by design:** персональные wellbeing-данные приватны; логи и аналитика не получают текст дневника и ответы самооценки без отдельного обоснования.
-- **Наблюдаемость:** OpenTelemetry отделяет инструментацию от backend; Prometheus/Grafana для метрик, Graylog для централизованного поиска логов.
+- **Наблюдаемость:** OpenTelemetry отделяет инструментацию от backend; Prometheus/Grafana для метрик, Graylog для централизованного поиска логов. Локально уже работает OTel-инструментированный API + OTel Collector + Prometheus + Grafana + Loki (Loki — только dev).
 
 ## Требования, риск и честные границы
 

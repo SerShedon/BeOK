@@ -26,6 +26,20 @@ docker compose down
 
 Для осознанного удаления локального серверного журнала выполните `docker compose down -v`, затем запустите Compose заново. Это удалит volume PostgreSQL; старые записи из browser `localStorage` в новую базу не импортируются.
 
+### Наблюдаемость (Grafana, Prometheus, Loki)
+
+`docker compose up` дополнительно поднимает локальный стек наблюдаемости. Все UI-порты — только на loopback:
+
+- **Grafana** — <http://127.0.0.1:3001> (анонимный доступ, датасорсы Prometheus + Loki, дашборд «BeOK API»: RPS, p95 latency, доля 5xx, панель логов API);
+- **Prometheus** — <http://127.0.0.1:9090>;
+- **Loki** — <http://127.0.0.1:3100>.
+
+ASP.NET Core API инструментирован через **OpenTelemetry** и экспортирует метрики (ASP.NET Core/HttpClient/runtime) и структурированные логи по OTLP в **OTel Collector**, который отдаёт метрики Prometheus и доставляет логи в Loki. Инструментация включается флагом `Observability:Enabled` (в `appsettings.json` — `false`, в `appsettings.Docker.json` — `true`), поэтому локальный `dotnet run` и тесты не требуют стека наблюдаемости.
+
+Чтобы увидеть данные на дашборде, выполните несколько запросов к API (например, откройте приложение и добавьте событие) — метрики и логи появятся в Grafana через 10–20 секунд.
+
+> **Граница:** Loki здесь — **локальный** инструмент; целевым production-лог-бэкендом остаётся **Graylog**. Подробности и условия пересмотра — в ADR [`docs/adr/0001-local-observability-stack.md`](docs/adr/0001-local-observability-stack.md).
+
 ### Запуск напрямую через Node.js
 
 Сначала соберите фронтенд (Vue 3 → `dist/`), затем запустите сервер:

@@ -22,9 +22,9 @@
 | Reverse proxy | Сейчас: Node.js static server; прикладной MVP: API и статика локально; target: Nginx/ingress/API gateway | Маршрутизация внешнего HTTP(S)-трафика к frontend и backend появляется вместе с серверным прикладным контуром. |
 | Контейнеризация | Docker Compose для прикладного MVP; Kubernetes для target | Docker даёт воспроизводимый локальный запуск; Kubernetes вводится только при оправданной эксплуатационной сложности. |
 | Оркестрация | MVP: отсутствует; target: Kubernetes | Целевая платформа нескольких сервисов, зон доступности, rolling deploy и autoscaling; оправдана только при наличии эксплуатационной команды и зрелого CI/CD. |
-| Инструментирование | OpenTelemetry | Общий стандарт для сбора метрик, логов и в перспективе трассировок; не привязывает приложение к одному backend наблюдаемости. |
-| Метрики и дашборды | Prometheus + Grafana | Prometheus собирает и хранит метрики; Grafana показывает дашборды и, при необходимости, оповещения. |
-| Централизованные логи | MVP: stdout/stderr и локальные Compose logs; target: Graylog | Graylog используется как целевая production-платформа централизованных логов; Loki допускается как локальный эксперимент до production. |
+| Инструментирование | OpenTelemetry | Общий стандарт для сбора метрик, логов и в перспективе трассировок; не привязывает приложение к одному backend наблюдаемости. Реализовано в локальном Docker-стеке: API экспортирует метрики и логи по OTLP в OTel Collector. |
+| Метрики и дашборды | Prometheus + Grafana | Prometheus собирает и хранит метрики; Grafana показывает дашборды и, при необходимости, оповещения. Локально реализовано: OTel Collector отдаёт метрики Prometheus, дашборд «BeOK API» в Grafana. |
+| Централизованные логи | MVP: stdout/stderr и локальные Compose logs; target: Graylog | Graylog используется как целевая production-платформа централизованных логов; Loki допускается как локальный эксперимент до production. Локально реализовано: OTel Collector доставляет логи API в Loki, просмотр в Grafana. |
 
 ## Принципы развития
 
@@ -95,6 +95,16 @@ flowchart LR
 - Для локального эксперимента допускается Loki + Grafana. В целевой production-архитектуре сборщик/агент или OpenTelemetry Collector доставляет логи в Graylog. Приложение не связывается напрямую ни с Loki, ни с Graylog.
 - Распределённую трассировку подключать через OpenTelemetry позже, когда появятся несколько сервисов или асинхронные цепочки, для диагностики которых одних логов и метрик недостаточно.
 
+### Реализованный локальный стек наблюдаемости
+
+В локальном Docker Compose реализован стек наблюдаемости (отдельный OpenSpec change, ADR [`docs/adr/0001-local-observability-stack.md`](adr/0001-local-observability-stack.md)):
+
+- **OpenTelemetry в API.** ASP.NET Core API экспортирует метрики (ASP.NET Core, HttpClient, runtime) и структурированные логи по OTLP в OTel Collector. Инструментация включается флагом `Observability:Enabled` (в `appsettings.json` — `false`, в `appsettings.Docker.json` — `true`), поэтому вне Docker и в тестах (`Testing`) она не активна.
+- **OTel Collector** (`observability/otel-collector/config.yml`) принимает OTLP, отдаёт метрики Prometheus-экспортёром (`:8889`) и отправляет логи в Loki (`http://loki:3100/otlp`). Приложение не связано напрямую ни с Prometheus, ни с Loki.
+- **Prometheus** скрейпит OTel Collector; **Grafana** провижена датасорсами Prometheus и Loki и базовым дашбордом «BeOK API» (RPS, p95 latency, доля 5xx, панель логов).
+- **Loki** используется только как локальный инструмент; целевым production-лог-бэкендом остаётся **Graylog**.
+- UI наблюдаемости публикуется только на loopback: Grafana `127.0.0.1:3001`, Prometheus `127.0.0.1:9090`, Loki `127.0.0.1:3100`, OTLP `127.0.0.1:4317/4318`. Сбой экспорта телеметрии не влияет на обслуживание пользовательских запросов.
+
 ### Ограничения Loki и критерии пересмотра
 
 Loki оптимизирован для выбора потоков по меткам и времени, а не для полнотекстовой индексации каждого слова каждого сообщения. Обычно сначала сужают запрос метками (например, `service`, `environment`, `level`) и временным диапазоном, затем фильтруют содержимое логов. Поэтому:
@@ -133,7 +143,7 @@ Graylog принят как целевое направление, но его p
 
 ### Этап 2 — первый прикладной контур
 
-Текущий первый прикладной контур уже использует ASP.NET Core Web API, PostgreSQL, Vue 3 frontend и контейнеризованный локальный запуск. API остаётся модульным приложением с контроллерами, прикладными сервисами и EF Core persistence; отдельные микросервисы не добавляются. Миграция frontend на Vue 3 выполнена (Vite + SFC + TypeScript + Pinia).
+Текущий первый прикладной контур уже использует ASP.NET Core Web API, PostgreSQL, Vue 3 frontend и контейнеризованный локальный запуск. API остаётся модульным приложением с контроллерами, прикладными сервисами и EF Core persistence; отдельные микросервисы не добавляются. Миграция frontend на Vue 3 выполнена (Vite + SFC + TypeScript + Pinia). Локально добавлен стек наблюдаемости: OpenTelemetry в API, OTel Collector, Prometheus, Grafana и Loki (локальный, не production).
 
 ### Этап 3 — production-эксплуатация
 
