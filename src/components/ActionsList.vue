@@ -1,0 +1,26 @@
+<template>
+  <div class="actions-list">
+    <EmptyState
+      v-if="actions.length === 0"
+      message="Сначала добавьте несколько событий. Здесь появится короткий список действий на ближайшую неделю."
+    />
+    <article v-for="(action, index) in actions" :key="index" class="action-item">
+      <span class="action-number">{{ String(index + 1).padStart(2, "0") }}</span>
+      <div>
+        <div class="action-title">{{ action.title }}</div>
+        <p class="action-detail">{{ action.detail }}</p>
+      </div>
+      <div class="action-tags">
+        <span class="action-tag effect">{{ action.effect }}</span>
+        <span class="action-tag">{{ action.difficulty }}</span>
+      </div>
+    </article>
+  </div>
+</template>
+
+<script setup lang="ts">
+import EmptyState from "./EmptyState.vue";
+import type { EnergyAction } from "../api/types";
+
+defineProps<{ actions: EnergyAction[] }>();
+</script>

@@ -2,10 +2,17 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Build frontend",
+      "type": "shell",
+      "command": "npm run build",
+      "problemMatcher": []
+    },
+    {
       "label": "Run BeOK server",
       "type": "shell",
       "command": "node server.mjs",
       "isBackground": true,
+      "dependsOn": "Build frontend",
       "problemMatcher": {
         "owner": "custom",
         "pattern": {
@@ -17,6 +24,13 @@
           "endsPattern": "BeOK Energy Balance:"
         }
       }
+    },
+    {
+      "label": "Run frontend dev server",
+      "type": "shell",
+      "command": "npm run dev",
+      "isBackground": true,
+      "problemMatcher": []
     },
     {
       "label": "Run .NET tests",

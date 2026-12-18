@@ -7,7 +7,7 @@
 ## Requirements
 
 ### Requirement: Контейнерный запуск локального прототипа
-Проект ДОЛЖЕН предоставлять Docker Compose-сервисы для frontend, ASP.NET Core API и PostgreSQL. Frontend ДОЛЖЕН быть доступен на локальном порту, API — только через loopback-публикацию, а PostgreSQL — только внутри Compose-сети. Всё серверное состояние (журнал, аналитика, план восстановления, check-in) хранится в PostgreSQL.
+Проект ДОЛЖЕН предоставлять Docker Compose-сервисы для frontend (Vue 3 SPA, собранная через Vite в `dist/`), ASP.NET Core API и PostgreSQL. Frontend ДОЛЖЕН быть доступен на локальном порту, API — только через loopback-публикацию, а PostgreSQL — только внутри Compose-сети. Всё серверное состояние (журнал, аналитика, план восстановления, check-in) хранится в PostgreSQL.
 
 #### Scenario: Запуск полного локального окружения
 - **WHEN** разработчик выполняет `docker compose up --build -d` из корня репозитория
@@ -19,11 +19,11 @@
 
 #### Scenario: Запуск прототипа через Compose
 - **WHEN** разработчик выполняет `docker compose up --build` из корня репозитория
-- **THEN** Compose собирает образы и запускает frontend, API и PostgreSQL, а frontend доступен на локальном порту 4173
+- **THEN** Compose собирает и запускает frontend (build-стадия Vite → `dist/`), API и PostgreSQL, а frontend доступен на локальном порту 4173
 
-#### Scenario: Проверка доступности приложения
-- **WHEN** выполняется health check контейнера frontend и HTTP-сервер отвечает
-- **THEN** Compose сообщает, что контейнер приложения работает исправно
+#### Scenario: Проверка health check прототипа
+- **WHEN** выполняется health check контейнера frontend после запуска
+- **THEN** Compose подтверждает, что контейнер отвечает на HTTP-запрос и healthy
 
 #### Scenario: Сохранение серверного состояния
 - **WHEN** разработчик выполняет обычный `docker compose down`
@@ -34,8 +34,16 @@
 - **THEN** volume PostgreSQL удаляется, а следующий запуск создаёт пустую базу и применяет миграции заново
 
 #### Scenario: Запуск без Docker
-- **WHEN** разработчик запускает `node server.mjs` без переопределения хоста и порта
-- **THEN** frontend доступен по адресу `127.0.0.1:4173`, а прокси использует API `http://127.0.0.1:5080` либо адрес из `API_URL`
+- **WHEN** разработчик запускает `node server.mjs` без переопределения хоста и порта (предварительно собрав `dist/` через `npm run build`)
+- **THEN** frontend доступен по адресу `127.0.0.1:4173` из `dist/` (с SPA-fallback на `index.html`), а прокси использует API `http://127.0.0.1:5080` либо адрес из `API_URL`
+
+#### Scenario: Dev-режим фронтенда через Vite
+- **WHEN** разработчик запускает `npm run dev`
+- **THEN** Vite поднимает dev-сервер и проксирует `/api` на API (`API_URL` или `http://127.0.0.1:5080`)
+
+#### Scenario: Сборка фронтенда
+- **WHEN** разработчик выполняет `npm run build`
+- **THEN** Vite собирает Vue 3 SFC/TS/Pinia в `dist/` без ошибок типизации
 
 ### Requirement: Отсутствие JavaScript-доменного backend в runtime
 Локальный runtime НЕ ДОЛЖЕН содержать JavaScript-реализацию доменных операций восстановления, check-in и их хранилища.

@@ -1,0 +1,83 @@
+import type {
+  CreateCheckInPayload,
+  CreateCheckInResponse,
+  CreateEnergyEventPayload,
+  EnergyEvent,
+  EnergyInsights,
+  RecoveryCheckIn,
+  RecoveryPlan,
+  SaveRecoveryPlanPayload,
+} from "./types";
+
+const API_ENERGY_EVENTS = "/api/energy-events";
+const API_ENERGY_INSIGHTS = "/api/energy-insights";
+const API_RECOVERY_PLAN = "/api/recovery-plan";
+const API_RECOVERY_CHECKINS = "/api/recovery-checkins";
+
+async function send<T>(path: string, options: RequestInit = {}): Promise<T | null> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      ...options,
+      headers: {
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...options.headers,
+      },
+    });
+  } catch {
+    throw new Error("Не удалось связаться с сервером. Проверьте, запущено ли приложение.");
+  }
+
+  if (response.status === 204) return null;
+
+  if (!response.ok) {
+    let message = `Сервер вернул ошибку ${response.status}.`;
+    try {
+      const problem = (await response.json()) as {
+        errors?: Record<string, string[]>;
+        title?: string;
+      };
+      const details = Object.values(problem.errors ?? {}).flat();
+      message = details.join(" ") || problem.title || message;
+    } catch {
+      // Use the generic HTTP error when the response has no problem details.
+    }
+    throw new Error(message);
+  }
+
+  return (await response.json()) as T;
+}
+
+export const loadEnergyEvents = () =>
+  send<EnergyEvent[]>(API_ENERGY_EVENTS).then((data) => data ?? []);
+
+export const createEnergyEvent = (event: CreateEnergyEventPayload) =>
+  send<EnergyEvent>(API_ENERGY_EVENTS, {
+    method: "POST",
+    body: JSON.stringify({
+      kind: event.kind,
+      type: event.type,
+      context: event.context,
+      impact: event.impact,
+      effort: event.effort,
+    }),
+  });
+
+export const deleteEnergyEvent = (id: string) =>
+  send<null>(`${API_ENERGY_EVENTS}/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+export const loadInsights = () => send<EnergyInsights>(API_ENERGY_INSIGHTS);
+
+export const loadRecoveryPlan = () => send<RecoveryPlan>(API_RECOVERY_PLAN);
+
+export const createRecoveryPlan = (payload: SaveRecoveryPlanPayload) =>
+  send<RecoveryPlan>(API_RECOVERY_PLAN, { method: "POST", body: JSON.stringify(payload) });
+
+export const loadCheckIns = () =>
+  send<RecoveryCheckIn[]>(API_RECOVERY_CHECKINS).then((data) => data ?? []);
+
+export const createCheckIn = (payload: CreateCheckInPayload) =>
+  send<CreateCheckInResponse>(API_RECOVERY_CHECKINS, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });

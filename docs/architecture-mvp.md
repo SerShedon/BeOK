@@ -32,7 +32,7 @@ MVP не доказывает целевые 5 млн DAU, 99.99% доступн
 
 ## 2. Состав MVP
 
-Текущий локальный MVP — статический frontend на HTML/CSS и vanilla JavaScript с ES modules, Node.js-сервер [`server.mjs`](../server.mjs) со статикой и same-origin proxy `/api`, ASP.NET Core API и PostgreSQL. Журнал событий, недельная аналитика, план восстановления и check-in хранятся и рассчитываются на сервере. Все доменные области backend остаются модулями одного процесса.
+Текущий локальный MVP — Vue 3 SPA на Vite (SFC, TypeScript, Pinia), собираемая в `dist/`, Node.js-сервер [`server.mjs`](../server.mjs) со статикой (`dist/`) и same-origin proxy `/api`, ASP.NET Core API и PostgreSQL. Журнал событий, недельная аналитика, план восстановления и check-in хранятся и рассчитываются на сервере. Все доменные области backend остаются модулями одного процесса.
 
 ```mermaid
 flowchart TB
@@ -57,11 +57,11 @@ flowchart TB
 
 ## 3. C4 Container для прикладного MVP
 
-В текущем прикладном MVP контейнерный уровень остаётся небольшим: vanilla JS UI, Node.js web/proxy, один backend-сервис и PostgreSQL. Отдельные микросервисы, Redis, Kafka, Kubernetes и Graylog не добавляются.
+В текущем прикладном MVP контейнерный уровень остаётся небольшим: Vue 3 UI, Node.js web/proxy, один backend-сервис и PostgreSQL. Отдельные микросервисы, Redis, Kafka, Kubernetes и Graylog не добавляются.
 
 ```mermaid
 flowchart LR
-    user["Пользователь"] --> browser["Браузер\nVue UI / vanilla JS сейчас"]
+    user["Пользователь"] --> browser["Браузер\nVue 3 UI"]
     browser --> static["Node.js web server\nstatic files + same-origin proxy"]
     browser --> api["BeOK API\nASP.NET Core\nприкладной MVP"]
     api --> storage[("PostgreSQL")]

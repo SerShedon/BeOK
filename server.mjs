@@ -3,16 +3,39 @@ import { createServer, request as createRequest } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = path.dirname(fileURLToPath(import.meta.url));
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "dist");
 const host = process.env.HOST ?? "127.0.0.1";
 const port = Number.parseInt(process.env.PORT ?? "4173", 10);
 const apiUrl = new URL(process.env.API_URL ?? "http://127.0.0.1:5080");
+const indexFile = path.join(root, "index.html");
 const contentTypes = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
+  ".ico": "image/x-icon",
   ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
   ".mjs": "text/javascript; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".map": "application/json; charset=utf-8",
 };
+
+function sendFile(request, response, filePath) {
+  response.writeHead(200, {
+    "Content-Type": contentTypes[path.extname(filePath)] ?? "application/octet-stream",
+    "X-Content-Type-Options": "nosniff",
+  });
+  if (request.method === "HEAD") {
+    response.end();
+    return;
+  }
+  createReadStream(filePath).pipe(response);
+}
 
 createServer((request, response) => {
   const pathname = new URL(request.url, "http://localhost").pathname;
@@ -75,21 +98,19 @@ createServer((request, response) => {
     return;
   }
 
-  if (!existsSync(filePath) || !statSync(filePath).isFile()) {
-    response.writeHead(404);
-    response.end("Not found");
+  if (existsSync(filePath) && statSync(filePath).isFile()) {
+    sendFile(request, response, filePath);
     return;
   }
 
-  response.writeHead(200, {
-    "Content-Type": contentTypes[path.extname(filePath)] ?? "application/octet-stream",
-    "X-Content-Type-Options": "nosniff",
-  });
-  if (request.method === "HEAD") {
-    response.end();
+  // SPA fallback: unknown routes without a file extension serve the app shell.
+  if (!path.extname(staticPathname) && existsSync(indexFile)) {
+    sendFile(request, response, indexFile);
     return;
   }
-  createReadStream(filePath).pipe(response);
+
+  response.writeHead(404);
+  response.end("Not found");
 }).listen(port, host, () => {
   console.log(`BeOK Energy Balance: http://${host}:${port}`);
 });

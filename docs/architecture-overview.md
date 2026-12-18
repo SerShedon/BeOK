@@ -6,7 +6,7 @@
 
 ## Что уже можно увидеть в проекте
 
-- работающий прототип: тонкий статический frontend на HTML/CSS/vanilla JavaScript, Node.js static server и ASP.NET Core API с PostgreSQL;
+- работающий прототип: тонкий frontend на Vue 3 (Vite + SFC + TypeScript + Pinia), Node.js static server и ASP.NET Core API с PostgreSQL;
 - OpenSpec requirements/specs по журналу энергии, восстановлению, самооценке и health signals; текущая реализация охватывает прежде всего энергобаланс и восстановление фокуса;
 - системный baseline с целями аудитории, сценарной нагрузкой, задержками, доступностью, безопасностью, RTO/RPO и архивированием;
 - разделённые архитектурные схемы: ближайший MVP и целевая архитектура;
@@ -66,8 +66,8 @@ C4 отвечает на разные уровни вопроса «из чег�
 
 | Этап | Основной профиль |
 | --- | --- |
-| Сейчас | vanilla JavaScript thin UI, Node.js static server/proxy, ASP.NET Core API, PostgreSQL, xUnit + Testcontainers |
-| Прикладной MVP | Vue 3 (если оправдан компонентный UI), ASP.NET Core API, PostgreSQL, локальный запуск / Docker Compose |
+| Сейчас | Vue 3 (Vite + SFC + TypeScript + Pinia) thin UI, Node.js static server/proxy (`dist/`), ASP.NET Core API, PostgreSQL, xUnit + Testcontainers |
+| Прикладной MVP | Vue 3, ASP.NET Core API, PostgreSQL, локальный запуск / Docker Compose |
 | Целевой контур | несколько ASP.NET Core сервисов, Kubernetes, PostgreSQL HA, Redis, Kafka, OpenTelemetry, Prometheus/Grafana, Graylog, ClickHouse для OLAP и object storage для архива/backup |
 | Возможное будущее | Angular при доказанной организационной/технической потребности; multi-region/DR после международного запуска и отдельного проектирования |
 

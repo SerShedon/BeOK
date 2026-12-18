@@ -3,8 +3,8 @@
 ## Что зафиксировано на данный момент
 
 - Сейчас разрабатывается концепт приложения (MVP-концепция и проверка подходов).
-- Текущая реализация прототипа: статический фронтенд на HTML/CSS + vanilla JavaScript (ES modules).
-- Локальный запуск выполняется через Node.js сервер (`server.mjs`) без фреймворка и сборщика; также доступен Docker Compose (`compose.yaml`).
+- Текущая реализация прототипа: Vue 3 SPA (Vite + SFC + TypeScript + Pinia), типовая сборка в `dist/`.
+- Локальный запуск: `npm run build` + `node server.mjs` (раздаёт `dist/` и проксирует `/api`); dev-режим — `npm run dev` (Vite proxy); также доступен Docker Compose (`compose.yaml`).
 - Быстрый архитектурный обзор проекта ведётся в `docs/architecture-overview.md`.
 - Архитектурные схемы разделены: `docs/architecture-mvp.md` описывает локальный MVP, `docs/architecture-target.md` — целевое масштабируемое видение; `docs/architecture-diagrams.md` служит индексом.
 - Обоснование выбора технологий, альтернатив и условий пересмотра ведётся в `docs/architecture.md`.
@@ -19,8 +19,8 @@
 ## OpenSpec workflow
 
 - Проект ведется по OpenSpec: источник требований и задач находится в `openspec/`.
-- Завершённые changes энергобаланса и восстановления, контейнеризации локального прототипа, .NET API журнала, серверной аналитики и переноса плана восстановления/check-in на C# находятся в `openspec/changes/archive/`; активные продуктовые changes — `define-burnout-foundation-assessment` и `define-burnout-health-signals`.
-- Локальный MVP уже переведён на C#-backend с тонким frontend: журнал, недельная аналитика (`/api/energy-insights`), план восстановления (`/api/recovery-plan`) и check-in (`/api/recovery-checkins`) хранятся и рассчитываются на сервере; `energy.mjs`/`api.mjs` удалены, `server.mjs` — только статика и proxy.
+- Завершённые changes энергобаланса и восстановления, контейнеризации локального прототипа, .NET API журнала, серверной аналитики, переноса плана восстановления/check-in на C# и миграции frontend на Vue 3 находятся в `openspec/changes/archive/`; активные продуктовые changes — `define-burnout-foundation-assessment` и `define-burnout-health-signals`.
+- Локальный MVP уже переведён на C#-backend с тонким frontend: журнал, недельная аналитика (`/api/energy-insights`), план восстановления (`/api/recovery-plan`) и check-in (`/api/recovery-checkins`) хранятся и рассчитываются на сервере; `energy.mjs`/`api.mjs` удалены, `server.mjs` — только статика (`dist/`) и proxy.
 - При реализации сначала актуализируются/проверяются spec-артефакты change, затем закрываются пункты tasks с отметкой выполнения.
 
 ## Локальная проверка тестов
@@ -28,4 +28,4 @@
 - Через терминал: `dotnet test BeOk.slnx` (unit-тесты на InMemory и интеграционные на Testcontainers).
 - Через VS Code Tasks: `Run .NET tests`.
 - Ожидаемый результат: все тесты проходят (`Passed!`, без `Failed`).
-- Node.js-тестов у frontend больше нет (`energy.mjs`/`api.mjs` удалены); frontend — тонкий клиент.
+- Node.js-тестов у frontend больше нет (`energy.mjs`/`api.mjs` удалены); frontend — тонкий клиент. Проверка сборки frontend: `npm run typecheck` и `npm run build`.
