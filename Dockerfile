@@ -1,4 +1,4 @@
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -16,7 +16,7 @@ ENV VITE_AUTH_ENABLED=$VITE_AUTH_ENABLED \
 
 RUN npm run build
 
-FROM node:22-alpine AS runtime
+FROM node:26-alpine AS runtime
 ENV HOST=0.0.0.0 \
     PORT=4173
 WORKDIR /app
