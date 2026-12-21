@@ -1,7 +1,7 @@
 services:
   beok:
     build:
-      context: .
+      context: ./src/energy/frontend
       args:
         VITE_AUTH_ENABLED: "true"
         VITE_KEYCLOAK_URL: ${AUTH_PUBLIC_URL:-http://localhost:8080}
@@ -29,8 +29,8 @@ services:
       start_period: 5s
   api:
     build:
-      context: .
-      dockerfile: src/BeOk.Api/Dockerfile
+      context: ./src/energy/api
+      dockerfile: Dockerfile
     ports:
       - "127.0.0.1:5080:8080"
     environment:

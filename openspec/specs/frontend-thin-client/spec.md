@@ -38,4 +38,4 @@ Frontend в виде Vue 3 SPA ДОЛЖЕН не содержать доменн
 
 #### Scenario: Удаление перенесённых модулей
 - **WHEN** разработчик проверяет репозиторий после миграции на Vue
-- **THEN** `app.js`, `energy.mjs`, `api.mjs` и `energy.test.mjs` отсутствуют, точка входа — `src/main.ts`, а `server.mjs` содержит только раздачу `dist/` и proxy `/api`
+- **THEN** `app.js`, `energy.mjs`, `api.mjs` и `energy.test.mjs` отсутствуют, точка входа — `src/energy/frontend/main.ts`, а `src/energy/frontend/server.mjs` содержит только раздачу `dist/` и proxy `/api`

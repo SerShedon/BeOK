@@ -32,7 +32,7 @@ MVP не доказывает целевые 5 млн DAU, 99.99% доступн
 
 ## 2. Состав MVP
 
-Текущий локальный MVP — Vue 3 SPA на Vite (SFC, TypeScript, Pinia), собираемая в `dist/`, Node.js-сервер [`server.mjs`](../server.mjs) со статикой (`dist/`) и same-origin proxy `/api`, ASP.NET Core API, PostgreSQL и Keycloak (OIDC). Журнал событий, недельная аналитика, план восстановления и check-in хранятся и рассчитываются на сервере. Все доменные области backend остаются модулями одного процесса.
+Текущий локальный MVP — Vue 3 SPA на Vite (SFC, TypeScript, Pinia), собираемая в `dist/`, Node.js-сервер [`server.mjs`](../src/energy/frontend/server.mjs) со статикой (`dist/`) и same-origin proxy `/api`, ASP.NET Core API, PostgreSQL и Keycloak (OIDC). Журнал событий, недельная аналитика, план восстановления и check-in хранятся и рассчитываются на сервере. Все доменные области backend остаются модулями одного процесса. Исходники разнесены по сервисам: frontend — `src/energy/frontend/`, backend — `src/energy/api/`, тесты — `tests/energy/api/` и `tests/energy/frontend/`.
 
 ```mermaid
 flowchart TB
@@ -89,10 +89,10 @@ flowchart LR
 
 ### Структура backend-проекта
 
-ASP.NET Core API использует обычную структуру Web API с контроллерами и разделением ответственности:
+ASP.NET Core API сервиса `energy` (в `src/energy/api/`) использует обычную структуру Web API с контроллерами и разделением ответственности:
 
 ```text
-src/BeOk.Api/
+src/energy/api/
 ├── Controllers/       HTTP-маршруты и статусы ответов
 ├── Contracts/         DTO запросов и ответов
 ├── Services/          прикладные операции журнала

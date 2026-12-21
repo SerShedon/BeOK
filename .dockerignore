@@ -1,3 +1,4 @@
+# Applied to each service build context (src/energy/frontend, src/energy/api).
 node_modules
 dist
 .git

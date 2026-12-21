@@ -93,10 +93,11 @@ observability/
 
 ### Запуск напрямую через Node.js
 
-Сначала соберите фронтенд (Vue 3 → `dist/`), затем запустите сервер:
+Сначала соберите фронтенд (Vue 3 → `dist/`), затем запустите сервер (команды из `src/energy/frontend/`):
 
 ```powershell
-npm install
+cd src/energy/frontend
+npm ci
 npm run build
 node server.mjs
 ```
@@ -107,10 +108,11 @@ node server.mjs
 
 ### Разработка frontend (Vite dev)
 
-Фронтенд — Vue 3 + Vite (SFC, TypeScript, Pinia):
+Фронтенд — Vue 3 + Vite (SFC, TypeScript, Pinia), лежит в `src/energy/frontend/`:
 
 ```powershell
-npm install
+cd src/energy/frontend
+npm ci
 npm run dev      # Vite dev-сервер с proxy /api на API
 npm run typecheck
 npm run build    # сборка в dist/
@@ -122,10 +124,10 @@ Vite dev-сервер проксирует `/api` на `API_URL` (по умол�
 Для запуска API напрямую:
 
 ```powershell
-dotnet run --project src/BeOk.Api
+dotnet run --project src/energy/api
 ```
 
-API в профиле `Development` читает локальную строку подключения из `src/BeOk.Api/appsettings.Development.json`. Для другого подключения используйте переменную `ConnectionStrings__BeOk`; значения из переменных окружения имеют приоритет над `appsettings.*.json`. В Compose параметры PostgreSQL можно переопределить через `BEOK_DB_NAME`, `BEOK_DB_USER` и `BEOK_DB_PASSWORD`. Без Docker `Authentication:Enabled=false`, поэтому API работает с фиксированным dev-пользователем; для реальной проверки токенов задайте `Authentication__Enabled=true` и параметры Keycloak (`Authentication__Authority`, `Authentication__Audience`).
+API в профиле `Development` читает локальную строку подключения из `src/energy/api/appsettings.Development.json`. Для другого подключения используйте переменную `ConnectionStrings__BeOk`; значения из переменных окружения имеют приоритет над `appsettings.*.json`. В Compose параметры PostgreSQL можно переопределить через `BEOK_DB_NAME`, `BEOK_DB_USER` и `BEOK_DB_PASSWORD`. Без Docker `Authentication:Enabled=false`, поэтому API работает с фиксированным dev-пользователем; для реальной проверки токенов задайте `Authentication__Enabled=true` и параметры Keycloak (`Authentication__Authority`, `Authentication__Audience`).
 
 Локальные тесты:
 
@@ -158,10 +160,10 @@ dotnet format BeOk.slnx --verify-no-changes
 
 ### Структура ASP.NET Core API
 
-API оформлен как обычный ASP.NET Core Web API с контроллерами:
+API сервиса `energy` лежит в `src/energy/api/` и оформлен как обычный ASP.NET Core Web API с контроллерами:
 
 ```text
-src/BeOk.Api/
+src/energy/api/
 ├── Controllers/       HTTP routes and status codes
 ├── Contracts/         request/response DTOs
 ├── Services/          application operations
@@ -187,7 +189,24 @@ Frontend не выполняет доменных расчётов. API отда
 
 План восстановления (`RecoveryPlan`) и check-in (`RecoveryCheckIn`) хранятся в PostgreSQL; дневная адаптация плана вычисляется на сервере и не увеличивает нагрузку. Данные прежнего `localStorage` не импортируются.
 
-Тестовые зависимости управляются NuGet в `tests/BeOk.Api.Tests/BeOk.Api.Tests.csproj`. Unit-тесты сервисов используют EF Core InMemory, доменные расчёты покрыты отдельными unit-тестами, а тестовые проверки написаны на `FluentAssertions`; API integration tests запускают настоящий PostgreSQL через Testcontainers.
+Тестовые зависимости управляются NuGet в `tests/energy/api/BeOk.Energy.Api.Tests.csproj`. Unit-тесты сервисов используют EF Core InMemory, доменные расчёты покрыты отдельными unit-тестами, а тестовые проверки написаны на `FluentAssertions`; API integration tests запускают настоящий PostgreSQL через Testcontainers.
+
+### Структура репозитория
+
+Сервисы организованы как `src/<service>/{frontend,api}`, тесты — `tests/<service>/{frontend,api}`:
+
+```text
+src/
+└── energy/
+    ├── frontend/    Vue 3 SPA (Vite, TypeScript, Pinia) + package.json, server.mjs, Dockerfile
+    └── api/         ASP.NET Core API: BeOk.Energy.Api.csproj, Domain, Data, Controllers, ...
+tests/
+└── energy/
+    ├── frontend/    будущие frontend-тесты (пока пусто)
+    └── api/         BeOk.Energy.Api.Tests.csproj (xUnit + Testcontainers)
+```
+
+Новый сервис добавляется по тому же правилу: `src/<service>/{frontend,api}` и `tests/<service>/{frontend,api}`.
 
 ## Архитектурный маршрут
 

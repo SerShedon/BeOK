@@ -5,12 +5,18 @@
       "label": "Build frontend",
       "type": "shell",
       "command": "npm run build",
+      "options": {
+        "cwd": "${workspaceFolder}/src/energy/frontend"
+      },
       "problemMatcher": []
     },
     {
       "label": "Run BeOK server",
       "type": "shell",
       "command": "node server.mjs",
+      "options": {
+        "cwd": "${workspaceFolder}/src/energy/frontend"
+      },
       "isBackground": true,
       "dependsOn": "Build frontend",
       "problemMatcher": {
@@ -29,6 +35,9 @@
       "label": "Run frontend dev server",
       "type": "shell",
       "command": "npm run dev",
+      "options": {
+        "cwd": "${workspaceFolder}/src/energy/frontend"
+      },
       "isBackground": true,
       "problemMatcher": []
     },

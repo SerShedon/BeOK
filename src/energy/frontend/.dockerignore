@@ -1,0 +1,9 @@
+node_modules
+dist
+.git
+.gitignore
+.vscode
+.kilo
+*.log
+npm-debug.log*
+README.md

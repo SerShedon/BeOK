@@ -9,7 +9,7 @@
             "request": "launch",
             "name": "Launch Chrome against BeOK",
             "url": "http://127.0.0.1:4173",
-            "webRoot": "${workspaceFolder}/dist",
+            "webRoot": "${workspaceFolder}/src/energy/frontend/dist",
             "preLaunchTask": "Run BeOK server"
         }
     ]

@@ -1,0 +1,8 @@
+.git
+.gitignore
+.vscode
+.kilo
+**/bin
+**/obj
+**/TestResults
+README.md
