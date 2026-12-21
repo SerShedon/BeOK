@@ -23,7 +23,7 @@
 ## Decisions
 
 1. **Один workflow `ci.yml`, 4 джобы.** `frontend`, `backend` — параллельно; `tests` и `validate` — независимо. `backend` собирает решение (`dotnet build BeOk.slnx`), `tests` отдельно гоняет `dotnet test BeOk.slnx` (интеграционные на Testcontainers). Это позволяет видеть отдельно «сборка» и «тесты».
-2. **Кэши.** `actions/setup-dotnet@v4` с `cache: true` (NuGet) и `actions/setup-node@v4` с `cache: npm` (package-lock).
+2. **Кэши.** NuGet кэшируется через `actions/cache@v4` (`~/.nuget/packages`, ключ `hashFiles('**/*.csproj')`), потому что `setup-dotnet` с `cache: true` требует `packages.lock.json`, которого в проекте нет (первый прогон CI упал именно на этом). `actions/setup-node@v4` с `cache: npm` (package-lock).
 3. **Docker на раннере.** `ubuntu-latest` уже имеет Docker — `Testcontainers` работает без доп. настройки. `docker compose config --quiet` доступен из `docker compose` на раннере.
 4. **`dotnet format --verify-no-changes`.** Запускается в джобе `validate`; `--no-restore` не нужен, т.к. restore выполнит сам формат. В CI (Linux) рабочая копия всегда LF, но для локального Windows-прогона нужен `.gitattributes`, чтобы checkout давал LF.
 5. **`.gitattributes`: `* text=auto eol=lf`.** В индексе git всё уже было LF (`git ls-files --eol`), но рабочая копия на Windows получала CRLF из-за `core.autocrlf=true` → `dotnet format` локально падал с `ENDOFLINE`. `eol=lf` в `.gitattributes` отменяет `autocrlf` и даёт LF в рабочей копии на Windows.

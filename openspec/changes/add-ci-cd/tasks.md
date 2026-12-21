@@ -10,7 +10,7 @@
 
 - [x] 2.1 `.github/workflows/ci.yml`: триггеры `push`/`pull_request` в `master`, `permissions: contents: read`, `concurrency`.
 - [x] 2.2 Джобы `frontend` (npm ci, typecheck, build), `backend` (dotnet build BeOk.slnx), `tests` (dotnet test BeOk.slnx), `validate` (docker compose config --quiet + dotnet format --verify-no-changes).
-- [x] 2.3 Кэши: `setup-dotnet` cache, `setup-node` cache npm.
+- [x] 2.3 Кэши: NuGet cache (`actions/cache`, по `*.csproj`), `setup-node` cache npm.
 
 ## 3. Dependabot
 
