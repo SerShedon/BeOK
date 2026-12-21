@@ -135,6 +135,27 @@ dotnet test BeOk.slnx
 
 Интеграционные тесты API запускают PostgreSQL через Testcontainers, поэтому нужен доступный Docker Engine. Вся доменная логика (журнал, аналитика, план восстановления, check-in) покрыта C#-тестами; отдельного JavaScript-тестового набора у frontend нет — он работает как тонкий клиент.
 
+### CI и обновления зависимостей (GitHub Actions)
+
+На каждый push в `master` и каждый pull request запускается workflow [`ci.yml`](.github/workflows/ci.yml) с отдельными джобами:
+
+- **frontend** — `npm ci`, `npm run typecheck`, `npm run build`;
+- **backend** — `dotnet build BeOk.slnx`;
+- **tests** — `dotnet test BeOk.slnx` (unit + интеграционные API на Testcontainers; Docker есть на `ubuntu-latest`);
+- **validate** — `docker compose config --quiet` и `dotnet format BeOk.slnx --verify-no-changes`.
+
+Конфигурация [`dependabot.yml`](.github/dependabot.yml) еженедельно проверяет обновления для `nuget`, `npm`, `github-actions` и `docker`-образов и открывает PR, которые прогоняются этим же CI.
+
+> **Как узнать про сбой обновления:** Dependabot не создаёт PR, если обновление недоступно (конфликт зависимостей, нет совместимой версии). Такие случаи видны в **GitHub → Insights → Dependency graph → Dependabot**, а уведомления приходят на email (Settings → Notifications → Dependabot).
+
+### Стиль и line endings
+
+Правила стиля — в [`.editorconfig`](.editorconfig) (LF, 4 пробела для C#, `camelCase`/`PascalCase`/`_camelCase`). [`.gitattributes`](.gitattributes) с `* text=auto eol=lf` держит LF и в коммитах, и в рабочей копии на всех ОС (включая Windows), поэтому `dotnet format --verify-no-changes` проходит локально так же, как в CI. Перед коммитом локально:
+
+```powershell
+dotnet format BeOk.slnx --verify-no-changes
+```
+
 ### Структура ASP.NET Core API
 
 API оформлен как обычный ASP.NET Core Web API с контроллерами:

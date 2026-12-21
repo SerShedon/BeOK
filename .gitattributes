@@ -1,0 +1,11 @@
+# Normalize all text files to LF in the repository and in the working copy,
+# on every OS (including Windows). This keeps .editorconfig `end_of_line = lf`
+# and `dotnet format --verify-no-changes` consistent between local dev and CI.
+* text=auto eol=lf
+
+# Keep binary files untouched.
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff binary
+*.woff2 binary

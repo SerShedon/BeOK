@@ -67,6 +67,9 @@ indent_size = 2
 indent_style = space
 indent_size = 2
 
+# EF Core migrations are generated files: keep them on LF like the rest of the repo
+# so `dotnet format --verify-no-changes` passes both locally and in CI.
 [**/Migrations/*.cs]
 charset = utf-8-bom
-end_of_line = crlf
+end_of_line = lf
+

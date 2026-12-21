@@ -21,9 +21,10 @@
 ## OpenSpec workflow
 
 - Проект ведется по OpenSpec: источник требований и задач находится в `openspec/`.
-- Завершённые changes энергобаланса и восстановления, контейнеризации локального прототипа, .NET API журнала, серверной аналитики, переноса плана восстановления/check-in на C#, миграции frontend на Vue 3 и локального стека наблюдаемости находятся в `openspec/changes/archive/`; активный change аутентификации — `add-authentication-keycloak`; активные продуктовые changes — `define-burnout-foundation-assessment` и `define-burnout-health-signals`.
+- Завершённые changes энергобаланса и восстановления, контейнеризации локального прототипа, .NET API журнала, серверной аналитики, переноса плана восстановления/check-in на C#, миграции frontend на Vue 3 и локального стека наблюдаемости находятся в `openspec/changes/archive/`; активныe changes — `add-authentication-keycloak` и `add-ci-cd`; активные продуктовые changes — `define-burnout-foundation-assessment` и `define-burnout-health-signals`.
 - Локальный MVP уже переведён на C#-backend с тонким frontend: журнал, недельная аналитика (`/api/energy-insights`), план восстановления (`/api/recovery-plan`) и check-in (`/api/recovery-checkins`) хранятся и рассчитываются на сервере; `energy.mjs`/`api.mjs` удалены, `server.mjs` — только статика (`dist/`) и proxy.
 - При реализации сначала актуализируются/проверяются spec-артефакты change, затем закрываются пункты tasks с отметкой выполнения.
+- CI: GitHub Actions (`.github/workflows/ci.yml`) на каждый push/PR в `master` — джобы `frontend` (typecheck+build), `backend` (build), `tests` (dotnet test), `validate` (`docker compose config --quiet`, `dotnet format --verify-no-changes`). Dependabot (`.github/dependabot.yml`) еженедельно проверяет nuget/npm/github-actions/docker. CD (образы/деплой) — отложен. Стиль: `.gitattributes` (`* text=auto eol=lf`), поэтому локально `dotnet format BeOk.slnx --verify-no-changes` совпадает с CI.
 
 ## Локальная проверка тестов
 
