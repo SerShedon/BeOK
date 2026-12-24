@@ -1,21 +1,12 @@
 <template>
   <section class="insights-section" aria-labelledby="insights-title">
-    <div class="section-heading">
-      <div>
-        <p class="section-index">02 / обзор</p>
-        <h2 id="insights-title">Повторяющиеся паттерны</h2>
-        <p class="section-copy">
-          Группировка показывает, что встречается чаще и сильнее влияет на ваш ресурс в текущем периоде.
-        </p>
-      </div>
-    </div>
-
+    <h2>Что влияет на вашу энергию</h2>
     <div class="insights-grid">
       <article class="insight-panel drainer-insight">
         <div class="insight-heading">
           <div>
             <span class="insight-mark drain-mark" aria-hidden="true"></span>
-            <h3>Потери энергии</h3>
+            <h3>Что забирает силы</h3>
           </div>
           <span class="insight-caption">частота и сила</span>
         </div>
@@ -26,7 +17,7 @@
         <div class="insight-heading">
           <div>
             <span class="insight-mark restore-mark" aria-hidden="true"></span>
-            <h3>Восстановители</h3>
+            <h3>Что даёт силы</h3>
           </div>
           <span class="insight-caption">частота и отдача</span>
         </div>
@@ -35,13 +26,7 @@
     </div>
 
     <div class="quick-win-band">
-      <div class="quick-win-title">
-        <span class="quick-win-icon" aria-hidden="true">+</span>
-        <div>
-          <p class="panel-index">Приоритет</p>
-          <h3>Quick wins</h3>
-        </div>
-      </div>
+      <h3>Легко повторить</h3>
       <QuickWins :quick-wins="insights?.quickWins ?? []" />
     </div>
   </section>

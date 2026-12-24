@@ -2,12 +2,12 @@
   <div class="quick-win-content">
     <EmptyState
       v-if="quickWins.length === 0"
-      message="Появится, когда восстановитель будет давать сильный эффект при небольшой стоимости повторения."
+      message="Здесь появятся способы вернуть силы без больших усилий."
     />
     <div v-for="item in quickWins.slice(0, 3)" :key="item.type" class="quick-win-item">
       <strong :title="`Повторять: ${item.type}`">Повторять: {{ item.type }}</strong>
       <span>
-        эффект {{ formatNumber(item.averageImpact) }}/5 · стоимость {{ formatNumber(item.averageEffort) }}/5
+        эффект {{ formatNumber(item.averageImpact) }}/5 · усилия {{ formatNumber(item.averageEffort) }}/5
       </span>
     </div>
   </div>

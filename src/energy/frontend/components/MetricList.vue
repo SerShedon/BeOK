@@ -30,7 +30,7 @@ function barWidth(averageImpact: number): Record<string, string> {
 function detailText(item: EnergyPattern): string {
   let text = `Среднее влияние: ${formatNumber(item.averageImpact)}/5`;
   if (props.kind === "restorer" && item.averageEffort > 0) {
-    text += ` · стоимость: ${formatNumber(item.averageEffort)}/5`;
+    text += ` · усилия: ${formatNumber(item.averageEffort)}/5`;
   }
   return text;
 }

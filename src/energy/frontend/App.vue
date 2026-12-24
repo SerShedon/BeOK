@@ -1,110 +1,95 @@
 <template>
-  <header class="site-header">
-    <div class="shell header-inner">
-      <div>
-        <p class="eyebrow">BeOK / личный ритм</p>
-        <h1>Энергобаланс</h1>
-        <p class="header-copy">
-          Замечайте, что забирает ресурс, и собирайте небольшие способы его вернуть.
-        </p>
-      </div>
-      <div class="header-meta">
-        <div class="period-block" aria-label="Период обзора">
-          <span class="period-label">Обзор за 7 дней</span>
-          <strong>{{ periodLabel }}</strong>
-        </div>
-        <div v-if="authEnabled" class="auth-block">
-          <span class="period-label">{{ currentUsername ? "Вы вошли как" : "Вход" }}</span>
-          <strong v-if="currentUsername">{{ currentUsername }}</strong>
-          <button v-if="currentUsername" type="button" class="auth-logout" @click="logout">
-            Выйти
-          </button>
-          <span v-else class="auth-note">{{ authError ?? "Перенаправление на страницу входа…" }}</span>
-        </div>
-      </div>
-    </div>
+  <header>
+    <span class="logo">BeOK</span>
+    <nav aria-label="Разделы">
+      <button v-for="page in pages" :key="page" :aria-current="page === active ? 'page' : undefined"
+        @click="navigate(page)">{{ page }}</button>
+    </nav>
+    <details v-if="authEnabled && currentUsername" class="account">
+      <summary :aria-label="'Профиль ' + currentUsername">{{ currentUsername[0]?.toUpperCase() }}</summary>
+      <div>{{ currentUsername }}<button @click="logout">Выйти</button></div>
+    </details>
   </header>
-
-  <main class="shell main-content">
-    <section class="intro-row" aria-labelledby="intro-title">
-      <div>
-        <p class="section-index">01 / журнал</p>
-        <h2 id="intro-title">Что меняет ваш ресурс</h2>
-        <p class="section-copy">
-          Фиксируйте конкретные ситуации сразу или в конце дня. Через неделю здесь появятся
-          повторяющиеся паттерны, а не абстрактная оценка состояния.
-        </p>
-      </div>
-      <PeriodSummary :insights="energyStore.insights" />
-    </section>
-
-    <p v-if="energyStore.error" role="alert" class="form-note">
-      {{ energyStore.error }}
-      <button type="button" @click="energyStore.refreshEnergy()">Повторить загрузку</button>
-    </p>
-
-    <section class="workspace-grid" aria-label="Журнал событий">
-      <article class="panel log-panel">
-        <div class="panel-heading">
-          <div>
-            <p class="panel-index">Запись</p>
-            <h2>Добавить событие</h2>
-          </div>
-          <span class="status-dot" aria-hidden="true"></span>
-        </div>
-        <EventForm />
-      </article>
-      <JournalList />
-    </section>
-
-    <InsightsSection :insights="energyStore.insights" />
-
-    <section class="actions-section" aria-labelledby="actions-title">
-      <div class="section-heading">
-        <div>
-          <p class="section-index">03 / фокус недели</p>
-          <h2 id="actions-title">Следующие небольшие шаги</h2>
-          <p class="section-copy">
-            Короткий список на неделю: ожидаемый эффект и сложность видны до того, как вы решите попробовать.
-          </p>
-        </div>
-      </div>
-      <ActionsList :actions="energyStore.insights?.actions ?? []" />
-    </section>
-
-    <section class="actions-section" aria-labelledby="recovery-title">
-      <div class="section-heading">
-        <div>
-          <p class="section-index">04 / восстановление</p>
-          <h2 id="recovery-title">Цель и ограниченный фокус-план</h2>
-          <p class="section-copy">
-            Сформулируйте один реалистичный фокус на короткий горизонт. Если цель слишком широкая, система попросит сузить ее.
-          </p>
-        </div>
-      </div>
-      <p v-if="recoveryStore.error" role="alert" class="form-note">
-        {{ recoveryStore.error }}
-        <button type="button" @click="recoveryStore.refreshRecovery()">Повторить загрузку</button>
-      </p>
-      <section class="workspace-grid" aria-label="Recovery focus">
-        <RecoveryPlanForm />
-        <RecoveryPlanCard :plan="recoveryStore.plan" :check-ins-count="recoveryStore.checkIns.length" />
-      </section>
-    </section>
-
-    <CheckInForm />
-  </main>
-
-  <footer class="site-footer">
-    <div class="shell footer-inner">
-      <span>BeOK</span>
-      <p>Эта страница помогает наблюдать за повседневным ресурсом и не является медицинской диагностикой.</p>
+  <main>
+    <div class="row title">
+      <h1>{{ active }}</h1>
+      <small>{{ active === 'Неделя' ? period : formatDate(today, { weekday: "short", month: "long" }) }}</small>
     </div>
-  </footer>
+    <p v-if="authError" role="alert">{{ authError }}</p>
+    <p v-if="energy.error && active !== 'План'" role="alert">
+      {{ energy.error }} <button @click="energy.refreshEnergy()">Повторить загрузку</button>
+    </p>
+    <p v-if="recovery.error && (isToday || active === 'План')" role="alert">
+      {{ recovery.error }} <button @click="reloadPlan">Повторить загрузку</button>
+    </p>
+    <p role="status" class="notice">{{ notice }}</p>
+
+    <section v-if="isToday" class="hero">
+      <div class="copy">
+        <small>План на день</small>
+        <template v-if="loading || recovery.error">
+          <h2>{{ loading ? 'Загружаем план…' : 'План недоступен' }}</h2>
+        </template>
+        <template v-else-if="!recovery.plan">
+          <h2>С чего начнём?</h2>
+          <p>Выберите одну цель и небольшие шаги. С планом можно отмечать состояние и менять нагрузку.</p>
+          <button class="primary-button" @click="open('plan')">Создать план</button>
+        </template>
+        <template v-else-if="latest">
+          <h2>Состояние отмечено</h2>
+          <p>Энергия {{ latest.energy }}/5 · Стресс {{ latest.stress }}/5</p>
+          <button class="primary-button" @click="navigate('План')">Посмотреть план</button>
+        </template>
+        <template v-else>
+          <h2>Как вы себя чувствуете?</h2>
+          <p>Отметьте энергию и стресс, чтобы подобрать нагрузку на сегодня.</p>
+          <button class="primary-button" @click="open('check')">Отметить состояние</button>
+        </template>
+      </div>
+    </section>
+
+    <template v-if="isToday || active === 'Журнал'">
+      <div class="row">
+        <h2>{{ isToday ? "События дня" : "Все события" }}</h2>
+        <button class="link" @click="open('event')">＋ Добавить событие</button>
+      </div>
+      <JournalList :key="active" :today="isToday ? today : undefined" />
+      <button v-if="isToday" class="link more" @click="navigate('Журнал')">Весь журнал →</button>
+    </template>
+    <template v-else-if="active === 'Неделя'">
+      <PeriodSummary :insights="energy.insights" />
+      <InsightsSection :insights="energy.insights" />
+      <h2>Что попробовать</h2>
+      <ActionsList :actions="energy.insights?.actions ?? []" />
+    </template>
+    <template v-else-if="!loading && !recovery.error">
+      <RecoveryPlanCard :plan="recovery.plan" :check-ins-count="recovery.checkIns.length" />
+      <div class="row controls">
+        <button v-if="recovery.plan" class="primary-button" @click="open('check')">Отметить состояние</button>
+        <button :class="recovery.plan ? 'link' : 'primary-button'" @click="open('plan')">
+          {{ recovery.plan ? 'Заменить план' : 'Создать план' }}
+        </button>
+      </div>
+    </template>
+  </main>
+  <footer>BeOK помогает наблюдать за самочувствием и не заменяет медицинскую диагностику.</footer>
+
+  <dialog ref="dialog" aria-labelledby="form-title" @close="form = null">
+    <div class="row">
+      <h2 id="form-title">{{ form ? titles[form] : '' }}</h2>
+      <button aria-label="Закрыть" class="close" @click="dialog?.close()">×</button>
+    </div>
+    <EventForm v-if="form === 'event'" @saved="saved('Запись добавлена')" />
+    <CheckInForm v-if="form === 'check'" @saved="saved(isToday ? '' : 'Состояние отмечено')" />
+    <template v-if="form === 'plan'">
+      <p v-if="recovery.plan">Новый план заменит активный. Отметки предыдущего плана больше не будут видны.</p>
+      <RecoveryPlanForm @saved="saved('План сохранён')" />
+    </template>
+  </dialog>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import PeriodSummary from "./components/PeriodSummary.vue";
 import EventForm from "./components/EventForm.vue";
 import JournalList from "./components/JournalList.vue";
@@ -115,19 +100,60 @@ import RecoveryPlanCard from "./components/RecoveryPlanCard.vue";
 import CheckInForm from "./components/CheckInForm.vue";
 import { useEnergyStore } from "./stores/energy";
 import { useRecoveryStore } from "./stores/recovery";
-import { formatPeriod } from "./lib/format";
+import { todayAdjustment } from "./lib/day";
+import { formatDate, formatPeriod } from "./lib/format";
 import { authEnabled, authError, currentUsername, logout } from "./auth/keycloak";
 
-const energyStore = useEnergyStore();
-const recoveryStore = useRecoveryStore();
-
-const periodLabel = computed(() => {
-  const period = energyStore.insights?.period;
-  if (!period) return "—";
-  return formatPeriod(new Date(period.startAt), new Date(period.endAt));
+const pages = ["Сегодня", "Журнал", "Неделя", "План"] as const;
+const titles = { event: "Новое событие", check: "Состояние сегодня", plan: "Новый план" };
+const active = ref<typeof pages[number]>("Сегодня");
+const isToday = computed(() => active.value === "Сегодня");
+const form = ref<keyof typeof titles | null>(null);
+const dialog = ref<HTMLDialogElement>();
+const today = ref(new Date());
+const notice = ref("");
+const loading = ref(true);
+const energy = useEnergyStore();
+const recovery = useRecoveryStore();
+const latest = computed(() => todayAdjustment(recovery.plan?.dailyAdjustment, today.value));
+const period = computed(() => {
+  const range = energy.insights?.period;
+  return range ? formatPeriod(new Date(range.startAt), new Date(range.endAt)) : "За 7 дней";
 });
 
-onMounted(async () => {
-  await Promise.allSettled([energyStore.refreshEnergy(), recoveryStore.refreshRecovery()]);
+function navigate(page: typeof active.value) {
+  active.value = page;
+  notice.value = "";
+  window.scrollTo(0, 0);
+}
+
+async function open(kind: keyof typeof titles) {
+  form.value = kind;
+  notice.value = "";
+  await nextTick();
+  dialog.value?.showModal();
+}
+
+function saved(message: string) {
+  dialog.value?.close();
+  notice.value = message;
+  today.value = new Date();
+}
+
+async function reloadPlan() {
+  loading.value = true;
+  try {
+    await recovery.refreshRecovery();
+  } finally {
+    loading.value = false;
+  }
+}
+
+let timer: number;
+onMounted(() => {
+  void reloadPlan();
+  void energy.refreshEnergy();
+  timer = window.setInterval(() => { today.value = new Date(); }, 30000);
 });
+onUnmounted(() => window.clearInterval(timer));
 </script>

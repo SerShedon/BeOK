@@ -2,11 +2,11 @@
   <div class="summary-strip" aria-live="polite">
     <div class="summary-item">
       <strong>{{ drainerCount }}</strong>
-      <span>потерь энергии</span>
+      <span>забрали силы</span>
     </div>
     <div class="summary-item">
       <strong>{{ restorerCount }}</strong>
-      <span>восстановителей</span>
+      <span>дали силы</span>
     </div>
     <div class="summary-item accent-summary">
       <strong>{{ averageImpact }}</strong>
