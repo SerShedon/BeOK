@@ -1,0 +1,20 @@
+services:
+  beok:
+    ports: !override ["127.0.0.1:14173:4173"]
+    build: !reset null
+    image: ${E2E_NODE_IMAGE:-node:22-alpine}
+    working_dir: /app
+    command: ["node", "server.mjs"]
+    user: node
+    volumes:
+      - ./src/energy/frontend/server.mjs:/app/server.mjs:ro
+      - ./tests/energy/frontend/e2e/.runtime/${E2E_PROJECT:?}/dist:/app/dist:ro
+  api:
+    ports: !reset []
+    environment:
+      Authentication__Authority: http://127.0.0.1:18080/realms/beok
+      Observability__Enabled: "false"
+  keycloak:
+    ports: !override ["127.0.0.1:18080:8080"]
+    volumes: !override
+      - ./tests/energy/frontend/e2e/.runtime/${E2E_PROJECT:?}/realm:/opt/keycloak/data/import:ro

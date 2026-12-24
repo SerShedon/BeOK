@@ -1,0 +1,5 @@
+services:
+  api:
+    build: !reset null
+    image: ${E2E_API_IMAGE:?}
+    pull_policy: never
