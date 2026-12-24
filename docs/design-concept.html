@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BeOK · Концепт главного экрана</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf9f5;color:#203f38;font:16px/1.45 "Segoe UI",Arial,sans-serif}
+header,nav,.row,article,footer{display:flex;align-items:center;gap:16px}
+header,main,footer{width:min(940px,91%);margin:auto}
+header,.row,footer{justify-content:space-between}
+header{height:86px;border-bottom:1px solid #dedfd6}
+.logo{font:bold 28px Georgia;letter-spacing:-1.6px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none;padding:10px 0;font-weight:600}
+nav button{padding:10px 14px;color:#586962}
+nav button[aria-current=true]{background:#e5ede4;border-radius:24px;color:#20483c}
+button:hover{text-decoration:underline}
+.avatar,i{display:grid;place-items:center;background:#ece5d6;border-radius:50%;width:40px;height:40px;font-style:normal;flex:none}
+h1,h2,p{margin:0}
+h1{font:normal clamp(38px,5vw,54px) Georgia;letter-spacing:-1.5px}
+h2{font-size:23px;letter-spacing:-.6px}
+.title{margin:42px 0 24px;align-items:baseline}
+small,footer,time{font-size:14px;color:#596960}
+.hero{position:relative;overflow:hidden;border-radius:25px;background:#e4eee5;padding:38px;margin-bottom:36px}
+.hero svg{position:absolute;bottom:0;right:0;width:58%;height:100%}
+.copy{position:relative;max-width:49%}
+.copy h2{font:normal 32px Georgia;margin:10px 0}
+.copy p{color:#425e53;margin:12px 0 22px}
+.primary{background:#205646;color:white;padding:13px 23px;border-radius:40px}
+.link{color:#24614d}
+article{padding:18px 0;border-bottom:1px solid #e2e3db}
+article time{margin-left:auto}
+article small{display:block;margin-top:3px}
+i{background:#e0ede1;color:#266044;font-size:22px}
+.loss{background:#f7e6dc;color:#9d502c}
+footer{margin:26px auto 45px}
+dialog{border:0;border-radius:24px;padding:28px;width:min(430px,94%);background:#fffefa;color:inherit}
+dialog::backdrop{background:#102e294d}
+label{display:block;margin:17px 0}
+input,select{width:100%;padding:9px;border-radius:9px;border:1px solid #adbeb3;background:white}
+output{display:block;margin-top:16px}
+[hidden]{display:none}
+@media(max-width:700px){
+header{height:auto;flex-wrap:wrap;padding:14px 0;gap:8px}
+nav{order:3;width:100%;justify-content:space-between;gap:0}
+nav button{padding:9px 11px}
+.title{margin:22px 0 16px}.hero{padding:23px 21px 108px;margin-bottom:22px}
+.hero svg{width:100%;height:130px;bottom:-14px}
+.copy{max-width:100%}.copy h2{font-size:27px}.copy p{margin:8px 0 15px}
+h2{font-size:20px}article{gap:10px}.row{gap:8px}footer{flex-wrap:wrap}
+}
+</style>
+<header><span class="logo">BeOK</span><nav aria-label="Разделы">
+<button aria-current="true">Сегодня</button><button>Журнал</button><button>Неделя</button><button>План</button>
+</nav><span class="avatar" aria-label="Демо-профиль">А</span></header>
+<main>
+<div class="row title"><h1>Сегодня</h1><small>Чт, 24 декабря</small></div>
+<section class="hero">
+<svg viewBox="0 0 520 280" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+<defs><linearGradient id="mist"><stop stop-color="#e4eee5"/><stop offset=".5" stop-color="#e4eee5" stop-opacity="0"/></linearGradient></defs>
+<circle cx="361" cy="100" r="57" fill="#f6c889"/>
+<path fill="#bccfc0" d="M0 175Q90 86 204 145T520 74V280H0Z"/>
+<path fill="#82ac9b" d="M0 130Q134 126 242 184C344 230 404 93 520 125V280H0Z"/>
+<path fill="#588879" d="M0 200Q95 140 236 205T520 158V280H0Z"/>
+<path fill="#285e51" d="M0 265C212 165 315 313 520 193V280H0Z"/>
+<path fill="#fff2cc" d="M370 280Q292 258 341 235Q386 214 320 202Q409 213 359 239Q319 259 429 280"/>
+<path stroke="#305c50" stroke-width="2" fill="none" d="M213 83q8 -3 14 5q3 -9 13 -10M246 58q6 -1 10 4q4 -7 10 -7M284 87q4 -2 9 3q2 -6 8 -6"/>
+<path fill="url(#mist)" d="M0 0H520V280H0Z"/>
+</svg>
+<div class="copy"><small>План на день</small><h2>Как вы себя чувствуете?</h2>
+<p>Отметьте энергию и стресс, чтобы подобрать нагрузку на сегодня.</p>
+<button class="primary" id="check">Отметить состояние</button><output hidden></output></div></section>
+<div class="row" id="tools"><h2>События дня</h2><button class="link" id="add">＋ Добавить событие</button></div>
+<div id="list"></div>
+<section id="week" hidden><h2>18–24 декабря</h2>
+<article><i>↗</i><div><b>Прогулка</b><small>Возвращала энергию 4 раза · в среднем 4 из 5</small></div></article>
+<article><i class="loss">↘</i><div><b>Встречи без перерыва</b><small>Забирали энергию 3 раза · в среднем 3 из 5</small></div></article>
+<h2 style="margin-top:28px">Что попробовать</h2><p>После длинной встречи выделить 10 минут на прогулку.</p></section>
+<section id="plan" hidden><small>Цель на 7 дней</small><h2>Оставить силы на вечер</h2>
+<article>Завершить главную задачу до обеда</article><article>Сделать перерыв между встречами</article><article>Пройтись 10 минут после обеда</article></section>
+</main>
+<footer><span>Макет · данные для примера</span><button class="link" id="all">Весь журнал →</button></footer>
+<dialog><form method="dialog">
+<div class="row"><h2 id="caption"></h2><button type="button" aria-label="Закрыть" id="close">✕</button></div>
+<fieldset style="border:0;padding:0;margin:0" id="fields"></fieldset>
+<button class="primary">Готово</button>
+</form></dialog>
+<script>
+const $=s=>document.querySelector(s), tabs=[...document.querySelectorAll('nav button')];
+const entries=[['Прогулка в парке','После обеда','14:10',4],['Два созвона подряд','Работа','11:30',-3],['Спокойный завтрак','Дома','08:40',2],['Чтение','Вчера','21:30',3]];
+function show(n){
+  tabs.forEach((b,i)=>b.setAttribute('aria-current',String(i===n)));
+  $('h1').textContent=tabs[n].textContent;
+  $('.hero').hidden=n!==0;
+  $('#tools').hidden=$('#list').hidden=n>1;
+  $('#week').hidden=n!==2; $('#plan').hidden=n!==3; $('#all').hidden=n!==0;
+  $('#tools h2').textContent=n?'Все события':'События дня';
+  $('#list').replaceChildren();
+  for(const [name,context,time,score] of entries.slice(0,n?entries.length:entries.length-1)){
+    const row=document.createElement('article');
+    row.innerHTML='<i></i><div><b></b><small></small></div><time></time>';
+    const icon=row.querySelector('i');
+    icon.textContent=score>0?'↗':'↘'; if(score<0)icon.className='loss';
+    row.querySelector('b').textContent=name;
+    row.querySelector('small').textContent=context+' · '+(score>0?'Даёт силы':'Забирает силы')+' · '+Math.abs(score)+'/5';
+    row.querySelector('time').textContent=time;
+    $('#list').append(row);
+  }
+}
+tabs.forEach((b,i)=>b.onclick=()=>show(i));
+$('#all').onclick=()=>show(1);
+let adding;
+const rating=(label,name)=>'<label>'+label+'<select name="'+name+'"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>';
+function openForm(event){
+  adding=event;
+  $('#caption').textContent=event?'Новое событие':'Состояние сегодня';
+  $('#fields').innerHTML=event?'<label>Что произошло?<input name="title" required maxlength="65"></label><label>Где или когда?<input name="context" required maxlength="60"></label><label>Влияние<select name="kind"><option value="1">Дало силы</option><option value="-1">Забрало силы</option></select></label>'+rating('Насколько сильно?','impact')+rating('Насколько трудно повторить?','effort'):rating('Энергия','energy')+rating('Стресс','stress')+'<label>Как продвигается план?<select><option>По плану</option><option>Частично</option><option>Не получается</option></select></label><label><input type="checkbox" style="width:auto"> Чувствую перегрузку</label>';
+  if(event)$('[name=kind]').onchange=e=>$('[name=effort]').parentElement.hidden=e.target.value==='-1';
+  $('dialog').showModal();
+}
+$('#add').onclick=()=>openForm(true);
+$('#check').onclick=()=>openForm(false);
+$('#close').onclick=()=>$('dialog').close();
+$('form').onsubmit=e=>{
+  const d=new FormData(e.target);
+  if(adding){
+    entries.unshift([d.get('title'),d.get('context'),'Сейчас',d.get('kind')*d.get('impact')]);
+    show(tabs.indexOf($('nav [aria-current=true]')));
+  }else{
+    $('.copy h2').textContent='Состояние отмечено';
+    $('.copy p').textContent='Энергия '+d.get('energy')+'/5 · Стресс '+d.get('stress')+'/5';
+    $('#check').textContent='Посмотреть план';
+    $('#check').onclick=()=>show(3);
+  }
+};
+show(0);
+</script></html>
