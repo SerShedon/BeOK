@@ -1,4 +1,16 @@
 <template>
+  <aside v-if="demo" class="demo">
+    <label>Демо · временные данные
+      <select :value="profile" @change="switchProfile">
+        <option value="empty">Новый пользователь</option>
+        <option value="start">Первые три дня</option>
+        <option value="month">Месяц</option>
+        <option value="busy">Высокая нагрузка</option>
+        <option value="recovery">Восстановление</option>
+        <option value="edge">Длинные записи и пропуски</option>
+      </select>
+    </label>
+  </aside>
   <header>
     <span class="logo">BeOK</span>
     <nav aria-label="Разделы">
@@ -103,6 +115,12 @@ import { useRecoveryStore } from "./stores/recovery";
 import { todayAdjustment } from "./lib/day";
 import { formatDate, formatPeriod } from "./lib/format";
 import { authEnabled, authError, currentUsername, logout } from "./auth/keycloak";
+
+const demo = import.meta.env.MODE === "demo";
+const profile = demo ? new URLSearchParams(location.search).get("profile") || "month" : "";
+function switchProfile(event: Event) {
+  location.search = new URLSearchParams({ profile: (event.target as HTMLSelectElement).value }).toString();
+}
 
 const pages = ["Сегодня", "Журнал", "Неделя", "План"] as const;
 const titles = { event: "Новое событие", check: "Состояние сегодня", plan: "Новый план" };

@@ -175,3 +175,7 @@ textarea { resize: vertical; }
   dialog { padding: 18px; }
   .segment { padding: 8px; }
 }
+
+.demo { padding: 8px 4%; background: var(--peach); font-size: 14px; }
+.demo label { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: center; }
+.demo select { width: auto; max-width: 100%; margin: 0; padding: 5px; }

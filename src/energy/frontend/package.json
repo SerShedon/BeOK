@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node --test ../../../tests/energy/frontend/*.test.mjs",
     "dev": "vite",
+    "demo": "vite build --mode demo --outDir ../../../tools/energy-demo/dist && dotnet run --project ../../../tools/energy-demo --no-launch-profile",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit"

@@ -1,7 +1,7 @@
 import { ref } from "vue";
 import Keycloak from "keycloak-js";
 
-const enabled = (import.meta.env.VITE_AUTH_ENABLED ?? "true") !== "false";
+const enabled = import.meta.env.MODE !== "demo" && (import.meta.env.VITE_AUTH_ENABLED ?? "true") !== "false";
 
 const keycloak = new Keycloak({
   url: import.meta.env.VITE_KEYCLOAK_URL ?? "http://localhost:8080",

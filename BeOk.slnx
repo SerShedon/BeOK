@@ -5,4 +5,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/energy/api/BeOk.Energy.Api.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/energy-demo/BeOk.Energy.Demo.csproj" />
+  </Folder>
 </Solution>
