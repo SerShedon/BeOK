@@ -24,6 +24,7 @@ after(async () => {
   await server.close();
 });
 
+const { formatPeriod } = await server.ssrLoadModule("/lib/format.ts");
 const { todayAdjustment, journalEntries } = await server.ssrLoadModule("/lib/day.ts");
 const { useEnergyStore } = await server.ssrLoadModule("/stores/energy.ts");
 const { useRecoveryStore } = await server.ssrLoadModule("/stores/recovery.ts");
@@ -116,4 +117,11 @@ test("only a check-in from today changes the daily prompt", () => {
   assert.equal(todayAdjustment(null, now), null);
   assert.equal(todayAdjustment(adjustment, now), adjustment);
   assert.equal(todayAdjustment(adjustment, new Date(2026, 11, 25)), null);
+});
+
+test("weekly dates display the inclusive UTC boundaries across month and year changes", () => {
+  const period = formatPeriod(new Date("2026-12-18T00:00:00Z"), new Date("2026-12-24T23:59:59.9999999Z"));
+  assert.match(period, /^18–24 .*2026.*UTC$/);
+  const newYear = formatPeriod(new Date("2026-12-29T00:00:00Z"), new Date("2027-01-04T23:59:59.999Z"));
+  assert.match(newYear, /^29 .*2026.* – 4 .*2027.*UTC$/);
 });

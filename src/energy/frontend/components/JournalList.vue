@@ -5,8 +5,8 @@
     <article v-for="event in visibleEvents" :key="event.id" class="journal-item">
       <span class="symbol" :class="event.kind" aria-hidden="true">{{ event.kind === "restorer" ? "↗" : "↘" }}</span>
       <div class="journal-main">
-        <strong>{{ event.type }}</strong>
-        <small>{{ event.context }} · {{ kindLabels[event.kind] }} · {{ event.impact }}/5
+        <strong><ExpandableText :text="event.type" :limit="50" /></strong>
+        <small><ExpandableText :text="event.context" /> · {{ kindLabels[event.kind] }} · {{ event.impact }}/5
           <template v-if="!today && hasEffort(event)"> · Усилия {{ event.effort }}/5</template>
         </small>
       </div>
@@ -22,6 +22,7 @@
 </template>
 
 <script setup lang="ts">
+import ExpandableText from "./ExpandableText.vue";
 import { computed, ref } from "vue";
 import EmptyState from "./EmptyState.vue";
 import type { EnergyEvent, EnergyEventKind } from "../api/types";

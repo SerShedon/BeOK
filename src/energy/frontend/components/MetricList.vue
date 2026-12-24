@@ -5,7 +5,7 @@
       :message="kind === 'drainer' ? 'Пока нет записей о потере энергии.' : 'Пока нет записей о восстановлении.'"
     />
     <div v-for="item in items.slice(0, 4)" :key="item.type" class="metric-item">
-      <span class="metric-name" :title="item.type">{{ item.type }}</span>
+      <span class="metric-name" :title="item.type"><ExpandableText :text="item.type" :limit="50" /></span>
       <span class="metric-count">{{ item.count }} {{ pluralizeOccurrences(item.count) }}</span>
       <div class="metric-bar">
         <span :style="barWidth(item.averageImpact)"></span>
@@ -16,6 +16,7 @@
 </template>
 
 <script setup lang="ts">
+import ExpandableText from "./ExpandableText.vue";
 import EmptyState from "./EmptyState.vue";
 import type { EnergyPattern, EnergyEventKind } from "../api/types";
 import { formatNumber, pluralizeOccurrences } from "../lib/format";

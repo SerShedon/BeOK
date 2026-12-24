@@ -65,14 +65,25 @@
         <h2>{{ isToday ? "События дня" : "Все события" }}</h2>
         <button class="link" @click="open('event')">＋ Добавить событие</button>
       </div>
-      <JournalList :key="active" :today="isToday ? today : undefined" />
+      <p v-if="loadingEnergy" role="status">Загружаем записи…</p>
+      <JournalList v-else-if="!energy.error || energy.events.length" :key="active" :today="isToday ? today : undefined" />
       <button v-if="isToday" class="link more" @click="navigate('Журнал')">Весь журнал →</button>
     </template>
     <template v-else-if="active === 'Неделя'">
-      <PeriodSummary :insights="energy.insights" />
-      <InsightsSection :insights="energy.insights" />
-      <h2>Что попробовать</h2>
-      <ActionsList :actions="energy.insights?.actions ?? []" />
+      <p v-if="loadingEnergy" role="status">Загружаем обзор…</p>
+      <template v-else-if="energy.insights">
+        <template v-if="energy.insights.summary.drainerCount || energy.insights.summary.restorerCount">
+          <PeriodSummary :insights="energy.insights" />
+          <InsightsSection :insights="energy.insights" />
+          <h2>Что попробовать</h2>
+          <ActionsList :actions="energy.insights.actions" />
+        </template>
+        <section v-else-if="!energy.error" class="adjustment">
+          <h2>За эти семь дней записей пока нет</h2>
+          <p>Добавьте событие, чтобы увидеть, что забирает силы и что помогает их вернуть.</p>
+          <button class="link" @click="open('event')">＋ Добавить событие</button>
+        </section>
+      </template>
     </template>
     <template v-else-if="!loading && !recovery.error">
       <RecoveryPlanCard :plan="recovery.plan" :check-ins-count="recovery.checkIns.length" />
@@ -131,6 +142,7 @@ const dialog = ref<HTMLDialogElement>();
 const today = ref(new Date());
 const notice = ref("");
 const loading = ref(true);
+const loadingEnergy = ref(true);
 const energy = useEnergyStore();
 const recovery = useRecoveryStore();
 const latest = computed(() => todayAdjustment(recovery.plan?.dailyAdjustment, today.value));
@@ -170,7 +182,7 @@ async function reloadPlan() {
 let timer: number;
 onMounted(() => {
   void reloadPlan();
-  void energy.refreshEnergy();
+  void energy.refreshEnergy().finally(() => { loadingEnergy.value = false; });
   timer = window.setInterval(() => { today.value = new Date(); }, 30000);
 });
 onUnmounted(() => window.clearInterval(timer));

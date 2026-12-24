@@ -7,7 +7,7 @@
     <article v-for="(action, index) in actions" :key="index" class="action-item">
       <span class="action-number">{{ String(index + 1).padStart(2, "0") }}</span>
       <div>
-        <div class="action-title">{{ action.title }}</div>
+        <div class="action-title"><ExpandableText :text="action.title" :key="action.title" :limit="120" /></div>
         <p class="action-detail">{{ action.detail }}</p>
       </div>
       <div class="action-tags">
@@ -19,6 +19,7 @@
 </template>
 
 <script setup lang="ts">
+import ExpandableText from "./ExpandableText.vue";
 import EmptyState from "./EmptyState.vue";
 import type { EnergyAction } from "../api/types";
 

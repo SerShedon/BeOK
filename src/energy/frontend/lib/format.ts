@@ -7,12 +7,11 @@ export function formatDate(date: Date, options: Intl.DateTimeFormatOptions = {})
 }
 
 export function formatPeriod(start: Date, end: Date): string {
-  const sameMonth =
-    start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
-  if (sameMonth) {
-    return `${start.getDate()}–${formatDate(end, { year: "numeric" })}`;
-  }
-  return `${formatDate(start)} – ${formatDate(end, { year: "numeric" })}`;
+  const options = { timeZone: "UTC", year: "numeric" } as const;
+  const sameMonth = start.getUTCMonth() === end.getUTCMonth()
+    && start.getUTCFullYear() === end.getUTCFullYear();
+  const first = sameMonth ? start.getUTCDate() : formatDate(start, options);
+  return first + (sameMonth ? "–" : " – ") + formatDate(end, options) + " · UTC";
 }
 
 export function formatNumber(value: number): string {
