@@ -1,6 +1,7 @@
 using BeOk.Energy.Api.Data;
 using BeOk.Energy.Api.Domain;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace BeOk.Energy.Api.Services;
 
@@ -40,7 +41,24 @@ public sealed class UserProvisioningService : IUserProvisioningService
         };
 
         _dbContext.Users.Add(user);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "IX_users_ExternalId",
+        })
+        {
+            // A concurrent first request created the owner. Do not retry this insert
+            // on the next SaveChanges when the same request writes domain data.
+            _dbContext.Entry(user).State = EntityState.Detached;
+            return await _dbContext.Users
+                .Where(item => item.ExternalId == externalId)
+                .Select(item => item.Id)
+                .SingleAsync(cancellationToken);
+        }
 
         return user.Id;
     }

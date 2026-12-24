@@ -13,7 +13,6 @@ public sealed class RecoveryApiTests(PostgresApiFixture fixture)
     public async Task Concurrent_replacements_leave_one_active_plan()
     {
         await fixture.ResetAsync();
-        await fixture.Client.GetAsync("/api/recovery-plan");
 
         var responses = await Task.WhenAll(Enumerable.Range(1, 6).Select(i =>
             CreatePlanAsync($"Снизить вечернее истощение {i}", 7, ["Одна задача"], ["Прогулка"])));

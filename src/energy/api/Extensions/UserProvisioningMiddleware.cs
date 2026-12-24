@@ -1,5 +1,4 @@
 using BeOk.Energy.Api.Services;
-using Microsoft.EntityFrameworkCore;
 
 namespace BeOk.Energy.Api.Extensions;
 
@@ -31,18 +30,8 @@ public sealed class UserProvisioningMiddleware
                     ?? context.User.Identity!.Name
                     ?? "user";
 
-                Guid userId;
-                try
-                {
-                    userId = await provisioningService.EnsureUserAsync(externalId, username, context.RequestAborted);
-                }
-                catch (DbUpdateException)
-                {
-                    // Concurrent first-time provisioning: unique index on ExternalId wins, re-read.
-                    userId = await provisioningService.EnsureUserAsync(externalId, username, context.RequestAborted);
-                }
-
-                context.Items[UserIdItemKey] = userId;
+                context.Items[UserIdItemKey] = await provisioningService.EnsureUserAsync(
+                    externalId, username, context.RequestAborted);
             }
         }
 
