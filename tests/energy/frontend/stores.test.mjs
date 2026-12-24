@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { after, test } from "node:test";
+
+const require = createRequire(new URL("../../../src/energy/frontend/package.json", import.meta.url));
+const { createServer } = require("vite");
+const { createPinia } = require("pinia");
+const server = await createServer({
+  configFile: false,
+  server: { middlewareMode: true, hmr: false, watch: null },
+  optimizeDeps: { noDiscovery: true },
+  plugins: [{
+    name: "test-auth",
+    load(id) {
+      if (id.endsWith("/auth/keycloak.ts")) {
+        return 'export const getAccessToken = async force => force ? "fresh" : "original"';
+      }
+    },
+  }],
+});
+const originalFetch = globalThis.fetch;
+after(async () => {
+  globalThis.fetch = originalFetch;
+  await server.close();
+});
+
+const { useEnergyStore } = await server.ssrLoadModule("/stores/energy.ts");
+const { useRecoveryStore } = await server.ssrLoadModule("/stores/recovery.ts");
+
+test("confirmed changes survive failed reads and retry only reloads data", async () => {
+  const store = useEnergyStore(createPinia());
+  const methods = [];
+  globalThis.fetch = async (_, { method = "GET" }) => {
+    methods.push(method);
+    if (method === "POST") return Response.json({ id: "new" }, { status: 201 });
+    if (method === "DELETE") return new Response(null, { status: 204 });
+    throw Error("offline");
+  };
+  store.events = [{ id: "old" }];
+  await store.addEvent({});
+  assert.deepEqual(store.events.map(e => e.id), ["new", "old"]);
+  assert.ok(store.error);
+  await store.removeEvent("old");
+  await store.refreshEnergy();
+  assert.deepEqual(store.events.map(e => e.id), ["new"]);
+  assert.deepEqual(methods.filter(m => m !== "GET"), ["POST", "DELETE"]);
+});
+
+test("analytics outage preserves summary and accepts the new journal", async () => {
+  const store = useEnergyStore(createPinia());
+  store.insights = { previous: true };
+  globalThis.fetch = async path => path.endsWith("events")
+    ? Response.json([{ id: "loaded" }]) : new Response(null, { status: 503 });
+  await store.refreshEnergy();
+  assert.equal(store.events[0].id, "loaded");
+  assert.ok(store.insights.previous);
+  assert.ok(store.error);
+  globalThis.fetch = async () => Response.json([]);
+  await store.refreshEnergy();
+  assert.equal(store.error, null);
+});
+
+test("401 forces token renewal once and rejected write stays rejected", async () => {
+  const headers = [];
+  globalThis.fetch = async (_, options) => {
+    headers.push(options.headers.Authorization);
+    return new Response(null, { status: 401 });
+  };
+  await assert.rejects(useEnergyStore(createPinia()).addEvent({}), /401/);
+  assert.deepEqual(headers, ["Bearer original", "Bearer fresh"]);
+});
+
+test("replacement clears prior history and check-in applies server plan", async () => {
+  const store = useRecoveryStore(createPinia());
+  store.checkIns = [{ id: "previous" }];
+  globalThis.fetch = async () => Response.json({ id: "plan" });
+  await store.savePlan({});
+  assert.equal(store.checkIns.length, 0);
+  globalThis.fetch = async () => Response.json({ plan: { loadScore: 3 }, checkIn: { id: "new" } });
+  await store.submitCheckIn({});
+  assert.equal(store.plan.loadScore, 3);
+  assert.equal(store.checkIns[0].id, "new");
+});
+
+test("a delayed initial read cannot replace a new plan with old history", async () => {
+  const store = useRecoveryStore(createPinia());
+  const pending = Promise.withResolvers();
+  globalThis.fetch = async (path, options) => {
+    if (options.method === "POST") return Response.json({ id: "current" });
+    await pending.promise;
+    return Response.json(path.endsWith("checkins") ? [{ id: "old" }] : { id: "previous" });
+  };
+  const initial = store.refreshRecovery();
+  await store.savePlan({});
+  pending.resolve();
+  await initial;
+  assert.equal(store.plan.id, "current");
+  assert.equal(store.checkIns.length, 0);
+});

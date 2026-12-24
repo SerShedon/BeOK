@@ -63,7 +63,7 @@
         ></textarea>
       </div>
 
-      <button class="primary-button" type="submit">Сохранить recovery-план</button>
+      <button class="primary-button" type="submit" :disabled="busy">Сохранить recovery-план</button>
       <p class="form-note">{{ scopeWarning }}</p>
       <p class="form-status" role="status" aria-live="polite">{{ status }}</p>
     </form>
@@ -94,8 +94,12 @@ function showStatus(message: string) {
   }, 4000);
 }
 
+const busy = ref(false);
+
 async function submit() {
+  if (busy.value) return;
   scopeWarning.value = "";
+  busy.value = true;
   try {
     await recovery.savePlan({
       goalText: goalText.value,
@@ -109,6 +113,8 @@ async function submit() {
     const message = (error as Error)?.message || "Не удалось сохранить план.";
     scopeWarning.value = message;
     showStatus(message);
+  } finally {
+    busy.value = false;
   }
 }
 </script>

@@ -55,11 +55,11 @@ export async function initializeAuth(): Promise<void> {
 /**
  * Returns a valid access token for API requests, refreshing it silently when close to expiry.
  */
-export async function getAccessToken(): Promise<string | null> {
+export async function getAccessToken(forceRefresh = false): Promise<string | null> {
   if (!enabled) return null;
 
   try {
-    await keycloak.updateToken(30);
+    await keycloak.updateToken(forceRefresh ? -1 : 30);
     return keycloak.token ?? null;
   } catch {
     return keycloak.token ?? null;

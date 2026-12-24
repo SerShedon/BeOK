@@ -15,19 +15,19 @@ const API_ENERGY_INSIGHTS = "/api/energy-insights";
 const API_RECOVERY_PLAN = "/api/recovery-plan";
 const API_RECOVERY_CHECKINS = "/api/recovery-checkins";
 
-async function authorizationHeader(): Promise<Record<string, string>> {
-  const token = await getAccessToken();
+async function authorizationHeader(forceRefresh: boolean): Promise<Record<string, string>> {
+  const token = await getAccessToken(forceRefresh);
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 async function send<T>(path: string, options: RequestInit = {}): Promise<T | null> {
-  const request = async (): Promise<Response> =>
+  const request = async (forceRefresh = false): Promise<Response> =>
     fetch(path, {
       ...options,
       headers: {
         ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...options.headers,
-        ...(await authorizationHeader()),
+        ...(await authorizationHeader(forceRefresh)),
       },
     });
 
@@ -37,7 +37,7 @@ async function send<T>(path: string, options: RequestInit = {}): Promise<T | nul
     // A token can expire between obtaining it and the request reaching the API:
     // refresh it once and retry before surfacing an authentication error.
     if (response.status === 401) {
-      response = await request();
+      response = await request(true);
     }
   } catch {
     throw new Error("Не удалось связаться с сервером. Проверьте, запущено ли приложение.");

@@ -13,27 +13,31 @@ export const useEnergyStore = defineStore("energy", () => {
   const insights = ref<EnergyInsights | null>(null);
   const error = ref<string | null>(null);
 
+  let revision = 0;
+
   async function refreshEnergy(): Promise<void> {
-    try {
-      const [loadedEvents, loadedInsights] = await Promise.all([loadEnergyEvents(), loadInsights()]);
-      events.value = loadedEvents;
-      insights.value = loadedInsights;
-      error.value = null;
-    } catch (err) {
-      events.value = [];
-      insights.value = null;
-      error.value = (err as Error)?.message || "Не удалось загрузить журнал.";
-      throw err;
-    }
+    const current = ++revision;
+    const [journal, summary] = await Promise.allSettled([loadEnergyEvents(), loadInsights()]);
+    if (current !== revision) return;
+    if (journal.status === "fulfilled") events.value = journal.value;
+    if (summary.status === "fulfilled") insights.value = summary.value;
+    const missing = [];
+    if (journal.status === "rejected") missing.push("журнал");
+    if (summary.status === "rejected") missing.push("аналитику");
+    error.value = missing.length
+      ? "Не удалось обновить " + missing.join(" и ") + ". Данные могут быть устаревшими."
+      : null;
   }
 
   async function addEvent(payload: CreateEnergyEventPayload): Promise<void> {
-    await createEnergyEvent(payload);
+    const saved = await createEnergyEvent(payload);
+    if (saved) events.value = [saved, ...events.value.filter(item => item.id !== saved.id)];
     await refreshEnergy();
   }
 
   async function removeEvent(id: string): Promise<void> {
     await deleteEnergyEvent(id);
+    events.value = events.value.filter(item => item.id !== id);
     await refreshEnergy();
   }
 

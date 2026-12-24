@@ -140,6 +140,7 @@ function showStatus(message: string) {
 }
 
 async function submit() {
+  if (busy.value) return;
   const trimmedType = type.value.trim();
   const trimmedContext = context.value.trim();
   if (!trimmedType || !trimmedContext) return;

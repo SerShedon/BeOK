@@ -44,7 +44,7 @@
           </label>
         </div>
 
-        <button class="primary-button" type="submit">Завершить check-in</button>
+        <button class="primary-button" type="submit" :disabled="busy">Завершить check-in</button>
         <p class="form-status" role="status" aria-live="polite">{{ status }}</p>
       </form>
     </article>
@@ -73,12 +73,16 @@ function showStatus(message: string) {
   }, 4000);
 }
 
+const busy = ref(false);
+
 async function submit() {
+  if (busy.value) return;
   if (!recovery.plan) {
     showStatus("Сначала сохраните цель восстановления и фокус-план.");
     return;
   }
 
+  busy.value = true;
   try {
     await recovery.submitCheckIn({
       energy: Number(energy.value),
@@ -89,6 +93,8 @@ async function submit() {
     showStatus("Check-in завершен. Дневной план адаптирован без увеличения нагрузки.");
   } catch (error) {
     showStatus((error as Error)?.message || "Не удалось сохранить check-in.");
+  } finally {
+    busy.value = false;
   }
 }
 </script>

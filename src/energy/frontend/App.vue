@@ -38,6 +38,11 @@
       <PeriodSummary :insights="energyStore.insights" />
     </section>
 
+    <p v-if="energyStore.error" role="alert" class="form-note">
+      {{ energyStore.error }}
+      <button type="button" @click="energyStore.refreshEnergy()">Повторить загрузку</button>
+    </p>
+
     <section class="workspace-grid" aria-label="Журнал событий">
       <article class="panel log-panel">
         <div class="panel-heading">
@@ -77,6 +82,10 @@
           </p>
         </div>
       </div>
+      <p v-if="recoveryStore.error" role="alert" class="form-note">
+        {{ recoveryStore.error }}
+        <button type="button" @click="recoveryStore.refreshRecovery()">Повторить загрузку</button>
+      </p>
       <section class="workspace-grid" aria-label="Recovery focus">
         <RecoveryPlanForm />
         <RecoveryPlanCard :plan="recoveryStore.plan" :check-ins-count="recoveryStore.checkIns.length" />

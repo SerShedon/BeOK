@@ -13,29 +13,35 @@ export const useRecoveryStore = defineStore("recovery", () => {
   const checkIns = ref<RecoveryCheckIn[]>([]);
   const error = ref<string | null>(null);
 
+  let revision = 0;
+
   async function refreshRecovery(): Promise<void> {
+    const current = ++revision;
     try {
       const [loadedPlan, loadedCheckIns] = await Promise.all([loadRecoveryPlan(), loadCheckIns()]);
+      if (current !== revision) return;
       plan.value = loadedPlan;
       checkIns.value = loadedCheckIns;
       error.value = null;
     } catch (err) {
-      plan.value = null;
-      checkIns.value = [];
+      if (current !== revision) return;
       error.value = (err as Error)?.message || "Не удалось загрузить план восстановления.";
-      throw err;
     }
   }
 
   async function savePlan(payload: SaveRecoveryPlanPayload): Promise<RecoveryPlan | null> {
     const saved = await createRecoveryPlan(payload);
+    revision++;
     plan.value = saved;
+    checkIns.value = [];
+    error.value = null;
     return saved;
   }
 
   async function submitCheckIn(payload: CreateCheckInPayload): Promise<void> {
     const submission = await createCheckIn(payload);
     if (!submission) return;
+    revision++;
     plan.value = submission.plan;
     checkIns.value = [submission.checkIn, ...checkIns.value];
   }
