@@ -26,6 +26,10 @@
 - При реализации сначала актуализируются/проверяются spec-артефакты change, затем закрываются пункты tasks с отметкой выполнения.
 - CI: GitHub Actions (`.github/workflows/ci.yml`) на каждый push/PR в `master` — джобы `frontend` (test+typecheck+build), `backend` (build), `tests` (dotnet test), `validate` (`docker compose config --quiet`, `dotnet format --verify-no-changes`). Dependabot (`.github/dependabot.yml`) еженедельно проверяет nuget/npm/github-actions/docker. CD (образы/деплой) — отложен. Стиль: `.gitattributes` (`* text=auto eol=lf`), поэтому локально `dotnet format BeOk.slnx --verify-no-changes` совпадает с CI.
 
+## Демонстрационный режим
+
+- Из `src/energy/frontend` — `npm run demo` после `npm ci`. Изолированный хост `tools/energy-demo` на 127.0.0.1:5199, временный PostgreSQL через Testcontainers. Инструкция и замеры — `docs/demo-ux.md`.
+
 ## Локальная проверка тестов
 
 - Через терминал: `dotnet test BeOk.slnx` (unit-тесты на InMemory и интеграционные на Testcontainers).
