@@ -89,7 +89,9 @@ public sealed class BeOkDbContext(DbContextOptions<BeOkDbContext> options) : DbC
             .HasForeignKey(item => item.OwnerId)
             .OnDelete(DeleteBehavior.Cascade);
         entity.HasIndex(item => item.OwnerId);
-        entity.HasIndex(item => item.IsActive);
+        entity.HasIndex(item => item.OwnerId, "UX_recovery_active_owner")
+            .IsUnique()
+            .HasFilter("\"IsActive\"");
     }
 
     private static void ConfigureRecoveryCheckIn(ModelBuilder modelBuilder)

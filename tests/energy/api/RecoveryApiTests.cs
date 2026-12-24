@@ -10,6 +10,19 @@ public sealed class RecoveryApiTests(PostgresApiFixture fixture)
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     [Fact]
+    public async Task Concurrent_replacements_leave_one_active_plan()
+    {
+        await fixture.ResetAsync();
+        await fixture.Client.GetAsync("/api/recovery-plan");
+
+        var responses = await Task.WhenAll(Enumerable.Range(1, 6).Select(i =>
+            CreatePlanAsync($"Снизить вечернее истощение {i}", 7, ["Одна задача"], ["Прогулка"])));
+
+        responses.Should().OnlyContain(response => response.StatusCode == HttpStatusCode.Created);
+        (await fixture.CountActivePlansAsync()).Should().Be(1);
+    }
+
+    [Fact]
     public async Task Get_returns_no_content_when_plan_missing()
     {
         await fixture.ResetAsync();

@@ -34,6 +34,15 @@ public sealed class PostgresApiFixture : IAsyncLifetime
         Client = _factory.CreateClient();
     }
 
+    public async Task<int> CountActivePlansAsync()
+    {
+        var options = new DbContextOptionsBuilder<BeOkDbContext>()
+            .UseNpgsql(_postgres.GetConnectionString())
+            .Options;
+        await using var db = new BeOkDbContext(options);
+        return await db.RecoveryPlans.CountAsync(plan => plan.IsActive);
+    }
+
     public async Task ResetAsync()
     {
         var options = new DbContextOptionsBuilder<BeOkDbContext>()

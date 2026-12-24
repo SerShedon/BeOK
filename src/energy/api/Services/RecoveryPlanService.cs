@@ -46,6 +46,16 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
 
         var ownerId = _currentUser.UserId;
         var data = validation.Plan!;
+        await using var transaction = _dbContext.Database.IsNpgsql()
+            ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+        if (transaction is not null)
+        {
+            // Lock the owner even when there is no previous plan to lock.
+            await _dbContext.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT 1 FROM users WHERE \"Id\" = {ownerId} FOR UPDATE", cancellationToken);
+        }
+
         var activePlans = await _dbContext.RecoveryPlans
             .Where(item => item.IsActive && item.OwnerId == ownerId)
             .ToListAsync(cancellationToken);
@@ -53,6 +63,11 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
         foreach (var activePlan in activePlans)
         {
             activePlan.IsActive = false;
+        }
+
+        if (activePlans.Count > 0)
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
         }
 
         var plan = new RecoveryPlan
@@ -71,6 +86,11 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
 
         _dbContext.RecoveryPlans.Add(plan);
         await _dbContext.SaveChangesAsync(cancellationToken);
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
 
         return new RecoveryPlanCreationOutcome(BuildResponse(plan, latestCheckIn: null), new Dictionary<string, string[]>());
     }
