@@ -24,6 +24,7 @@ after(async () => {
   await server.close();
 });
 
+const { todayAdjustment, journalEntries } = await server.ssrLoadModule("/lib/day.ts");
 const { useEnergyStore } = await server.ssrLoadModule("/stores/energy.ts");
 const { useRecoveryStore } = await server.ssrLoadModule("/stores/recovery.ts");
 
@@ -96,4 +97,23 @@ test("a delayed initial read cannot replace a new plan with old history", async 
   await initial;
   assert.equal(store.plan.id, "current");
   assert.equal(store.checkIns.length, 0);
+});
+
+test("Today separates local dates without reordering the stored journal", () => {
+  const today = new Date(2026, 11, 24, 12);
+  const before = { createdAt: new Date(2026, 11, 23, 23, 59).toISOString() };
+  const start = { createdAt: new Date(2026, 11, 24).toISOString() };
+  const noon = { createdAt: today.toISOString() };
+  const events = [before, start, noon];
+  assert.deepEqual(journalEntries(events, today), [noon, start]);
+  assert.deepEqual(journalEntries(events), [noon, start, before]);
+  assert.deepEqual(events, [before, start, noon]);
+});
+
+test("only a check-in from today changes the daily prompt", () => {
+  const now = new Date(2026, 11, 24, 12);
+  const adjustment = { checkInAt: now.toISOString(), energy: 3, stress: 4 };
+  assert.equal(todayAdjustment(null, now), null);
+  assert.equal(todayAdjustment(adjustment, now), adjustment);
+  assert.equal(todayAdjustment(adjustment, new Date(2026, 11, 25)), null);
 });

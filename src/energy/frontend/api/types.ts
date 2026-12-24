@@ -56,20 +56,24 @@ export interface RecoveryGoal {
   text: string;
   horizonDays: number;
   criteria: string;
+  createdAt: string;
 }
 
 export interface DailyAdjustment {
   note: string;
-  [key: string]: unknown;
+  checkInAt: string;
+  energy: number;
+  stress: number;
+  progress: CheckInProgress;
+  overload: boolean;
+  baselineLoad: number;
 }
 
 export interface RecoveryPlan {
-  id: string;
   goal: RecoveryGoal;
   priorities: string[];
   practices: string[];
   loadScore: number;
-  createdAt: string;
   dailyAdjustment: DailyAdjustment | null;
 }
 
@@ -85,7 +89,6 @@ export type CheckInProgress = "on-track" | "partial" | "off-track";
 
 export interface RecoveryCheckIn {
   id: string;
-  planId: string;
   energy: number;
   stress: number;
   progress: CheckInProgress;
