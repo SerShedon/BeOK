@@ -149,11 +149,15 @@ dotnet test BeOk.slnx
 
 Интеграционные тесты API запускают PostgreSQL через Testcontainers, поэтому нужен доступный Docker Engine. Для проверки Pinia и API-клиента запустите `npm test` из `src/energy/frontend` после `npm ci`. Тесты используют Node.js 22, Vite и подменяют сетевые вызовы.
 
+Браузерные тесты находятся в `tests/energy/frontend/e2e`. [Установка и запуск Playwright](docs/browser-tests.md) охватывают демо, Keycloak и сравнение снимков «Недели».
+
 ### CI и обновления зависимостей (GitHub Actions)
 
 На каждый push в `master` и каждый pull request запускается workflow [`ci.yml`](.github/workflows/ci.yml) с отдельными джобами:
 
 - **frontend** — `npm ci`, `npm test`, `npm run typecheck`, `npm run build`;
+- **browser** — сценарии Playwright на демо и с Keycloak, проверки axe на двух ширинах.
+- **visual** — сравнение эталонных снимков «Недели» в Windows.
 - **backend** — `dotnet build BeOk.slnx`;
 - **tests** — `dotnet test BeOk.slnx` (unit + интеграционные API на Testcontainers; Docker есть на `ubuntu-latest`);
 - **validate** — `docker compose config --quiet` и `dotnet format BeOk.slnx --verify-no-changes`.

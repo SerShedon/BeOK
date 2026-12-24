@@ -24,11 +24,15 @@
 - Завершённые changes энергобаланса и восстановления, контейнеризации локального прототипа, .NET API журнала, серверной аналитики, переноса плана восстановления/check-in на C#, миграции frontend на Vue 3, локального стека наблюдаемости, CI/Dependabot, Keycloak, реорганизации сервисов и исправлений MVP находятся в `openspec/changes/archive/`; активные продуктовые changes — `define-burnout-foundation-assessment` и `define-burnout-health-signals`.
 - Локальный MVP уже переведён на C#-backend с тонким frontend: журнал, недельная аналитика (`/api/energy-insights`), план восстановления (`/api/recovery-plan`) и check-in (`/api/recovery-checkins`) хранятся и рассчитываются на сервере; `energy.mjs`/`api.mjs` удалены, `server.mjs` — только статика (`dist/`) и proxy.
 - При реализации сначала актуализируются/проверяются spec-артефакты change, затем закрываются пункты tasks с отметкой выполнения.
-- CI: GitHub Actions (`.github/workflows/ci.yml`) на каждый push/PR в `master` — джобы `frontend` (test+typecheck+build), `backend` (build), `tests` (dotnet test), `validate` (`docker compose config --quiet`, `dotnet format --verify-no-changes`). Dependabot (`.github/dependabot.yml`) еженедельно проверяет nuget/npm/github-actions/docker. CD (образы/деплой) — отложен. Стиль: `.gitattributes` (`* text=auto eol=lf`), поэтому локально `dotnet format BeOk.slnx --verify-no-changes` совпадает с CI.
+- CI: GitHub Actions (`.github/workflows/ci.yml`) на каждый push/PR в `master` — джобы `frontend` (test+typecheck+build), `browser` (Playwright + axe + Keycloak), `visual` (снимки Windows), `backend` (build), `tests` (dotnet test), `validate` (`docker compose config --quiet`, `dotnet format --verify-no-changes`). Dependabot (`.github/dependabot.yml`) еженедельно проверяет nuget/npm/github-actions/docker. CD (образы/деплой) — отложен. Стиль: `.gitattributes` (`* text=auto eol=lf`), поэтому локально `dotnet format BeOk.slnx --verify-no-changes` совпадает с CI.
 
 ## Демонстрационный режим
 
 - Из `src/energy/frontend` — `npm run demo` после `npm ci`. Изолированный хост `tools/energy-demo` на 127.0.0.1:5199, временный PostgreSQL через Testcontainers. Инструкция и замеры — `docs/demo-ux.md`.
+
+## Браузерные тесты
+
+- Из `tests/energy/frontend/e2e` — `npm test`, `npm run test:auth`, `npm run test:visual` (Windows). Установка, окружения и обновление эталонов описаны в `docs/browser-tests.md`.
 
 ## Локальная проверка тестов
 
