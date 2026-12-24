@@ -3,11 +3,12 @@ using BeOk.Energy.Api.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Testcontainers.PostgreSql;
 
-const string origin = "http://127.0.0.1:5199";
+var browserTests = Environment.GetEnvironmentVariable("BEOK_BROWSER_TESTS") == "1";
+var origin = browserTests ? "http://127.0.0.1:15200" : "http://127.0.0.1:5199";
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     EnvironmentName = "Testing",
-    WebRootPath = "dist",
+    WebRootPath = browserTests ? "obj/browser-tests" : "dist",
 });
 if (!File.Exists(Path.Combine(builder.Environment.WebRootPath, "index.html")))
 {

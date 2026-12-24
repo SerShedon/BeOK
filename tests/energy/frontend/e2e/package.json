@@ -1,0 +1,14 @@
+{
+  "name": "beok-browser-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:visual": "playwright test -c visual.config.mjs",
+    "test:auth": "node compose.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1"
+  }
+}

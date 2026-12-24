@@ -10,6 +10,9 @@
 # Local tooling and test output
 .vs/
 TestResults/
+tests/energy/frontend/e2e/test-results/
+tests/energy/frontend/e2e/playwright-report/
+tests/energy/frontend/e2e/.runtime/
 *.user
 *.suo
 

@@ -1,6 +1,6 @@
 <template>
   <section class="insights-section" aria-labelledby="insights-title">
-    <h2>Что влияет на вашу энергию</h2>
+    <h2 id="insights-title">Что влияет на вашу энергию</h2>
     <div class="insights-grid">
       <article class="insight-panel drainer-insight">
         <div class="insight-heading">
