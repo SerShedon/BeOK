@@ -3,7 +3,7 @@
 ## Что зафиксировано на данный момент
 
 - Сейчас разрабатывается концепт приложения (MVP-концепция и проверка подходов).
-- Текущая реализация прототипа: Vue 3 SPA (Vite + SFC + TypeScript + Pinia), типовая сборка в `dist/`. Исходники разнесены по сервисам: `src/energy/frontend` (SPA + `package.json`, `server.mjs`, `Dockerfile`) и `src/energy/api` (ASP.NET Core API, `BeOk.Energy.Api`); тесты — `tests/energy/api` (`BeOk.Energy.Api.Tests`) и `tests/energy/frontend` (пока пусто). Новый сервис добавляется как `src/<service>/{frontend,api}` + `tests/<service>/{frontend,api}`.
+- Текущая реализация прототипа: Vue 3 SPA (Vite + SFC + TypeScript + Pinia), типовая сборка в `dist/`. Исходники разнесены по сервисам: `src/energy/frontend` (SPA + `package.json`, `server.mjs`, `Dockerfile`) и `src/energy/api` (ASP.NET Core API, `BeOk.Energy.Api`); тесты — `tests/energy/api` (`BeOk.Energy.Api.Tests`) и `tests/energy/frontend` (Pinia и API-клиент). Новый сервис добавляется как `src/<service>/{frontend,api}` + `tests/<service>/{frontend,api}`.
 - Локальный запуск: из `src/energy/frontend/` — `npm ci`, `npm run build`, `node server.mjs` (раздаёт `dist/` и проксирует `/api`); dev-режим — `npm run dev` (Vite proxy); также доступен Docker Compose (`compose.yaml`).
 - Быстрый архитектурный обзор проекта ведётся в `docs/architecture-overview.md`.
 - Архитектурные схемы разделены: `docs/architecture-mvp.md` описывает локальный MVP, `docs/architecture-target.md` — целевое масштабируемое видение; `docs/architecture-diagrams.md` служит индексом.
@@ -24,11 +24,11 @@
 - Завершённые changes энергобаланса и восстановления, контейнеризации локального прототипа, .NET API журнала, серверной аналитики, переноса плана восстановления/check-in на C#, миграции frontend на Vue 3, локального стека наблюдаемости и CI/Dependabot находятся в `openspec/changes/archive/`; активныe changes — `add-authentication-keycloak` и `reorganize-services-structure`; активные продуктовые changes — `define-burnout-foundation-assessment` и `define-burnout-health-signals`.
 - Локальный MVP уже переведён на C#-backend с тонким frontend: журнал, недельная аналитика (`/api/energy-insights`), план восстановления (`/api/recovery-plan`) и check-in (`/api/recovery-checkins`) хранятся и рассчитываются на сервере; `energy.mjs`/`api.mjs` удалены, `server.mjs` — только статика (`dist/`) и proxy.
 - При реализации сначала актуализируются/проверяются spec-артефакты change, затем закрываются пункты tasks с отметкой выполнения.
-- CI: GitHub Actions (`.github/workflows/ci.yml`) на каждый push/PR в `master` — джобы `frontend` (typecheck+build), `backend` (build), `tests` (dotnet test), `validate` (`docker compose config --quiet`, `dotnet format --verify-no-changes`). Dependabot (`.github/dependabot.yml`) еженедельно проверяет nuget/npm/github-actions/docker. CD (образы/деплой) — отложен. Стиль: `.gitattributes` (`* text=auto eol=lf`), поэтому локально `dotnet format BeOk.slnx --verify-no-changes` совпадает с CI.
+- CI: GitHub Actions (`.github/workflows/ci.yml`) на каждый push/PR в `master` — джобы `frontend` (test+typecheck+build), `backend` (build), `tests` (dotnet test), `validate` (`docker compose config --quiet`, `dotnet format --verify-no-changes`). Dependabot (`.github/dependabot.yml`) еженедельно проверяет nuget/npm/github-actions/docker. CD (образы/деплой) — отложен. Стиль: `.gitattributes` (`* text=auto eol=lf`), поэтому локально `dotnet format BeOk.slnx --verify-no-changes` совпадает с CI.
 
 ## Локальная проверка тестов
 
 - Через терминал: `dotnet test BeOk.slnx` (unit-тесты на InMemory и интеграционные на Testcontainers).
 - Через VS Code Tasks: `Run .NET tests`.
 - Ожидаемый результат: все тесты проходят (`Passed!`, без `Failed`).
-- Node.js-тестов у frontend больше нет (`energy.mjs`/`api.mjs` удалены); frontend — тонкий клиент. Проверка сборки frontend: из `src/energy/frontend/` — `npm run typecheck` и `npm run build`.
+- Проверка frontend из `src/energy/frontend/` — `npm test`, `npm run typecheck` и `npm run build`.

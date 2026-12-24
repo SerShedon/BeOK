@@ -137,13 +137,13 @@ API в профиле `Development` читает локальную строку
 dotnet test BeOk.slnx
 ```
 
-Интеграционные тесты API запускают PostgreSQL через Testcontainers, поэтому нужен доступный Docker Engine. Вся доменная логика (журнал, аналитика, план восстановления, check-in) покрыта C#-тестами; отдельного JavaScript-тестового набора у frontend нет — он работает как тонкий клиент.
+Интеграционные тесты API запускают PostgreSQL через Testcontainers, поэтому нужен доступный Docker Engine. Для проверки Pinia и API-клиента запустите `npm test` из `src/energy/frontend` после `npm ci`. Тесты используют Node.js 22, Vite и подменяют сетевые вызовы.
 
 ### CI и обновления зависимостей (GitHub Actions)
 
 На каждый push в `master` и каждый pull request запускается workflow [`ci.yml`](.github/workflows/ci.yml) с отдельными джобами:
 
-- **frontend** — `npm ci`, `npm run typecheck`, `npm run build`;
+- **frontend** — `npm ci`, `npm test`, `npm run typecheck`, `npm run build`;
 - **backend** — `dotnet build BeOk.slnx`;
 - **tests** — `dotnet test BeOk.slnx` (unit + интеграционные API на Testcontainers; Docker есть на `ubuntu-latest`);
 - **validate** — `docker compose config --quiet` и `dotnet format BeOk.slnx --verify-no-changes`.
@@ -204,7 +204,7 @@ src/
     └── api/         ASP.NET Core API: BeOk.Energy.Api.csproj, Domain, Data, Controllers, ...
 tests/
 └── energy/
-    ├── frontend/    будущие frontend-тесты (пока пусто)
+    ├── frontend/    тесты Pinia и API-клиента
     └── api/         BeOk.Energy.Api.Tests.csproj (xUnit + Testcontainers)
 ```
 

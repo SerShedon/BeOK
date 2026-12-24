@@ -19,7 +19,7 @@ env:
 
 jobs:
   frontend:
-    name: Frontend (typecheck + build)
+    name: Frontend (test + typecheck + build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -32,6 +32,7 @@ jobs:
           cache: npm
           cache-dependency-path: src/energy/frontend/package-lock.json
       - run: npm ci
+      - run: npm test
       - run: npm run typecheck
       - run: npm run build
 
