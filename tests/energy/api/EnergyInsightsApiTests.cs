@@ -38,6 +38,9 @@ public sealed class EnergyInsightsApiTests(PostgresApiFixture fixture)
         insights!.Drainers.Should().ContainSingle(item => item.Type == "Почта" && item.Count == 1);
         insights.QuickWins.Should().ContainSingle(item => item.Type == "Прогулка");
         insights.Actions.Should().NotBeEmpty();
+        insights.Days.Should().HaveCount(7);
+        insights.Days.Sum(day => day.DrainerCount).Should().Be(1);
+        insights.Days.Sum(day => day.RestorerCount).Should().Be(1);
     }
 
     [Fact]
@@ -53,10 +56,13 @@ public sealed class EnergyInsightsApiTests(PostgresApiFixture fixture)
     private sealed record InsightsDto(
         PeriodDto Period,
         SummaryDto Summary,
+        List<DayDto> Days,
         List<AggregateDto> Drainers,
         List<AggregateDto> Restorers,
         List<AggregateDto> QuickWins,
         List<ActionDto> Actions);
+
+    private sealed record DayDto(DateOnly Date, int DrainerCount, int RestorerCount);
 
     private sealed record PeriodDto(DateTimeOffset StartAt, DateTimeOffset EndAt);
 

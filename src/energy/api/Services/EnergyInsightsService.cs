@@ -35,13 +35,25 @@ public sealed class EnergyInsightsService : IEnergyInsightsService
         var quickWins = EnergyActionsBuilder.SelectQuickWins(restorers);
         var actions = EnergyActionsBuilder.Build(drainers, restorers);
 
-        var drainerCount = events.Count(energyEvent => energyEvent.Kind == EnergyEventKind.Drainer);
-        var restorerCount = events.Count(energyEvent => energyEvent.Kind == EnergyEventKind.Restorer);
+        var counts = events.CountBy(item => (DateOnly.FromDateTime(item.CreatedAt.UtcDateTime), item.Kind))
+            .ToDictionary();
+        var firstDay = DateOnly.FromDateTime(window.StartAt.UtcDateTime);
+        var days = Enumerable.Range(0, (window.EndExclusive - window.StartAt).Days)
+            .Select(offset => firstDay.AddDays(offset))
+            .Select(day => new DayCountsResponse(
+                day,
+                counts.GetValueOrDefault((day, EnergyEventKind.Drainer)),
+                counts.GetValueOrDefault((day, EnergyEventKind.Restorer))))
+            .ToList();
+
+        var drainerCount = days.Sum(day => day.DrainerCount);
+        var restorerCount = days.Sum(day => day.RestorerCount);
         double? averageImpact = events.Count == 0 ? null : events.Average(energyEvent => energyEvent.Impact);
 
         return new EnergyInsightsResponse(
             new PeriodResponse(window.StartAt, window.EndAt),
             new InsightsSummaryResponse(drainerCount, restorerCount, averageImpact),
+            days,
             drainers.Select(ToResponse).ToList(),
             restorers.Select(ToResponse).ToList(),
             quickWins.Select(ToResponse).ToList(),

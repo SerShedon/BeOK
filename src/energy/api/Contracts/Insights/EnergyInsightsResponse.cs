@@ -5,6 +5,7 @@ public sealed record EnergyInsightsResponse
     public EnergyInsightsResponse(
         PeriodResponse period,
         InsightsSummaryResponse summary,
+        IReadOnlyList<DayCountsResponse> days,
         IReadOnlyList<EnergyTypeAggregateResponse> drainers,
         IReadOnlyList<EnergyTypeAggregateResponse> restorers,
         IReadOnlyList<EnergyTypeAggregateResponse> quickWins,
@@ -12,6 +13,7 @@ public sealed record EnergyInsightsResponse
     {
         Period = period;
         Summary = summary;
+        Days = days;
         Drainers = drainers;
         Restorers = restorers;
         QuickWins = quickWins;
@@ -20,6 +22,9 @@ public sealed record EnergyInsightsResponse
 
     /// <summary>Reporting window in UTC.</summary>
     public PeriodResponse Period { get; }
+
+    /// <summary>Chronological UTC calendar dates including days without events.</summary>
+    public IReadOnlyList<DayCountsResponse> Days { get; }
 
     /// <summary>Week summary counts and average impact.</summary>
     public InsightsSummaryResponse Summary { get; }
@@ -38,6 +43,8 @@ public sealed record EnergyInsightsResponse
 }
 
 public sealed record PeriodResponse(DateTimeOffset StartAt, DateTimeOffset EndAt);
+
+public sealed record DayCountsResponse(DateOnly Date, int DrainerCount, int RestorerCount);
 
 public sealed record InsightsSummaryResponse(
     int DrainerCount,

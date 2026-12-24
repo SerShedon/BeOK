@@ -22,8 +22,8 @@ public static class EnergyActionsBuilder
         {
             actions.Add(new EnergyAction
             {
-                Title = $"Запланировать «{quickWin.Type}» дважды на следующую неделю",
-                Detail = "Начните с уже проверенного восстановления, не добавляя новую привычку.",
+                Title = $"«{quickWin.Type}» дважды за неделю",
+                Detail = $"Вы отметили это {quickWin.Count} {PluralizeOccurrences(quickWin.Count)}. Попробуйте заранее выбрать два удобных дня.",
                 Effect = EffectLabel(quickWin.AverageImpact),
                 Difficulty = "Низкая сложность",
             });
@@ -33,8 +33,8 @@ public static class EnergyActionsBuilder
         {
             actions.Add(new EnergyAction
             {
-                Title = $"Сделать одну границу для «{item.Type}»",
-                Detail = $"Это повторялось {item.Count} {PluralizeOccurrences(item.Count)}; выберите один момент, где можно сократить воздействие.",
+                Title = $"Снизить нагрузку от «{item.Type}»",
+                Detail = $"Вы отметили потерю сил {item.Count} {PluralizeOccurrences(item.Count)}. Попробуйте оставить время на паузу.",
                 Effect = EffectLabel(item.AverageImpact),
                 Difficulty = DifficultyLabel(item.Count >= 4 ? 3.5 : 2),
             });
@@ -50,7 +50,7 @@ public static class EnergyActionsBuilder
             actions.Add(new EnergyAction
             {
                 Title = $"Оставить место для «{item.Type}»",
-                Detail = "Повторите знакомый способ восстановления в удобный момент, без обязательства делать его идеально.",
+                Detail = $"Вы отметили восстановление {item.Count} {PluralizeOccurrences(item.Count)}. Выберите удобный момент, чтобы повторить.",
                 Effect = EffectLabel(item.AverageImpact),
                 Difficulty = DifficultyLabel(item.AverageEffort is > 0 ? item.AverageEffort : 2),
             });

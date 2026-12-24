@@ -21,6 +21,7 @@ public sealed class EnergyInsightsServiceTests
         insights.Summary.DrainerCount.Should().Be(0);
         insights.Summary.RestorerCount.Should().Be(0);
         insights.Summary.AverageImpact.Should().BeNull();
+        insights.Days.Should().HaveCount(7).And.OnlyContain(day => day.DrainerCount == 0 && day.RestorerCount == 0);
         insights.Drainers.Should().BeEmpty();
         insights.Restorers.Should().BeEmpty();
         insights.Actions.Should().BeEmpty();
@@ -64,6 +65,33 @@ public sealed class EnergyInsightsServiceTests
         insights.Summary.AverageImpact.Should().Be(4.5);
         insights.Restorers.Should().ContainSingle();
         insights.QuickWins.Should().ContainSingle(item => item.Type == "Прогулка");
+    }
+
+    [Fact]
+    public async Task Daily_counts_cover_only_the_owners_seven_utc_dates()
+    {
+        await using var db = CreateDbContext();
+        var start = new DateTimeOffset(2025, 12, 29, 0, 0, 0, TimeSpan.Zero);
+        var other = CreateEvent(EnergyEventKind.Drainer, "Другое", 5, start);
+        other.OwnerId = Guid.CreateVersion7();
+        db.EnergyEvents.AddRange(
+            other,
+            CreateEvent(EnergyEventKind.Drainer, "До", 5, start.AddTicks(-1)),
+            CreateEvent(EnergyEventKind.Drainer, "Работа", 3, start),
+            CreateEvent(EnergyEventKind.Restorer, "Пауза", 4, start.AddHours(23), 1),
+            CreateEvent(EnergyEventKind.Restorer, "Прогулка", 5, start.AddDays(7).AddTicks(-1), 2),
+            CreateEvent(EnergyEventKind.Restorer, "После", 4, start.AddDays(7), 1));
+        await db.SaveChangesAsync();
+
+        var service = new EnergyInsightsService(db, new FixedCurrentUser(OwnerId));
+        var result = await service.GetAsync(start.AddDays(6), CancellationToken.None);
+
+        result.Days.Select(day => day.Date).Should().Equal(
+            Enumerable.Range(0, 7).Select(offset => new DateOnly(2025, 12, 29).AddDays(offset)));
+        result.Days.Select(day => day.DrainerCount).Should().Equal(1, 0, 0, 0, 0, 0, 0);
+        result.Days.Select(day => day.RestorerCount).Should().Equal(1, 0, 0, 0, 0, 0, 1);
+        result.Summary.DrainerCount.Should().Be(1);
+        result.Summary.RestorerCount.Should().Be(2);
     }
 
     private static BeOkDbContext CreateDbContext()
