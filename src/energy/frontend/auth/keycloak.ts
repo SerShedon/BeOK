@@ -66,7 +66,19 @@ export async function getAccessToken(forceRefresh = false): Promise<string | nul
   }
 }
 
+export function assessmentDraftKey(): string | null {
+  const prefix = "beok:assessment:v1:";
+  if (import.meta.env.MODE === "demo") {
+    return prefix + "demo:" + (new URLSearchParams(location.search).get("profile") || "month");
+  }
+  if (!enabled) return prefix + "local";
+  const claims = keycloak.tokenParsed;
+  return claims?.sub ? prefix + JSON.stringify([claims.iss, claims.sub]) : null;
+}
+
 export function logout(): void {
+  const key = assessmentDraftKey();
+  try { if (key) sessionStorage.removeItem(key); } catch { /* Storage may be disabled. */ }
   if (!enabled) return;
   void keycloak.logout({ redirectUri: window.location.origin });
 }
