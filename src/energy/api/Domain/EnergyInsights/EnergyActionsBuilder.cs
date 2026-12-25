@@ -22,6 +22,7 @@ public static class EnergyActionsBuilder
         {
             actions.Add(new EnergyAction
             {
+                Identity = "repeat:" + quickWin.Type.ToLowerInvariant(),
                 Title = $"«{quickWin.Type}» дважды за неделю",
                 Detail = $"Вы отметили это {quickWin.Count} {PluralizeOccurrences(quickWin.Count)}. Попробуйте заранее выбрать два удобных дня.",
                 Effect = EffectLabel(quickWin.AverageImpact),
@@ -33,6 +34,7 @@ public static class EnergyActionsBuilder
         {
             actions.Add(new EnergyAction
             {
+                Identity = "reduce:" + item.Type.ToLowerInvariant(),
                 Title = $"Снизить нагрузку от «{item.Type}»",
                 Detail = $"Вы отметили потерю сил {item.Count} {PluralizeOccurrences(item.Count)}. Попробуйте оставить время на паузу.",
                 Effect = EffectLabel(item.AverageImpact),
@@ -49,6 +51,7 @@ public static class EnergyActionsBuilder
 
             actions.Add(new EnergyAction
             {
+                Identity = "reserve:" + item.Type.ToLowerInvariant(),
                 Title = $"Оставить место для «{item.Type}»",
                 Detail = $"Вы отметили восстановление {item.Count} {PluralizeOccurrences(item.Count)}. Выберите удобный момент, чтобы повторить.",
                 Effect = EffectLabel(item.AverageImpact),

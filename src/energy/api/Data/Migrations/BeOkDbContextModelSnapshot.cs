@@ -23,6 +23,38 @@ namespace BeOk.Energy.Api.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("BeOk.Energy.Api.Domain.ActionFeedback", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActionKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Rating")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "ActionKey")
+                        .IsUnique();
+
+                    b.ToTable("action_feedback", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_feedback_rating", "\"Rating\" IN ('helped', 'neutral', 'worse')");
+                        });
+                });
+
             modelBuilder.Entity("BeOk.Energy.Api.Domain.Assessment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -258,6 +290,15 @@ namespace BeOk.Energy.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("users", (string)null);
+                });
+
+            modelBuilder.Entity("BeOk.Energy.Api.Domain.ActionFeedback", b =>
+                {
+                    b.HasOne("BeOk.Energy.Api.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("BeOk.Energy.Api.Domain.Assessment", b =>

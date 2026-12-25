@@ -61,4 +61,6 @@ public sealed record EnergyActionResponse(
     string Title,
     string Detail,
     string Effect,
-    string Difficulty);
+    string Difficulty,
+    string ActionKey,
+    string? Rating);

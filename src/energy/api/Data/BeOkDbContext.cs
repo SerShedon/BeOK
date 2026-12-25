@@ -24,6 +24,13 @@ public sealed class BeOkDbContext(DbContextOptions<BeOkDbContext> options) : DbC
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        var feedback = modelBuilder.Entity<ActionFeedback>();
+        feedback.ToTable("action_feedback", table =>
+            table.HasCheckConstraint("ck_feedback_rating", "\"Rating\" IN ('helped', 'neutral', 'worse')"));
+        feedback.Property(x => x.ActionKey).HasMaxLength(64);
+        feedback.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Cascade);
+        feedback.HasIndex(x => new { x.OwnerId, x.ActionKey }).IsUnique();
+
         var bat = modelBuilder.Entity<Bat12Assessment>();
         bat.ToTable("bat12_ru_work_v1", table =>
             table.HasCheckConstraint("ck_bat12_answers", """cardinality("Answers") = 12 AND array_position("Answers", NULL) IS NULL AND 1 <= ALL("Answers") AND 5 >= ALL("Answers")"""));

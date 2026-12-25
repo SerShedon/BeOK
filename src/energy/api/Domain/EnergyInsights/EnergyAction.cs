@@ -10,6 +10,8 @@ public sealed record EnergyAction
     /// </summary>
     public required string Title { get; init; }
 
+    public required string Identity { get; init; }
+
     /// <summary>
     /// Gets the explanatory detail text.
     /// </summary>

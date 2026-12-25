@@ -44,6 +44,53 @@ public sealed class EnergyInsightsApiTests(PostgresApiFixture fixture)
     }
 
     [Fact]
+    public async Task Feedback_follows_the_idea_and_only_its_owner_can_change_it()
+    {
+        await fixture.ResetAsync();
+        const string path = "/api/energy-insights";
+        const string feedback = path + "/feedback";
+        async Task<JsonElement> Actions()
+        {
+            var result = await fixture.Client.GetFromJsonAsync<JsonElement>(path);
+            return result.GetProperty("actions");
+        }
+
+        async Task Add(string type, string kind, int? effort)
+        {
+            var result = await fixture.Client.PostAsJsonAsync("/api/energy-events",
+                new { kind, type, context = "Работа", impact = 5, effort });
+            result.EnsureSuccessStatusCode();
+        }
+
+        await Add("Почта", "drainer", null);
+        var key = (await Actions())[0].GetProperty("actionKey").GetString();
+        var body = new { actionKey = key, rating = "helped" };
+        var invalid = await fixture.Client.PostAsJsonAsync(feedback, body with { rating = "invalid" });
+        invalid.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        foreach (var rating in new[] { "neutral", "helped", "helped" })
+        {
+            var response = await fixture.Client.PostAsJsonAsync(feedback, body with { rating = rating });
+            response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        using var other = new HttpRequestMessage(HttpMethod.Post, feedback) { Content = JsonContent.Create(body) };
+        other.Headers.Add("X-Test-User", "another-user");
+        (await fixture.Client.SendAsync(other)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        using var delete = new HttpRequestMessage(HttpMethod.Delete, $"{feedback}/{key}");
+        delete.Headers.Add("X-Test-User", "another-user");
+        (await fixture.Client.SendAsync(delete)).EnsureSuccessStatusCode();
+
+        await Add("почта", "drainer", null);
+        await Add("Прогулка", "restorer", 1);
+        var reordered = await Actions();
+        reordered[1].GetProperty("actionKey").GetString().Should().Be(key);
+        reordered[1].GetProperty("rating").GetString().Should().Be("helped");
+        reordered[0].GetProperty("rating").GetString().Should().BeNull();
+        (await fixture.Client.DeleteAsync($"{feedback}/{key}")).EnsureSuccessStatusCode();
+        (await Actions())[1].GetProperty("rating").GetString().Should().BeNull();
+    }
+
+    [Fact]
     public async Task Get_rejects_invalid_reference()
     {
         await fixture.ResetAsync();

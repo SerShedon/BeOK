@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using BeOk.Energy.Api.Contracts.Insights;
 using BeOk.Energy.Api.Data;
 using BeOk.Energy.Api.Domain;
@@ -35,6 +37,13 @@ public sealed class EnergyInsightsService : IEnergyInsightsService
         var quickWins = EnergyActionsBuilder.SelectQuickWins(restorers);
         var actions = EnergyActionsBuilder.Build(drainers, restorers);
 
+        var keys = actions.Select(action => Convert.ToHexString(SHA256.HashData(
+            Encoding.UTF8.GetBytes($"{ownerId:N}:{action.Identity}")))).ToArray();
+        var ratings = keys.Length == 0 ? new Dictionary<string, string>() :
+            await _dbContext.Set<ActionFeedback>().AsNoTracking()
+                .Where(row => row.OwnerId == ownerId && keys.Contains(row.ActionKey))
+                .ToDictionaryAsync(row => row.ActionKey, row => row.Rating, cancellationToken);
+
         var counts = events.CountBy(item => (DateOnly.FromDateTime(item.CreatedAt.UtcDateTime), item.Kind))
             .ToDictionary();
         var firstDay = DateOnly.FromDateTime(window.StartAt.UtcDateTime);
@@ -57,11 +66,13 @@ public sealed class EnergyInsightsService : IEnergyInsightsService
             drainers.Select(ToResponse).ToList(),
             restorers.Select(ToResponse).ToList(),
             quickWins.Select(ToResponse).ToList(),
-            actions.Select(action => new EnergyActionResponse(
+            actions.Select((action, index) => new EnergyActionResponse(
                 action.Title,
                 action.Detail,
                 action.Effect,
-                action.Difficulty)).ToList());
+                action.Difficulty,
+                keys[index],
+                ratings.GetValueOrDefault(keys[index]))).ToList());
     }
 
     private static EnergyTypeAggregateResponse ToResponse(EnergyTypeAggregate aggregate)
