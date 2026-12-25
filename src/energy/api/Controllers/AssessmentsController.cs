@@ -39,7 +39,9 @@ public sealed class AssessmentsController(BeOkDbContext db, ICurrentUserAccessor
     {
         if (!AssessmentScale.Valid(answers.Factors, AssessmentScale.Factors.Length) ||
             !AssessmentScale.Valid(answers.Zones, AssessmentScale.Zones.Length))
+        {
             return Problem(statusCode: 400, title: "Опрос неполный. Выберите частоту для каждого ответа.");
+        }
 
         db.Add(new Assessment
         {
