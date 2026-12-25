@@ -43,7 +43,14 @@ export interface EnergyAction {
   difficulty: string;
 }
 
+export interface DayCounts {
+  date: string;
+  drainerCount: number;
+  restorerCount: number;
+}
+
 export interface EnergyInsights {
+  days: DayCounts[];
   period: EnergyPeriod;
   summary: EnergySummary;
   drainers: EnergyPattern[];

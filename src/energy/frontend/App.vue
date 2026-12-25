@@ -73,10 +73,7 @@
       <p v-if="loadingEnergy" role="status">Загружаем обзор…</p>
       <template v-else-if="energy.insights">
         <template v-if="energy.insights.summary.drainerCount || energy.insights.summary.restorerCount">
-          <PeriodSummary :insights="energy.insights" />
           <InsightsSection :insights="energy.insights" />
-          <h2>Что попробовать</h2>
-          <ActionsList :actions="energy.insights.actions" />
         </template>
         <section v-else-if="!energy.error" class="adjustment">
           <h2>За эти семь дней записей пока нет</h2>
@@ -113,11 +110,9 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
-import PeriodSummary from "./components/PeriodSummary.vue";
 import EventForm from "./components/EventForm.vue";
 import JournalList from "./components/JournalList.vue";
 import InsightsSection from "./components/InsightsSection.vue";
-import ActionsList from "./components/ActionsList.vue";
 import RecoveryPlanForm from "./components/RecoveryPlanForm.vue";
 import RecoveryPlanCard from "./components/RecoveryPlanCard.vue";
 import CheckInForm from "./components/CheckInForm.vue";

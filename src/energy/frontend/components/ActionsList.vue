@@ -5,7 +5,7 @@
       message="Сначала добавьте несколько событий. Здесь появится короткий список действий на ближайшую неделю."
     />
     <article v-for="(action, index) in actions" :key="index" class="action-item">
-      <span class="action-number">{{ String(index + 1).padStart(2, "0") }}</span>
+      <span class="action-number">{{ String(index + 2).padStart(2, "0") }}</span>
       <div>
         <div class="action-title"><ExpandableText :text="action.title" :key="action.title" :limit="120" /></div>
         <p class="action-detail">{{ action.detail }}</p>

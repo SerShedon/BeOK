@@ -1,41 +1,44 @@
 <template>
+  <div class="week-overview">
+    <section v-if="primary" class="suggestion" aria-labelledby="suggestion-title">
+      <small>Идея на следующую неделю</small>
+      <h2 id="suggestion-title">
+        <ExpandableText :key="primary.title" :text="primary.title" :limit="64" />
+      </h2>
+      <p>{{ primary.detail }}</p>
+      <small>{{ primary.effect }} · {{ primary.difficulty }}</small>
+    </section>
+    <PeriodSummary :insights="insights" />
+  </div>
+
+  <details v-if="insights.actions.length > 1" class="other-actions">
+    <summary>Другие идеи на неделю ({{ insights.actions.length - 1 }})</summary>
+    <ActionsList :actions="insights.actions.slice(1)" />
+  </details>
+
   <section class="insights-section" aria-labelledby="insights-title">
     <h2 id="insights-title">Что влияет на вашу энергию</h2>
     <div class="insights-grid">
-      <article class="insight-panel drainer-insight">
-        <div class="insight-heading">
-          <div>
-            <span class="insight-mark drain-mark" aria-hidden="true"></span>
-            <h3>Что забирает силы</h3>
-          </div>
-          <span class="insight-caption">частота и сила</span>
-        </div>
-        <MetricList :items="insights?.drainers ?? []" kind="drainer" />
+      <article class="insight-panel">
+        <h3><span class="drainer dot"></span>Что забирает силы</h3>
+        <MetricList :items="insights.drainers" kind="drainer" />
       </article>
-
-      <article class="insight-panel restorer-insight">
-        <div class="insight-heading">
-          <div>
-            <span class="insight-mark restore-mark" aria-hidden="true"></span>
-            <h3>Что даёт силы</h3>
-          </div>
-          <span class="insight-caption">частота и отдача</span>
-        </div>
-        <MetricList :items="insights?.restorers ?? []" kind="restorer" />
+      <article class="insight-panel">
+        <h3><span class="dot"></span>Что даёт силы</h3>
+        <MetricList :items="insights.restorers" kind="restorer" :quick-wins="insights.quickWins" />
       </article>
-    </div>
-
-    <div class="quick-win-band">
-      <h3>Легко повторить</h3>
-      <QuickWins :quick-wins="insights?.quickWins ?? []" />
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
+import ActionsList from "./ActionsList.vue";
+import ExpandableText from "./ExpandableText.vue";
 import MetricList from "./MetricList.vue";
-import QuickWins from "./QuickWins.vue";
+import PeriodSummary from "./PeriodSummary.vue";
 import type { EnergyInsights } from "../api/types";
 
-defineProps<{ insights: EnergyInsights | null }>();
+const props = defineProps<{ insights: EnergyInsights }>();
+const primary = computed(() => props.insights.actions[0]);
 </script>
