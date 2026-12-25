@@ -28,7 +28,7 @@
       <small>{{ active === 'Неделя' ? period : formatDate(today, { weekday: "short", month: "long" }) }}</small>
     </div>
     <p v-if="authError" role="alert">{{ authError }}</p>
-    <p v-if="energy.error && active !== 'План' && active !== 'О себе'" role="alert">
+    <p v-if="energy.error && active !== 'План' && active !== 'Самооценка'" role="alert">
       {{ energy.error }} <button @click="energy.refreshEnergy()">Повторить загрузку</button>
     </p>
     <p v-if="recovery.error && (isToday || active === 'План')" role="alert">
@@ -36,8 +36,7 @@
     </p>
     <p role="status" class="notice">{{ notice }}</p>
 
-    <HealthGuide v-show="active === 'О себе' || emergency" v-model:emergency="emergency" />
-    <section v-if="!emergency && isToday" class="hero">
+    <section v-if="isToday" class="hero">
       <div class="copy">
         <small>План на день</small>
         <template v-if="loading || recovery.error">
@@ -61,7 +60,6 @@
       </div>
     </section>
 
-    <div v-show="!emergency" class="page-content">
     <template v-if="isToday || active === 'Журнал'">
       <div class="row">
         <h2>{{ isToday ? "События дня" : "Все события" }}</h2>
@@ -84,7 +82,7 @@
         </section>
       </template>
     </template>
-    <AssessmentView v-else-if="active === 'О себе'" />
+    <AssessmentView v-else-if="active === 'Самооценка'" />
     <template v-else-if="!loading && !recovery.error">
       <RecoveryPlanCard :plan="recovery.plan" :check-ins-count="recovery.checkIns.length" />
       <div class="row controls">
@@ -94,7 +92,6 @@
         </button>
       </div>
     </template>
-    </div>
   </main>
   <footer>BeOK помогает наблюдать за самочувствием и не заменяет медицинскую диагностику.</footer>
 
@@ -114,7 +111,6 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
-import HealthGuide from "./components/HealthGuide.vue";
 import AssessmentView from "./components/AssessmentView.vue";
 import EventForm from "./components/EventForm.vue";
 import JournalList from "./components/JournalList.vue";
@@ -128,14 +124,13 @@ import { todayAdjustment } from "./lib/day";
 import { formatDate, formatPeriod } from "./lib/format";
 import { authEnabled, authError, currentUsername, logout } from "./auth/keycloak";
 
-const emergency = ref(false);
 const demo = import.meta.env.MODE === "demo";
 const profile = demo ? new URLSearchParams(location.search).get("profile") || "month" : "";
 function switchProfile(event: Event) {
   location.search = new URLSearchParams({ profile: (event.target as HTMLSelectElement).value }).toString();
 }
 
-const pages = ["Сегодня", "Журнал", "Неделя", "План", "О себе"] as const;
+const pages = ["Сегодня", "Журнал", "Неделя", "План", "Самооценка"] as const;
 const titles = { event: "Новое событие", check: "Состояние сегодня", plan: "Новый план" };
 const active = ref<typeof pages[number]>("Сегодня");
 const isToday = computed(() => active.value === "Сегодня");
