@@ -28,7 +28,7 @@
       <small>{{ active === 'Неделя' ? period : formatDate(today, { weekday: "short", month: "long" }) }}</small>
     </div>
     <p v-if="authError" role="alert">{{ authError }}</p>
-    <p v-if="energy.error && active !== 'План'" role="alert">
+    <p v-if="energy.error && active !== 'План' && active !== 'О себе'" role="alert">
       {{ energy.error }} <button @click="energy.refreshEnergy()">Повторить загрузку</button>
     </p>
     <p v-if="recovery.error && (isToday || active === 'План')" role="alert">
@@ -82,6 +82,7 @@
         </section>
       </template>
     </template>
+    <AssessmentView v-else-if="active === 'О себе'" />
     <template v-else-if="!loading && !recovery.error">
       <RecoveryPlanCard :plan="recovery.plan" :check-ins-count="recovery.checkIns.length" />
       <div class="row controls">
@@ -110,6 +111,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
+import AssessmentView from "./components/AssessmentView.vue";
 import EventForm from "./components/EventForm.vue";
 import JournalList from "./components/JournalList.vue";
 import InsightsSection from "./components/InsightsSection.vue";
@@ -128,7 +130,7 @@ function switchProfile(event: Event) {
   location.search = new URLSearchParams({ profile: (event.target as HTMLSelectElement).value }).toString();
 }
 
-const pages = ["Сегодня", "Журнал", "Неделя", "План"] as const;
+const pages = ["Сегодня", "Журнал", "Неделя", "План", "О себе"] as const;
 const titles = { event: "Новое событие", check: "Состояние сегодня", plan: "Новый план" };
 const active = ref<typeof pages[number]>("Сегодня");
 const isToday = computed(() => active.value === "Сегодня");

@@ -275,3 +275,11 @@ textarea { resize: vertical; }
   .other-actions { margin-top: 4px; }
   .insights-section { margin-top: 16px; }
 }
+
+@media (max-width: 800px) {
+  nav { gap: 0; }
+  nav button { padding-inline: 4px; }
+}
+@media (max-width: 370px) {
+  nav button { font-size: 13px; padding-inline: 2px; }
+}

@@ -114,3 +114,17 @@ export interface CreateCheckInResponse {
   checkIn: RecoveryCheckIn;
   plan: RecoveryPlan;
 }
+
+export interface AssessmentData {
+  factors: { title: string; question: string; explanation: string; action: string }[];
+  zones: { title: string; question: string }[];
+  history: {
+    id: string;
+    createdAt: string;
+    factors: number[];
+    ranking: number[];
+    zones: number[];
+    risk: string;
+    changes: string[] | null;
+  }[];
+}

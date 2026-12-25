@@ -1,5 +1,6 @@
 import { getAccessToken } from "../auth/keycloak";
 import type {
+  AssessmentData,
   CreateCheckInPayload,
   CreateCheckInResponse,
   CreateEnergyEventPayload,
@@ -99,3 +100,10 @@ export const createCheckIn = (payload: CreateCheckInPayload) =>
     method: "POST",
     body: JSON.stringify(payload),
   });
+
+const assessments = "/api/assessments";
+export const loadAssessments = () => send<AssessmentData>(assessments);
+export const previewFactors = (values: number[]) =>
+  send<number[]>(assessments + "/preview", { method: "POST", body: JSON.stringify(values) });
+export const saveAssessment = (factors: number[], zones: number[]) =>
+  send<AssessmentData>(assessments, { method: "POST", body: JSON.stringify({ factors, zones }) });
