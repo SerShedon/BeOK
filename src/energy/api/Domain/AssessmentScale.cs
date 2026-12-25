@@ -36,7 +36,6 @@ public static class AssessmentScale
         current.Factors,
         Ranking = Rank(current.Factors),
         current.Zones,
-        Risk = current.Zones.Average() switch { < 1 => "низкий", < 2 => "средний", _ => "высокий" },
         Changes = previous == null ? null : current.Zones.Zip(previous.Zones,
             (now, before) => now == before ? "без изменений" : now < before ? "улучшение" : "ухудшение").ToArray()
     };

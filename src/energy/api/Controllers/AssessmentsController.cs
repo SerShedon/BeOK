@@ -15,6 +15,28 @@ public sealed class AssessmentsController(BeOkDbContext db, ICurrentUserAccessor
 {
     public record Answers(int[] Factors, int[] Zones);
 
+    [HttpGet("bat12")]
+    public async Task<IActionResult> BatHistory(CancellationToken token)
+    {
+        var rows = await db.Set<Bat12Assessment>().AsNoTracking().Where(x => x.OwnerId == user.UserId)
+            .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).ToListAsync(token);
+        return Ok(rows.Select(row => row.Result()));
+    }
+
+    [HttpPost("bat12")]
+    public async Task<IActionResult> SaveBat([FromBody] int[] answers, CancellationToken token)
+    {
+        if (answers.Length != 12 || answers.Any(answer => answer is < 1 or > 5))
+        {
+            return Problem(statusCode: 400, title: "Для BAT-12 нужны 12 ответов от 1 до 5.");
+        }
+
+        var row = new Bat12Assessment { OwnerId = user.UserId, Answers = answers };
+        db.Add(row);
+        await db.SaveChangesAsync(token);
+        return Ok(row.Result());
+    }
+
     [HttpGet]
     public async Task<IActionResult> Get(CancellationToken token)
     {

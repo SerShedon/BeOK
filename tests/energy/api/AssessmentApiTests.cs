@@ -35,11 +35,38 @@ public sealed class AssessmentApiTests(PostgresApiFixture fixture)
         }
         var result = await fixture.Client.GetFromJsonAsync<JsonElement>(Path);
         var history = result.GetProperty("history");
-        history.EnumerateArray().Select(x => x.GetProperty("risk").GetString()).Should().Equal("высокий", "высокий", "низкий");
+        history.EnumerateArray().Should().HaveCount(3);
+        history[0].TryGetProperty("risk", out _).Should().BeFalse();
         history[0].GetProperty("changes").Deserialize<string[]>().Should().Equal("улучшение", "ухудшение", "без изменений", "без изменений");
         using var request = new HttpRequestMessage(HttpMethod.Get, Path);
         request.Headers.Add("X-Test-User", "another-person");
         var other = await fixture.Client.SendAsync(request);
         (await other.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("history").EnumerateArray().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Bat_scores_are_separate_and_private()
+    {
+        await fixture.ResetAsync();
+        const string endpoint = Path + "/bat12";
+        foreach (var invalid in new[] { new int[12], Enumerable.Repeat(1, 11).ToArray(), Enumerable.Repeat(6, 12).ToArray() })
+        {
+            var rejected = await fixture.Client.PostAsJsonAsync(endpoint, invalid);
+            rejected.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        }
+
+        var response = await fixture.Client.PostAsJsonAsync(endpoint, new[] { 1, 1, 1, 2, 2, 3, 3, 3, 4, 5, 5, 5 });
+        response.EnsureSuccessStatusCode();
+        var score = await response.Content.ReadFromJsonAsync<JsonElement>();
+        score.GetProperty("total").GetDecimal().Should().Be(2.92m);
+        score.GetProperty("scales").Deserialize<decimal[]>().Should().Equal(1m, 2.33m, 3.33m, 5m);
+        var history = await fixture.Client.GetFromJsonAsync<JsonElement>(endpoint);
+        history.EnumerateArray().Should().ContainSingle();
+        var weekly = await fixture.Client.GetFromJsonAsync<JsonElement>(Path);
+        weekly.GetProperty("history").EnumerateArray().Should().BeEmpty();
+        using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
+        request.Headers.Add("X-Test-User", "another-person");
+        var other = await fixture.Client.SendAsync(request);
+        (await other.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().Should().BeEmpty();
     }
 }

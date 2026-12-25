@@ -58,6 +58,32 @@ namespace BeOk.Energy.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BeOk.Energy.Api.Domain.Bat12Assessment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<int[]>("Answers")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "CreatedAt");
+
+                    b.ToTable("bat12_ru_work_v1", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_bat12_answers", "cardinality(\"Answers\") = 12 AND array_position(\"Answers\", NULL) IS NULL AND 1 <= ALL(\"Answers\") AND 5 >= ALL(\"Answers\")");
+                        });
+                });
+
             modelBuilder.Entity("BeOk.Energy.Api.Domain.EnergyEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -235,6 +261,15 @@ namespace BeOk.Energy.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("BeOk.Energy.Api.Domain.Assessment", b =>
+                {
+                    b.HasOne("BeOk.Energy.Api.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BeOk.Energy.Api.Domain.Bat12Assessment", b =>
                 {
                     b.HasOne("BeOk.Energy.Api.Domain.User", null)
                         .WithMany()

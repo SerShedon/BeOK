@@ -24,6 +24,12 @@ public sealed class BeOkDbContext(DbContextOptions<BeOkDbContext> options) : DbC
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        var bat = modelBuilder.Entity<Bat12Assessment>();
+        bat.ToTable("bat12_ru_work_v1", table =>
+            table.HasCheckConstraint("ck_bat12_answers", """cardinality("Answers") = 12 AND array_position("Answers", NULL) IS NULL AND 1 <= ALL("Answers") AND 5 >= ALL("Answers")"""));
+        bat.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Cascade);
+        bat.HasIndex(x => new { x.OwnerId, x.CreatedAt });
+
         var assessment = modelBuilder.Entity<Assessment>();
         assessment.ToTable("assessments", table =>
         {
