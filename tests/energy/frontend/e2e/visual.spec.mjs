@@ -12,10 +12,12 @@ const insights = {
   restorers: [walk],
   quickWins: [walk],
   actions: [{
+    actionKey: "walk", rating: null,
     title: "«Прогулка» дважды за неделю",
     detail: "Вы отметили это 4 раза. Попробуйте заранее выбрать два удобных дня.",
     effect: "Высокий эффект", difficulty: "Низкая сложность",
   }, {
+    actionKey: "meetings", rating: null,
     title: "Снизить нагрузку от «Встречи подряд»",
     detail: "Вы отметили потерю сил 3 раза. Попробуйте оставить время на паузу.",
     effect: "Высокий эффект", difficulty: "Низкая сложность",

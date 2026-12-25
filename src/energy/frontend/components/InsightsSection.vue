@@ -7,6 +7,7 @@
       </h2>
       <p>{{ primary.detail }}</p>
       <small>{{ primary.effect }} · {{ primary.difficulty }}</small>
+      <ActionFeedback :key="primary.actionKey" :action="primary" />
     </section>
     <PeriodSummary :insights="insights" />
   </div>
@@ -33,6 +34,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import ActionFeedback from "./ActionFeedback.vue";
 import ActionsList from "./ActionsList.vue";
 import ExpandableText from "./ExpandableText.vue";
 import MetricList from "./MetricList.vue";

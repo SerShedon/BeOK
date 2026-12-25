@@ -196,7 +196,7 @@ textarea { resize: vertical; }
 .suggestion h2 { margin: 12px 0; font: 30px/1.13 var(--serif); text-wrap: balance; }
 .suggestion p { margin-bottom: 14px; }
 .suggestion small:first-child { color: var(--accent); font-weight: 600; }
-.suggestion small:last-child { max-width: 73%; }
+.suggestion > small:last-of-type { max-width: 73%; }
 .timeline { display: flex; flex-direction: column; }
 .legend {
   display: flex;
@@ -249,9 +249,9 @@ textarea { resize: vertical; }
 .gap { color: var(--muted); }
 .day-detail { margin-top: 10px; }
 .other-actions { margin-top: 12px; }
-.other-actions summary { color: var(--accent); font-weight: 600; padding: 12px 0; list-style: none; }
-.other-actions summary::after { content: "＋"; margin-left: 8px; }
-.other-actions[open] summary::after { content: "−"; }
+.other-actions > summary { color: var(--accent); font-weight: 600; padding: 12px 0; list-style: none; }
+.other-actions > summary::after { content: "＋"; margin-left: 8px; }
+.other-actions[open] > summary::after { content: "−"; }
 .insights-section { margin-top: 26px; }
 .insights-grid { margin-top: 16px; }
 .metric-item {
@@ -270,7 +270,7 @@ textarea { resize: vertical; }
   .suggestion, .timeline, .insight-panel { padding: 18px; }
   .suggestion { padding-bottom: 50px; background-size: 146px auto; }
   .suggestion h2 { font-size: 26px; }
-  .suggestion small:last-child { max-width: 62%; }
+  .suggestion > small:last-of-type { max-width: 62%; }
   .legend { gap: 4px 12px; }
   .other-actions { margin-top: 4px; }
   .insights-section { margin-top: 16px; }

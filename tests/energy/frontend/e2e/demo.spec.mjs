@@ -186,3 +186,31 @@ test("BAT-12 mobile: resume, score and keep separate history", async ({ page }) 
   await button(page, "Пройти BAT-12 ещё раз").click();
   await expect(page.getByText("Ответы · 0 из 12")).toBeVisible();
 });
+
+test("weekly ideas: separate ratings, retry, reload, replace and clear", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openProfile(page, "month");
+  await button(page, "Неделя").click();
+  const primary = page.locator(".suggestion");
+  const secondary = page.locator(".other-actions article").first();
+  await primary.getByText("Оценить идею").click();
+  await page.route("**/api/energy-insights/feedback", route => route.fulfill({ status: 503 }), { times: 1 });
+  await button(primary, "Помогло").click();
+  await expect(primary.getByRole("alert")).toContainText("503");
+  await button(primary, "Помогло").click();
+  await expect(primary.getByText("Ваша оценка · Помогло")).toBeVisible();
+  await page.getByText(/Другие идеи на неделю/).click();
+  await secondary.getByText("Оценить идею").click();
+  await button(secondary, "Без изменений").click();
+  await expect(secondary.getByText("Ваша оценка · Без изменений")).toBeVisible();
+  await page.reload();
+  await button(page, "Неделя").click();
+  await primary.getByText("Ваша оценка · Помогло").click();
+  await button(primary, "Стало хуже").click();
+  await primary.getByText("Ваша оценка · Стало хуже").click();
+  await button(primary, "Убрать оценку").click();
+  await expect(primary.getByText("Оценить идею")).toBeVisible();
+  await page.getByText(/Другие идеи на неделю/).click();
+  await expect(secondary.getByText("Ваша оценка · Без изменений")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

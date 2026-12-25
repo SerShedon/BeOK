@@ -1,5 +1,6 @@
 import { getAccessToken } from "../auth/keycloak";
 import type {
+  ActionRating,
   AssessmentData,
   CreateCheckInPayload,
   CreateCheckInResponse,
@@ -118,3 +119,10 @@ export interface BatResult {
 export const loadBat = () => send<BatResult[]>(assessments + "/bat12");
 export const saveBat = (answers: number[]) =>
   send<BatResult>(assessments + "/bat12", { method: "POST", body: JSON.stringify(answers) });
+
+export function rateAction(actionKey: string, rating: ActionRating | null) {
+  const url = API_ENERGY_INSIGHTS + "/feedback";
+  return rating === null
+    ? send<void>(url + "/" + encodeURIComponent(actionKey), { method: "DELETE" })
+    : send<void>(url, { method: "POST", body: JSON.stringify({ actionKey, rating }) });
+}

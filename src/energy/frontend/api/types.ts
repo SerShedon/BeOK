@@ -36,7 +36,11 @@ export interface EnergyPattern {
   averageEffort: number;
 }
 
+export type ActionRating = "helped" | "neutral" | "worse";
+
 export interface EnergyAction {
+  actionKey: string;
+  rating: ActionRating | null;
   title: string;
   detail: string;
   effect: string;

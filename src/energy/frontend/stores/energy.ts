@@ -5,8 +5,9 @@ import {
   deleteEnergyEvent,
   loadEnergyEvents,
   loadInsights,
+  rateAction,
 } from "../api/client";
-import type { CreateEnergyEventPayload, EnergyEvent, EnergyInsights } from "../api/types";
+import type { ActionRating, CreateEnergyEventPayload, EnergyEvent, EnergyInsights } from "../api/types";
 
 export const useEnergyStore = defineStore("energy", () => {
   const events = ref<EnergyEvent[]>([]);
@@ -41,5 +42,19 @@ export const useEnergyStore = defineStore("energy", () => {
     await refreshEnergy();
   }
 
-  return { events, insights, error, refreshEnergy, addEvent, removeEvent };
+  const pendingRatings = ref(new Set<string>());
+
+  async function setRating(key: string, rating: ActionRating | null) {
+    if (pendingRatings.value.has(key)) return;
+    pendingRatings.value.add(key);
+    try {
+      await rateAction(key, rating);
+      const action = insights.value?.actions.find(item => item.actionKey === key);
+      if (action) action.rating = rating;
+    } finally {
+      pendingRatings.value.delete(key);
+    }
+  }
+
+  return { events, insights, error, refreshEnergy, addEvent, removeEvent, pendingRatings, setRating };
 });
