@@ -20,7 +20,7 @@ public sealed class AssessmentsController(BeOkDbContext db, ICurrentUserAccessor
     {
         var rows = await db.Set<Bat12Assessment>().AsNoTracking().Where(x => x.OwnerId == user.UserId)
             .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).ToListAsync(token);
-        return Ok(rows.Select(row => row.Result()));
+        return Ok(rows.Select((row, i) => row.Result(rows.ElementAtOrDefault(i + 1))));
     }
 
     [HttpPost("bat12")]
@@ -32,9 +32,16 @@ public sealed class AssessmentsController(BeOkDbContext db, ICurrentUserAccessor
         }
 
         var row = new Bat12Assessment { OwnerId = user.UserId, Answers = answers };
+        // Match PostgreSQL timestamp precision in the immediate response and history.
+        row.CreatedAt = row.CreatedAt.AddTicks(-(row.CreatedAt.Ticks % 10));
         db.Add(row);
         await db.SaveChangesAsync(token);
-        return Ok(row.Result());
+        var previous = await db.Set<Bat12Assessment>().AsNoTracking()
+            .Where(x => x.OwnerId == row.OwnerId &&
+                (x.CreatedAt < row.CreatedAt || (x.CreatedAt == row.CreatedAt && x.Id.CompareTo(row.Id) < 0)))
+            .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
+            .FirstOrDefaultAsync(token);
+        return Ok(row.Result(previous));
     }
 
     [HttpGet]

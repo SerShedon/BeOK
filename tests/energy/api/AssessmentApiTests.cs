@@ -62,6 +62,16 @@ public sealed class AssessmentApiTests(PostgresApiFixture fixture)
         score.GetProperty("scales").Deserialize<decimal[]>().Should().Equal(1m, 2.33m, 3.33m, 5m);
         var history = await fixture.Client.GetFromJsonAsync<JsonElement>(endpoint);
         history.EnumerateArray().Should().ContainSingle();
+        score.GetProperty("change").ValueKind.Should().Be(JsonValueKind.Null);
+        var next = await fixture.Client.PostAsJsonAsync(endpoint, Enumerable.Repeat(3, 12).ToArray());
+        next.EnsureSuccessStatusCode();
+        var second = await next.Content.ReadFromJsonAsync<JsonElement>();
+        var change = second.GetProperty("change");
+        change.GetProperty("previousAt").GetDateTimeOffset().Should().Be(score.GetProperty("createdAt").GetDateTimeOffset());
+        change.GetProperty("total").GetDecimal().Should().Be(0.08m);
+        change.GetProperty("scales").Deserialize<decimal[]>().Should().Equal(2m, 0.67m, -0.33m, -2m);
+        var saved = await fixture.Client.GetFromJsonAsync<JsonElement>(endpoint);
+        saved[0].GetProperty("change").GetRawText().Should().Be(change.GetRawText());
         var weekly = await fixture.Client.GetFromJsonAsync<JsonElement>(Path);
         weekly.GetProperty("history").EnumerateArray().Should().BeEmpty();
         using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
