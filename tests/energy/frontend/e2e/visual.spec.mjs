@@ -5,14 +5,20 @@ import { button, openProfile } from "./helpers.mjs";
 const walk = { type: "Прогулка", count: 4, averageImpact: 4.5, averageEffort: 1.5 };
 const insights = {
   period: { startAt: "2026-12-18T00:00:00Z", endAt: "2026-12-24T23:59:59.9999999Z" },
+  days: [[1, 0], [0, 1], [0, 0], [1, 2], [0, 0], [1, 0], [0, 1]]
+    .map(([drainerCount, restorerCount], i) => ({ date: "2026-12-" + (18 + i), drainerCount, restorerCount })),
   summary: { drainerCount: 3, restorerCount: 4, averageImpact: 4.3 },
   drainers: [{ type: "Встречи подряд", count: 3, averageImpact: 4, averageEffort: 0 }],
   restorers: [walk],
   quickWins: [walk],
   actions: [{
-    title: "Запланировать «Прогулка» дважды на следующую неделю",
-    detail: "Начните с уже проверенного восстановления, не добавляя новую привычку.",
-    effect: "Сильный эффект", difficulty: "Низкая сложность",
+    title: "«Прогулка» дважды за неделю",
+    detail: "Вы отметили это 4 раза. Попробуйте заранее выбрать два удобных дня.",
+    effect: "Высокий эффект", difficulty: "Низкая сложность",
+  }, {
+    title: "Снизить нагрузку от «Встречи подряд»",
+    detail: "Вы отметили потерю сил 3 раза. Попробуйте оставить время на паузу.",
+    effect: "Высокий эффект", difficulty: "Низкая сложность",
   }],
 };
 
@@ -28,5 +34,13 @@ for (const width of [375, 1280]) {
     await button(page, "Неделя").click();
     await expect(page.getByText(insights.actions[0].title)).toBeVisible();
     await expect(page.getByRole("main")).toHaveScreenshot("week-" + width + ".png");
+    const day = button(page, "пн, 21 декабря · забрали силы 1 · дали силы 2");
+    await day.press("Enter");
+    await expect(day).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("21 декабря · забрали силы 1 · дали силы 2")).toBeVisible();
+    await button(page, "вт, 22 декабря · нет записей").click();
+    await expect(page.getByText("22 декабря · нет записей")).toBeVisible();
+    await page.getByText("Другие идеи на неделю", { exact: false }).click();
+    await expect(page.getByText(insights.actions[1].title)).toBeVisible();
   });
 }

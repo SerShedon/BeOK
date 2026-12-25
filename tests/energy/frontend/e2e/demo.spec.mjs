@@ -57,6 +57,10 @@ for (const width of [375, 1280]) {
       await button(page, section).click();
       await expect(page.getByRole("heading", { name: section, exact: true })).toBeVisible();
       if (section === "Неделя") {
+        const days = page.getByRole("group", { name: "Количество записей за день" }).getByRole("button");
+        await expect(days).toHaveCount(7);
+        await days.last().click();
+        await expect(days.last()).toHaveAttribute("aria-pressed", "true");
         await expect(page.getByRole("region", { name: "Что влияет на вашу энергию" })).toBeVisible();
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

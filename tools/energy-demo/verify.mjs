@@ -18,7 +18,10 @@ const counts = { empty: 0, start: 9, month: 90, busy: 42, recovery: 42, edge: 26
 for (const [profile, count] of Object.entries(counts)) {
   const events = await request(profile, "energy-events");
   assert.equal(events.length, count, profile);
-  const { summary, period } = await request(profile, "energy-insights");
+  const { summary, period, days } = await request(profile, "energy-insights");
+  assert.equal(days.length, 7);
+  assert.equal(days.reduce((sum, day) => sum + day.drainerCount, 0), summary.drainerCount);
+  assert.equal(days.reduce((sum, day) => sum + day.restorerCount, 0), summary.restorerCount);
   const inWindow = events.filter(e => Date.parse(e.createdAt) >= Date.parse(period.startAt)
     && Date.parse(e.createdAt) <= Date.parse(period.endAt));
   assert.equal(inWindow.length, summary.drainerCount + summary.restorerCount);
