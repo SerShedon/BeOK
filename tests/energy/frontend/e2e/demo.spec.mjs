@@ -85,9 +85,9 @@ test("context → reassessment → journal → plan → consultation and emergen
   await button(page, "Посмотреть факторы").click();
   await expect(page.getByRole("alert")).toContainText("неполный");
   const select = async values => {
-    const controls = page.locator("main form select");
+    const controls = page.locator("main form fieldset");
     await expect(controls).toHaveCount(values.length);
-    for (const [i, value] of values.entries()) await controls.nth(i).selectOption({ index: value + 1 });
+    for (const [i, value] of values.entries()) await controls.nth(i).getByRole("radio").nth(value).click();
   };
   for (const values of [[3, 0, 1, 1], [0, 3, 1, 1]]) {
     await select([1, 3, 2, 1, 0]);
@@ -97,6 +97,7 @@ test("context → reassessment → journal → plan → consultation and emergen
     await button(page, "Сохранить оценку").click();
     await expect(page.getByRole("alert")).toContainText("неполный");
     await select(values);
+    await expect(page.getByText("Ответы · 9 из 9")).toBeVisible();
     await button(page, "Сохранить оценку").click();
     await expect(page.getByText(/Ориентировочный риск · средний/)).toBeVisible();
     if (values[0]) await button(page, "Пройти ещё раз").click();
@@ -128,4 +129,40 @@ test("context → reassessment → journal → plan → consultation and emergen
   await expect(page.getByRole("alert")).toContainText("Немедленно");
   await page.getByLabel(/тяжесть в груди/).uncheck();
   await expect(page.getByText("События по дням")).toBeVisible();
+});
+
+test("single tap, keyboard, draft isolation and second step resume", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const open = async profile => {
+    await openProfile(page, profile);
+    await button(page, "О себе").click();
+    await expect(page.getByRole("progressbar")).toBeVisible();
+  };
+  await open("edge");
+  const radios = page.getByRole("radio");
+  await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+  const boxes = await radios.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().y));
+  expect(boxes[0]).toEqual(boxes[1]);
+  expect(boxes[2]).toBeGreaterThan(boxes[1]);
+  const y = await page.evaluate(() => scrollY);
+  await radios.first().click();
+  expect(await page.evaluate(() => scrollY)).toEqual(y);
+  await radios.first().press("ArrowRight");
+  await expect(radios.nth(1)).toBeChecked();
+  await expect(page.getByText("Ответы · 1 из 9")).toBeVisible();
+  await open("empty");
+  await expect(page.getByText("Ответы · 0 из 9")).toBeVisible();
+  await open("edge");
+  await expect(radios.nth(1)).toBeChecked();
+  for (const i of [4, 8, 12, 16]) await radios.nth(i).click();
+  await button(page, "Посмотреть факторы").click();
+  await expect(radios).toHaveCount(16);
+  await radios.first().click();
+  await page.reload();
+  await button(page, "О себе").click();
+  await expect(page.getByText("Ответы · 6 из 9")).toBeVisible();
+  await expect(radios.first()).toBeChecked();
+  await expect(page.getByText("Карта факторов")).toBeVisible();
+  await button(page, "Очистить ответы").click();
+  await expect(page.getByText("Ответы · 0 из 9")).toBeVisible();
 });
