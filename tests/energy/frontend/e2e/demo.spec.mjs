@@ -214,3 +214,26 @@ test("weekly ideas: separate ratings, retry, reload, replace and clear", async (
   await expect(secondary.getByText("Ваша оценка · Без изменений")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+for (const width of [375, 1280]) {
+  test("BAT history uses the previous result at " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 812 });
+    await openProfile(page, "month");
+    await button(page, "Самооценка").click();
+    await button(page, "Выгорание · BAT-12").click();
+    const card = page.locator(".bat .adjustment");
+    await expect(card.getByRole("heading")).toHaveText("2,50 из 5");
+    await expect(card.locator(".delta")).toHaveText(["−0,25", "−1,00", "Без изменений", "+1,00", "−1,00"]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.getByText("История BAT-12 · 3").click();
+    const rows = page.locator(".bat details button");
+    await rows.nth(1).click();
+    await expect(card.getByRole("heading")).toHaveText("2,75 из 5");
+    await expect(card.locator(".baseline")).toContainText((await rows.last().innerText()).split(" · ")[0]);
+    await rows.last().click();
+    await expect(card.getByText(/Первое прохождение/)).toBeVisible();
+    await expect(card.locator(".delta")).toHaveCount(0);
+    await rows.first().click();
+    await expect(card.getByRole("heading")).toHaveText("2,50 из 5");
+  });
+}

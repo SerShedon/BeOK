@@ -110,6 +110,7 @@ export const saveAssessment = (factors: number[], zones: number[]) =>
   send<AssessmentData>(assessments, { method: "POST", body: JSON.stringify({ factors, zones }) });
 
 export interface BatResult {
+  change: { previousAt: string; total: number; scales: number[] } | null;
   id: string;
   createdAt: string;
   total: number;

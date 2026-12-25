@@ -24,6 +24,14 @@ internal static class DemoData
                 continue;
             }
 
+            if (profile == "month")
+            {
+                db.AddRange(
+                    new Bat12Assessment { OwnerId = owner, CreatedAt = now.AddDays(-28), Answers = [4, 4, 4, 3, 3, 3, 2, 2, 2, 3, 3, 3] },
+                    new Bat12Assessment { OwnerId = owner, CreatedAt = now.AddDays(-14), Answers = [3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2] },
+                    new Bat12Assessment { OwnerId = owner, CreatedAt = now, Answers = [2, 2, 2, 3, 3, 3, 4, 4, 4, 1, 1, 1] });
+            }
+
             var days = profile switch { "start" => 3, "month" or "edge" => 30, _ => 14 };
             var count = profile == "edge" ? 12 : 3;
             for (var day = 0; day < days; day++)

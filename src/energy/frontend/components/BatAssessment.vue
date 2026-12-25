@@ -6,16 +6,23 @@
     <template v-else-if="current">
       <div class="adjustment">
         <small>{{ date(current.createdAt) }} · Общий балл</small>
-        <h3>{{ format(current.total) }} из 5</h3>
-        <div v-for="(group, i) in bat.groups" :key="group" class="row score">
-          <span>{{ group }}</span><strong>{{ format(current.scales[i]) }}</strong>
+        <div class="row">
+          <h3>{{ format(current.total) }} из 5</h3>
+          <strong v-if="current.change" class="delta">{{ delta(current.change.total) }}</strong>
+        </div>
+        <small v-if="current.change" class="baseline">Изменения с {{ date(current.change.previousAt) }}</small>
+        <small v-else class="baseline">Первое прохождение. Более ранних результатов нет.</small>
+        <div v-for="(group, i) in bat.groups" :key="group" class="score">
+          <span>{{ group }}</span>
+          <strong>{{ format(current.scales[i]) }}</strong>
+          <span v-if="current.change" class="delta">{{ delta(current.change.scales[i]) }}</span>
         </div>
       </div>
       <p>Чем выше балл, тем чаще вы отмечали эти проявления. Общий балл — среднее всех 12 ответов, каждая шкала — среднее трёх. Результат не является диагнозом.</p>
       <button class="primary-button" @click="current = null">Пройти BAT-12 ещё раз</button>
       <details>
         <summary>История BAT-12 · {{ history.length }}</summary>
-        <button v-for="row in history" :key="row.id" @click="show(row)">
+        <button v-for="row in history" :key="row.id" :aria-current="row.id === current.id" @click="show(row)">
           {{ date(row.createdAt) }} · {{ format(row.total) }} из 5
         </button>
       </details>
@@ -68,6 +75,7 @@ const error = ref("");
 const storageError = ref(false);
 const key = assessmentDraftKey()?.replace("assessment:v1", "bat12:ru-work-v1");
 const format = (n: number) => n.toFixed(2).replace(".", ",");
+const delta = (n: number) => n === 0 ? "Без изменений" : (n > 0 ? "+" : "−") + format(Math.abs(n));
 const date = (iso: string) => new Date(iso).toLocaleString("ru-RU");
 
 watch(answers, values => {
@@ -138,7 +146,19 @@ label { position: relative; }
 label span { display: grid; place-items: center; min-height: 46px; font-size: 15px; border: 1px solid var(--muted); border-radius: 14px; }
 input:checked + span { color: white; background: var(--accent); }
 input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
-.score { padding: 8px 0; border-top: 1px solid var(--line); }
+.baseline { margin-bottom: 12px; }
+.score {
+  display: grid; grid-template-columns: 1fr auto; align-items: center;
+  gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--line);
+}
+.score:has(.delta) { grid-template-columns: 1fr auto 118px; }
+.delta { color: var(--accent); text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
+details button { display: block; }
+details button[aria-current="true"] { text-decoration: underline; }
+@media (max-width: 540px) {
+  .score:has(.delta) { grid-template-columns: 1fr auto; }
+  .score .delta { grid-column: 1 / -1; }
+}
 h3 { font: 34px var(--serif); margin: 10px 0 20px; }
 button { margin: 8px 12px 8px 0; }
 summary, .source { margin-top: 20px; }
