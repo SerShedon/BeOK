@@ -78,7 +78,7 @@ export function assessmentDraftKey(): string | null {
 
 export function logout(): void {
   const key = assessmentDraftKey();
-  try { if (key) sessionStorage.removeItem(key); } catch { /* Storage may be disabled. */ }
+  try { if (key) { sessionStorage.removeItem(key); sessionStorage.removeItem(key.replace("assessment:v1", "bat12:ru-work-v1")); } } catch { /* Storage may be disabled. */ }
   if (!enabled) return;
   void keycloak.logout({ redirectUri: window.location.origin });
 }

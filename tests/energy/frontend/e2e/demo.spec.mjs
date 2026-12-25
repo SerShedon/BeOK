@@ -101,7 +101,7 @@ test("context → reassessment → journal → plan", async ({ page }) => {
     await select(values);
     await expect(page.getByText("Ответы · 9 из 9")).toBeVisible();
     await button(page, "Сохранить оценку").click();
-    await expect(page.getByText(/Ориентировочный риск · средний/)).toBeVisible();
+    await expect(page.getByText("Самочувствие за неделю")).toBeVisible();
     if (values[0]) await button(page, "Пройти ещё раз").click();
   }
   await page.reload();
@@ -155,4 +155,34 @@ test("single tap, keyboard, draft isolation and second step resume", async ({ pa
   await expect(page.getByText("Карта факторов")).toBeVisible();
   await button(page, "Очистить ответы").click();
   await expect(page.getByText("Ответы · 0 из 9")).toBeVisible();
+});
+
+test("BAT-12 mobile: resume, score and keep separate history", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openProfile(page, "busy");
+  const open = async () => {
+    await button(page, "Самооценка").click();
+    await button(page, "Выгорание · BAT-12").click();
+  };
+  await open();
+  const radios = page.getByRole("radio");
+  await expect(radios).toHaveCount(60);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await button(page, "Сохранить BAT-12").click();
+  await expect(page.getByRole("alert")).toContainText("Заполните все 12");
+  await radios.first().click();
+  await page.reload();
+  await open();
+  await expect(radios.first()).toBeChecked();
+  const values = [1,1,1,2,2,3,3,3,4,5,5,5];
+  for (let i = 1; i < 12; i++) await radios.nth(i * 5 + values[i] - 1).click();
+  await button(page, "Сохранить BAT-12").click();
+  await expect(page.getByRole("heading", { name: "2,92 из 5" })).toBeVisible();
+  await expect(page.getByText("2,33", { exact: true })).toBeVisible();
+  await button(page, "За неделю").click();
+  await expect(page.getByText("Ответы · 0 из 9")).toBeVisible();
+  await open();
+  await expect(page.getByText("История BAT-12 · 1")).toBeVisible();
+  await button(page, "Пройти BAT-12 ещё раз").click();
+  await expect(page.getByText("Ответы · 0 из 12")).toBeVisible();
 });

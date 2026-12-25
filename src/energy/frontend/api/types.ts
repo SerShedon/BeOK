@@ -124,7 +124,6 @@ export interface AssessmentData {
     factors: number[];
     ranking: number[];
     zones: number[];
-    risk: string;
     changes: string[] | null;
   }[];
 }

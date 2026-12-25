@@ -107,3 +107,14 @@ export const previewFactors = (values: number[]) =>
   send<number[]>(assessments + "/preview", { method: "POST", body: JSON.stringify(values) });
 export const saveAssessment = (factors: number[], zones: number[]) =>
   send<AssessmentData>(assessments, { method: "POST", body: JSON.stringify({ factors, zones }) });
+
+export interface BatResult {
+  id: string;
+  createdAt: string;
+  total: number;
+  scales: number[];
+}
+
+export const loadBat = () => send<BatResult[]>(assessments + "/bat12");
+export const saveBat = (answers: number[]) =>
+  send<BatResult>(assessments + "/bat12", { method: "POST", body: JSON.stringify(answers) });

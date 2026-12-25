@@ -1,6 +1,12 @@
 <template>
   <section class="assessment">
     <p>Опрос для самонаблюдения. Он не заменяет медицинскую диагностику.</p>
+    <div class="segmented-control" role="group" aria-label="Вид опроса">
+      <button class="segment" :class="{ 'is-active': !bat }" :aria-pressed="!bat" @click="bat = false">За неделю</button>
+      <button class="segment" :class="{ 'is-active': bat }" :aria-pressed="bat" @click="bat = true">Выгорание · BAT-12</button>
+    </div>
+    <BatAssessment v-if="bat" />
+    <div v-show="!bat">
     <p v-if="!data && busy" role="status">Загружаем опрос…</p>
     <div v-if="data" class="steps" :class="{ preview: step === 'zones' }">
       <form v-if="step !== 'result'" @submit.prevent="submit">
@@ -29,12 +35,7 @@
       <template v-else-if="selected">
         <div class="adjustment">
           <small>{{ date(selected.createdAt) }}</small>
-          <h2>Ориентировочный риск · {{ selected.risk }}</h2>
-          <p>Это условная шкала частоты, клинически она не проверена.</p>
-          <details>
-            <summary>Как получен результат</summary>
-            <p>Четыре ответа о самочувствии дают от 0 до 3 баллов каждый по порядку вариантов. Среднее ниже 1 — низкий уровень, от 1 до 2 (не включая 2) — средний, от 2 — высокий. Контекст в расчёт не входит.</p>
-          </details>
+          <h2>Самочувствие за неделю</h2>
           <p v-if="selected.changes">Изменения относительно предыдущей оценки</p>
           <p v-for="(zone, i) in data.zones" :key="zone.title">
             <strong>{{ zone.title }}</strong> · {{ frequency[selected.zones[i]] }}
@@ -46,7 +47,7 @@
         <details>
           <summary>История оценок · {{ data.history.length }}</summary>
           <button v-for="(row, i) in data.history" :key="row.id" @click="index = i; go('result')">
-            {{ date(row.createdAt) }} · {{ row.risk }} риск · {{ data.factors[row.ranking[0]].title }} — {{ frequency[row.factors[row.ranking[0]]] }}
+            {{ date(row.createdAt) }} · {{ data.factors[row.ranking[0]].title }} — {{ frequency[row.factors[row.ranking[0]]] }}
           </button>
         </details>
       </template>
@@ -63,6 +64,7 @@
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
     <button v-if="!data && !busy" @click="load">Повторить загрузку</button>
+    </div>
   </section>
 </template>
 
@@ -72,6 +74,9 @@ import { computed, nextTick, ref, watch } from "vue";
 import { loadAssessments, previewFactors, saveAssessment } from "../api/client";
 import type { AssessmentData } from "../api/types";
 
+import BatAssessment from "./BatAssessment.vue";
+
+const bat = ref(false);
 const frequency = ["Ни разу", "1–2 дня", "3–4 дня", "5–7 дней"];
 const data = ref<AssessmentData | null>(null);
 const step = ref<"context" | "zones" | "result">("context");
@@ -203,7 +208,7 @@ input:checked + span { background: var(--accent); color: white; font-weight: 600
 input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 410px) { .choices { grid-template-columns: repeat(2, 1fr); } }
 details button { display: block; margin: 16px 0; text-align: left; }
-button { margin: 12px 16px 12px 0; }
+button:not(.segment) { margin: 12px 16px 12px 0; }
 summary { padding: 12px 0; font-weight: 600; color: var(--accent); }
 .steps { display: flex; flex-direction: column; gap: 24px; }
 .preview .map { order: -1; }
