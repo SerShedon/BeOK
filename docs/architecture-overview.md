@@ -39,8 +39,8 @@ BeOK помогает пользователю осмыслять энергоз
 
 - [`openspec/specs/burnout-energy-balance/spec.md`](../openspec/specs/burnout-energy-balance/spec.md) — журнал энергии и weekly insights;
 - [`openspec/specs/burnout-recovery-focus/spec.md`](../openspec/specs/burnout-recovery-focus/spec.md) — план восстановления и check-ins;
-- [`openspec/changes/define-burnout-foundation-assessment/`](../openspec/changes/define-burnout-foundation-assessment/) — контекст выгорания и самооценка;
-- [`openspec/changes/define-burnout-health-signals/`](../openspec/changes/define-burnout-health-signals/) — red flags и безопасная эскалация;
+- [`openspec/specs/burnout-self-assessment/spec.md`](../openspec/specs/burnout-self-assessment/spec.md) — [контекст](../openspec/specs/burnout-understanding/spec.md) и самооценка;
+- [`openspec/specs/burnout-health-signals/spec.md`](../openspec/specs/burnout-health-signals/spec.md) — red flags и безопасная эскалация;
 - [`openspec/changes/archive/2026-11-24-define-burnout-mvp/`](../openspec/changes/archive/2026-11-24-define-burnout-mvp/) — завершённый инкремент energy + recovery.
 
 Рабочий принцип: сначала актуализировать спецификации change, затем реализовывать его задачи и проверять сценарии. OpenSpec фиксирует **что и зачем** строится; технические документы фиксируют **как может быть устроено**.
