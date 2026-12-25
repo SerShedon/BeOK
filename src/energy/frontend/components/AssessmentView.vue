@@ -51,7 +51,7 @@
         </details>
       </template>
       <section v-if="step !== 'context'" class="map">
-        <h2>Карта факторов</h2>
+        <h2 ref="mapHeading" tabindex="-1">Карта факторов</h2>
         <p>Сначала самые частые. Откройте фактор, чтобы узнать, что можно попробовать сегодня.</p>
         <details v-for="i in order" :key="i">
           <summary>{{ data.factors[i].title }} · {{ frequency[scores[i]] }}</summary>
@@ -68,7 +68,7 @@
 
 <script setup lang="ts">
 import { assessmentDraftKey } from "../auth/keycloak";
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { loadAssessments, previewFactors, saveAssessment } from "../api/client";
 import type { AssessmentData } from "../api/types";
 
@@ -77,6 +77,7 @@ const data = ref<AssessmentData | null>(null);
 const step = ref<"context" | "zones" | "result">("context");
 const factors = ref<(number | null)[]>([]);
 const zones = ref<(number | null)[]>([]);
+const mapHeading = ref<HTMLElement>();
 const ranking = ref<number[]>([]);
 const index = ref(0);
 const busy = ref(false);
@@ -133,7 +134,14 @@ function go(to: typeof step.value) {
   if (step.value !== "result") lastStep.value = step.value;
   step.value = to;
   error.value = "";
-  window.scrollTo(0, 0);
+  if (to === "zones") {
+    void nextTick(() => {
+      mapHeading.value?.focus({ preventScroll: true });
+      mapHeading.value?.scrollIntoView({ block: "start" });
+    });
+  } else {
+    window.scrollTo(0, 0);
+  }
 }
 function restart() {
   factors.value = data.value!.factors.map(() => null);
@@ -199,5 +207,6 @@ button { margin: 12px 16px 12px 0; }
 summary { padding: 12px 0; font-weight: 600; color: var(--accent); }
 .steps { display: flex; flex-direction: column; gap: 24px; }
 .preview .map { order: -1; }
+.map h2 { scroll-margin-top: 24px; }
 .map details { border-bottom: 1px solid var(--line); }
 </style>

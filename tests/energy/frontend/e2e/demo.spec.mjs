@@ -53,7 +53,7 @@ for (const width of [375, 1280]) {
     const expand = button(page, "Читать полностью").first();
     await expand.press("Enter");
     await expect(page.getByText("Я".repeat(500), { exact: true }).first()).toBeVisible();
-    for (const section of ["Сегодня", "Журнал", "Неделя", "План", "О себе"]) {
+    for (const section of ["Сегодня", "Журнал", "Неделя", "План", "Самооценка"]) {
       await button(page, section).click();
       await expect(page.getByRole("heading", { name: section, exact: true })).toBeVisible();
       if (section === "Неделя") {
@@ -79,9 +79,9 @@ for (const [profile, energy] of [["busy", 2], ["recovery", 5]]) {
   });
 }
 
-test("context → reassessment → journal → plan → consultation and emergency", async ({ page }) => {
+test("context → reassessment → journal → plan", async ({ page }) => {
   await openProfile(page, "month");
-  await button(page, "О себе").click();
+  await button(page, "Самооценка").click();
   await button(page, "Посмотреть факторы").click();
   await expect(page.getByRole("alert")).toContainText("неполный");
   const select = async values => {
@@ -92,6 +92,8 @@ test("context → reassessment → journal → plan → consultation and emergen
   for (const values of [[3, 0, 1, 1], [0, 3, 1, 1]]) {
     await select([1, 3, 2, 1, 0]);
     await button(page, "Посмотреть факторы").click();
+    await expect(page.getByRole("heading", { name: "Карта факторов" })).toBeFocused();
+    await expect(page.getByText("Сон · 5–7 дней", { exact: true })).toBeInViewport();
     await page.getByText("Сон · 5–7 дней", { exact: true }).click();
     await expect(page.getByText(/Освободите немного времени/)).toBeVisible();
     await button(page, "Сохранить оценку").click();
@@ -103,7 +105,7 @@ test("context → reassessment → journal → plan → consultation and emergen
     if (values[0]) await button(page, "Пройти ещё раз").click();
   }
   await page.reload();
-  await button(page, "О себе").click();
+  await button(page, "Самооценка").click();
   await expect(page.locator("p").filter({ hasText: "Эмоции" })).toHaveText("Эмоции · Ни разу · улучшение");
   await expect(page.locator("p").filter({ hasText: "Внимание" })).toHaveText("Внимание · 5–7 дней · ухудшение");
   await page.getByText("История оценок · 2").click();
@@ -111,34 +113,19 @@ test("context → reassessment → journal → plan → consultation and emergen
   await expect(page.getByRole("article").first()).toBeVisible();
   await button(page, "План").click();
   await expect(button(page, "Заменить план")).toBeVisible();
-  await button(page, "О себе").click();
-  await page.getByText(/Когда обращаться/).click();
-  await page.getByText("Подготовиться к консультации").click();
-  await expect(page.getByText(/анализы крови/)).toBeHidden();
-  await page.getByLabel(/Необъяснимая усталость/).check();
-  await expect(page.getByRole("alert")).toContainText("в ближайшее время");
-  await expect(page.getByText(/Только врач/)).toBeVisible();
-  await page.getByLabel(/тяжело дышать/).check();
-  await expect(page.getByRole("alert")).toContainText("Немедленно");
-  await expect(page.getByText(/анализы крови/)).toBeHidden();
-  await button(page, "Неделя").click();
-  await expect(page.getByRole("link", { name: "112" })).toBeVisible();
-  await expect(page.getByText("События по дням")).toBeHidden();
-  await page.getByLabel(/тяжесть в груди/).check();
-  await page.getByLabel(/тяжело дышать/).uncheck();
-  await expect(page.getByRole("alert")).toContainText("Немедленно");
-  await page.getByLabel(/тяжесть в груди/).uncheck();
-  await expect(page.getByText("События по дням")).toBeVisible();
+  await button(page, "Самооценка").click();
+  await expect(page.getByText(/Когда обращаться/)).toHaveCount(0);
 });
 
 test("single tap, keyboard, draft isolation and second step resume", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   const open = async profile => {
     await openProfile(page, profile);
-    await button(page, "О себе").click();
+    await button(page, "Самооценка").click();
     await expect(page.getByRole("progressbar")).toBeVisible();
   };
   await open("edge");
+  await expect(page.getByText("Мне не хватало времени на самые важные дела")).toBeVisible();
   const radios = page.getByRole("radio");
   await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
   const boxes = await radios.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().y));
@@ -156,10 +143,13 @@ test("single tap, keyboard, draft isolation and second step resume", async ({ pa
   await expect(radios.nth(1)).toBeChecked();
   for (const i of [4, 8, 12, 16]) await radios.nth(i).click();
   await button(page, "Посмотреть факторы").click();
+  await expect(page.getByRole("heading", { name: "Карта факторов" })).toBeFocused();
+  await expect(page.getByRole("banner")).not.toBeInViewport();
+  await expect(page.locator(".map summary").first()).toBeInViewport();
   await expect(radios).toHaveCount(16);
   await radios.first().click();
   await page.reload();
-  await button(page, "О себе").click();
+  await button(page, "Самооценка").click();
   await expect(page.getByText("Ответы · 6 из 9")).toBeVisible();
   await expect(radios.first()).toBeChecked();
   await expect(page.getByText("Карта факторов")).toBeVisible();
