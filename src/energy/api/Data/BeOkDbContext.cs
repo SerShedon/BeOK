@@ -24,6 +24,15 @@ public sealed class BeOkDbContext(DbContextOptions<BeOkDbContext> options) : DbC
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        var assessment = modelBuilder.Entity<Assessment>();
+        assessment.ToTable("assessments", table =>
+        {
+            table.HasCheckConstraint("ck_assessment_factors", """cardinality("Factors") = 5 AND 0 <= ALL("Factors") AND 3 >= ALL("Factors")""");
+            table.HasCheckConstraint("ck_assessment_zones", """cardinality("Zones") = 4 AND 0 <= ALL("Zones") AND 3 >= ALL("Zones")""");
+        });
+        assessment.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Cascade);
+        assessment.HasIndex(x => new { x.OwnerId, x.CreatedAt });
+
         ConfigureUser(modelBuilder);
         ConfigureEnergyEvent(modelBuilder);
         ConfigureRecoveryPlan(modelBuilder);

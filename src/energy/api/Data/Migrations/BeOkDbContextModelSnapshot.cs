@@ -23,6 +23,41 @@ namespace BeOk.Energy.Api.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("BeOk.Energy.Api.Domain.Assessment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.PrimitiveCollection<int[]>("Factors")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<int[]>("Zones")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "CreatedAt");
+
+                    b.ToTable("assessments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_assessment_factors", "cardinality(\"Factors\") = 5 AND 0 <= ALL(\"Factors\") AND 3 >= ALL(\"Factors\")");
+
+                            t.HasCheckConstraint("ck_assessment_zones", "cardinality(\"Zones\") = 4 AND 0 <= ALL(\"Zones\") AND 3 >= ALL(\"Zones\")");
+                        });
+                });
+
             modelBuilder.Entity("BeOk.Energy.Api.Domain.EnergyEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -197,6 +232,15 @@ namespace BeOk.Energy.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("users", (string)null);
+                });
+
+            modelBuilder.Entity("BeOk.Energy.Api.Domain.Assessment", b =>
+                {
+                    b.HasOne("BeOk.Energy.Api.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("BeOk.Energy.Api.Domain.EnergyEvent", b =>

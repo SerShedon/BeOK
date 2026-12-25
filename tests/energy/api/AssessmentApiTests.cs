@@ -1,0 +1,45 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace BeOk.Energy.Api.Tests;
+
+[Collection(PostgresApiCollection.Name)]
+public sealed class AssessmentApiTests(PostgresApiFixture fixture)
+{
+    private const string Path = "/api/assessments";
+
+    [Fact]
+    public async Task Preview_and_invalid_answers_leave_history_empty()
+    {
+        await fixture.ResetAsync();
+        var preview = await fixture.Client.PostAsJsonAsync(Path + "/preview", new[] { 0, 3, 2, 1, 0 });
+        (await preview.Content.ReadFromJsonAsync<int[]>()).Should().Equal(1, 2, 3, 0, 4);
+        foreach (var zones in new[] { new[] { 0, 1 }, new[] { 0, 1, 2, 4 } })
+        {
+            var response = await fixture.Client.PostAsJsonAsync(Path, new { factors = new int[5], zones });
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        }
+        var result = await fixture.Client.GetFromJsonAsync<JsonElement>(Path);
+        result.GetProperty("history").EnumerateArray().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task History_compares_adjacent_snapshots_only_for_current_user()
+    {
+        await fixture.ResetAsync();
+        foreach (var zones in new[] { new int[4], new[] { 3, 1, 2, 2 }, new[] { 2, 2, 2, 2 } })
+        {
+            var response = await fixture.Client.PostAsJsonAsync(Path, new { factors = new int[5], zones });
+            response.EnsureSuccessStatusCode();
+        }
+        var result = await fixture.Client.GetFromJsonAsync<JsonElement>(Path);
+        var history = result.GetProperty("history");
+        history.EnumerateArray().Select(x => x.GetProperty("risk").GetString()).Should().Equal("высокий", "высокий", "низкий");
+        history[0].GetProperty("changes").Deserialize<string[]>().Should().Equal("улучшение", "ухудшение", "без изменений", "без изменений");
+        using var request = new HttpRequestMessage(HttpMethod.Get, Path);
+        request.Headers.Add("X-Test-User", "another-person");
+        var other = await fixture.Client.SendAsync(request);
+        (await other.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("history").EnumerateArray().Should().BeEmpty();
+    }
+}
