@@ -9,6 +9,7 @@ import type {
   EnergyInsights,
   RecoveryCheckIn,
   RecoveryPlan,
+  ArchivedPlan,
   SaveRecoveryPlanPayload,
 } from "./types";
 
@@ -90,8 +91,13 @@ export const loadInsights = () => send<EnergyInsights>(API_ENERGY_INSIGHTS);
 
 export const loadRecoveryPlan = () => send<RecoveryPlan>(API_RECOVERY_PLAN);
 
+export const finishPlan = (id: string) => send(API_RECOVERY_PLAN + "/" + id + "/finish", { method: "POST" });
+export const planHistory = () => send<ArchivedPlan[]>(API_RECOVERY_PLAN + "/history");
+
 export const createRecoveryPlan = (payload: SaveRecoveryPlanPayload) =>
-  send<RecoveryPlan>(API_RECOVERY_PLAN, { method: "POST", body: JSON.stringify(payload) });
+  send<RecoveryPlan>(API_RECOVERY_PLAN, {
+    method: "POST", body: JSON.stringify({ ...payload, timeZoneId: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+  });
 
 export const loadCheckIns = () =>
   send<RecoveryCheckIn[]>(API_RECOVERY_CHECKINS).then((data) => data ?? []);

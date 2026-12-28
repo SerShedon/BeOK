@@ -91,8 +91,10 @@
         <button :class="recovery.plan ? 'link' : 'primary-button'" @click="open('plan')">
           {{ recovery.plan ? 'Заменить план' : 'Создать план' }}
         </button>
+        <button v-if="recovery.plan" class="link" @click="open('finish')">Завершить план</button>
       </div>
       <RecoveryHistory v-if="recovery.plan" :entries="recovery.checkIns" />
+      <PlanArchive :key="recovery.plan?.id ?? 'none'" @resume="resume" />
     </template>
   </main>
   <footer>BeOK помогает наблюдать за самочувствием и не заменяет медицинскую диагностику.</footer>
@@ -110,9 +112,17 @@
     <EventForm v-if="form === 'event'" :source="sourceEvent"
       @saved="saved(journalDay ? 'Запись добавлена с текущим временем. Фильтр по дате сохранён.' : 'Запись добавлена')" />
     <CheckInForm v-if="form === 'check'" @saved="saved(isToday ? '' : 'Состояние отмечено')" />
+    <template v-if="form === 'finish' && sourcePlan">
+      <p>«{{ sourcePlan.goal.text }}» перейдёт в историю вместе с отметками. Позже можно будет продолжить с изменениями.</p>
+      <div class="row">
+        <button class="primary-button" :disabled="finishing" @click="finish">Подтвердить завершение</button>
+        <button class="link" :disabled="finishing" @click="dialog?.close()">Отмена</button>
+      </div>
+      <p role="alert" v-if="finishError">{{ finishError }}</p>
+    </template>
     <template v-if="form === 'plan'">
-      <p v-if="recovery.plan">Новый план заменит активный. Отметки предыдущего плана больше не будут видны.</p>
-      <RecoveryPlanForm @saved="saved('План сохранён')" />
+      <p v-if="recovery.plan">Новый план заменит активный. Предыдущий план и отметки останутся в истории.</p>
+      <RecoveryPlanForm :source="sourcePlan" @saved="saved('План сохранён')" />
     </template>
   </dialog>
 </template>
@@ -120,7 +130,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import AssessmentView from "./components/AssessmentView.vue";
-import type { EnergyEvent } from "./api/types";
+import PlanArchive from "./components/PlanArchive.vue";
+import { finishPlan } from "./api/client";
+import type { EnergyEvent, RecoveryPlan } from "./api/types";
 import EventForm from "./components/EventForm.vue";
 import JournalList from "./components/JournalList.vue";
 import InsightsSection from "./components/InsightsSection.vue";
@@ -142,7 +154,7 @@ function switchProfile(event: Event) {
 }
 
 const pages = ["Сегодня", "Журнал", "Неделя", "План", "Самооценка"] as const;
-const titles = { edit: "Изменить событие", event: "Новое событие", check: "Состояние сегодня", plan: "Новый план" };
+const titles = { finish: "Завершить план?", edit: "Изменить событие", event: "Новое событие", check: "Состояние сегодня", plan: "Новый план" };
 const active = ref<typeof pages[number]>("Сегодня");
 const isToday = computed(() => active.value === "Сегодня");
 const form = ref<keyof typeof titles | null>(null);
@@ -167,8 +179,27 @@ function navigate(page: typeof active.value, day = "") {
   window.scrollTo(0, 0);
 }
 
+const sourcePlan = ref<RecoveryPlan>();
+const finishing = ref(false);
+const finishError = ref("");
+async function finish() {
+  if (!sourcePlan.value || finishing.value) return;
+  finishing.value = true;
+  try {
+    await finishPlan(sourcePlan.value.id);
+    saved("План завершён и сохранён в истории");
+    await recovery.refreshRecovery();
+  } catch (e) { finishError.value = (e as Error).message; }
+  finally { finishing.value = false; }
+}
+function resume(plan: RecoveryPlan) {
+  void open("plan", undefined, plan);
+}
+
 const sourceEvent = ref<EnergyEvent>();
-async function open(kind: keyof typeof titles, source?: EnergyEvent) {
+async function open(kind: keyof typeof titles, source?: EnergyEvent, plan?: RecoveryPlan) {
+  finishError.value = "";
+  sourcePlan.value = kind === "finish" ? recovery.plan ?? undefined : plan;
   sourceEvent.value = source;
   form.value = kind;
   notice.value = "";
@@ -195,7 +226,11 @@ let timer: number;
 onMounted(() => {
   void reloadPlan();
   void energy.refreshEnergy().finally(() => { loadingEnergy.value = false; });
-  timer = window.setInterval(() => { today.value = new Date(); }, 30000);
+  timer = window.setInterval(() => {
+    const now = new Date();
+    if (today.value.toDateString() !== now.toDateString()) void recovery.refreshRecovery();
+    today.value = now;
+  }, 30000);
 });
 onUnmounted(() => window.clearInterval(timer));
 </script>

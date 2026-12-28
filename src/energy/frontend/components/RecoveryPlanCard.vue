@@ -1,6 +1,6 @@
 <template>
   <section v-if="plan" class="plan">
-    <small>Цель на {{ plan.goal.horizonDays }} дн. · {{ checkInsCount }} {{ pluralizeRecords(checkInsCount) }}</small>
+    <small>До {{ plan.endDate.split("-").reverse().join(".") }} включительно · {{ checkInsCount }} {{ pluralizeRecords(checkInsCount) }}</small>
     <h2>{{ plan.goal.text }}</h2>
     <p>{{ plan.goal.criteria }}</p>
     <div class="adjustment">

@@ -68,11 +68,12 @@ import { parseMultilineList } from "../lib/format";
 const emit = defineEmits<{ saved: [] }>();
 const recovery = useRecoveryStore();
 
-const goalText = ref("");
-const horizonDays = ref(7);
-const criteriaText = ref("");
-const priorities = ref("");
-const practices = ref("");
+const { source } = defineProps<{ source?: import("../api/types").RecoveryPlan }>();
+const goalText = ref(source?.goal.text ?? "");
+const horizonDays = ref(source?.goal.horizonDays ?? 7);
+const criteriaText = ref(source?.goal.criteria ?? "");
+const priorities = ref(source?.priorities.join("\n") ?? "");
+const practices = ref(source?.practices.join("\n") ?? "");
 const status = ref("");
 
 const busy = ref(false);

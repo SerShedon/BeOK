@@ -380,6 +380,26 @@ test("weekly comparison distinguishes missing history from zero change", async (
   }
 });
 
+test("finish, view history and resume a plan", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openProfile(page, "busy");
+  await button(page, "План").click();
+  await button(page, "Завершить план").click();
+  await button(page, "Отмена").click();
+  await button(page, "Завершить план").click();
+  await button(page, "Подтвердить завершение").click();
+  await expect(button(page, "Создать план")).toBeVisible();
+  await page.reload();
+  await button(page, "План").click();
+  await page.getByText(/Оставить силы на вечер · Завершён/).click();
+  await expect(page.locator("tbody")).toHaveCount(5);
+  await button(page, "Продолжить с изменениями").click();
+  await expect(page.getByLabel("Цель восстановления")).toHaveValue("Оставить силы на вечер");
+  await button(page, "Сохранить план").click();
+  await expect(button(page, "Завершить план")).toBeVisible();
+  await expect(page.getByText(/После первой отметки/)).toBeVisible();
+});
+
 test("history filters include older entries and reset on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await openProfile(page, "recovery");

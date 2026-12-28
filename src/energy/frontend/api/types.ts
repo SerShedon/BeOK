@@ -87,7 +87,21 @@ export interface DailyAdjustment {
   baselineLoad: number;
 }
 
+export interface ArchivedPlan {
+  plan: RecoveryPlan;
+  endedOn: string;
+  reason: "finished" | "expired" | "replaced";
+  checkIns: RecoveryCheckIn[];
+}
+
 export interface RecoveryPlan {
+  id: string;
+  today: string;
+  endDate: string;
+  log: {
+    days: { date: string; done: string[]; hidden: string[] }[];
+    versions: { changedAt: string; goal: string; criteria: string; priorities: string[]; practices: string[] }[];
+  };
   goal: RecoveryGoal;
   priorities: string[];
   practices: string[];

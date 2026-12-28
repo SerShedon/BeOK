@@ -1,6 +1,6 @@
 <template>
-  <section class="history" aria-labelledby="history-title">
-    <h2 id="history-title">История восстановления</h2>
+  <section class="history" :aria-labelledby="titleId">
+    <h2 :id="titleId">История восстановления</h2>
     <p v-if="!entries.length">После первой отметки здесь появятся энергия, стресс и нагрузка по плану.</p>
     <template v-else>
       <small>Сначала последние отметки · Энергия и стресс по шкале от 1 до 5</small>
@@ -19,7 +19,7 @@
         <span role="status">{{ results.length ? 'Найдено отметок · ' + results.length : 'Подходящих отметок нет' }}</span>
         <button class="link" @click="reset">Сбросить фильтры</button>
       </div>
-      <table v-if="results.length" aria-labelledby="history-title">
+      <table v-if="results.length" :aria-labelledby="titleId">
         <thead>
           <tr><th scope="col">Отметка</th><th scope="col">Энергия</th><th scope="col">Стресс</th><th scope="col">Нагрузка</th></tr>
         </thead>
@@ -60,7 +60,8 @@
 import { computed, ref, watch } from "vue";
 import type { CheckInProgress, RecoveryCheckIn } from "../api/types";
 
-const props = defineProps<{ entries: RecoveryCheckIn[] }>();
+const props = defineProps<{ entries: RecoveryCheckIn[]; id?: string }>();
+const titleId = computed(() => "history-title-" + (props.id ?? "active"));
 const pageSize = 5;
 const limit = ref(pageSize);
 const date = ref("");
