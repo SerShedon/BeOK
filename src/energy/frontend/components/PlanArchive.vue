@@ -9,6 +9,7 @@
       <p>{{ plan.goal.criteria }}</p>
       <p>Приоритеты · {{ plan.priorities.join(", ") }}</p>
       <p>Восстановление · {{ plan.practices.join(", ") }}</p>
+      <PlanLog :plan="plan" />
       <button class="link" @click="emit('resume', plan)">Продолжить с изменениями</button>
       <RecoveryHistory v-if="checkIns.length" :entries="checkIns" :id="plan.id" />
       <p v-else>Отметок состояния не было.</p>
@@ -17,6 +18,7 @@
 </template>
 
 <script setup lang="ts">
+import PlanLog from "./PlanLog.vue";
 import { onMounted, ref } from "vue";
 import { planHistory } from "../api/client";
 import type { ArchivedPlan, RecoveryPlan } from "../api/types";

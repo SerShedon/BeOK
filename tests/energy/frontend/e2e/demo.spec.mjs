@@ -380,6 +380,24 @@ test("weekly comparison distinguishes missing history from zero change", async (
   }
 });
 
+test("edit keeps check-ins, old load and previous plan version", async ({ page }) => {
+  await openProfile(page, "month");
+  await button(page, "План").click();
+  const score = page.locator("tbody").first().locator("tr").first().locator("td").last();
+  const before = await score.innerText();
+  await button(page, "Изменить план").click();
+  await page.getByLabel("Цель восстановления").fill("Заканчивать рабочий день вовремя");
+  await page.getByLabel(/Приоритеты недели/).fill("Утренний фокус");
+  await button(page, "Сохранить план").click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.reload();
+  await button(page, "План").click();
+  await expect(page.getByRole("heading", { name: "Заканчивать рабочий день вовремя" })).toBeVisible();
+  await expect(score).toHaveText(before);
+  await page.getByText(/Предыдущие версии/).click();
+  await expect(page.getByText("Оставить силы на вечер", { exact: true })).toBeVisible();
+});
+
 test("finish, view history and resume a plan", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await openProfile(page, "busy");

@@ -15,7 +15,7 @@
 
     <div class="field">
       <label for="goal-horizon">Срок в днях (3–21)</label>
-      <input id="goal-horizon" v-model.number="horizonDays" name="goalHorizon" type="number" min="3" max="21" required />
+      <input id="goal-horizon" :disabled="editing" v-model.number="horizonDays" name="goalHorizon" type="number" min="3" max="21" required />
     </div>
 
     <div class="field">
@@ -68,7 +68,7 @@ import { parseMultilineList } from "../lib/format";
 const emit = defineEmits<{ saved: [] }>();
 const recovery = useRecoveryStore();
 
-const { source } = defineProps<{ source?: import("../api/types").RecoveryPlan }>();
+const { source, editing } = defineProps<{ editing?: boolean; source?: import("../api/types").RecoveryPlan }>();
 const goalText = ref(source?.goal.text ?? "");
 const horizonDays = ref(source?.goal.horizonDays ?? 7);
 const criteriaText = ref(source?.goal.criteria ?? "");
@@ -89,7 +89,7 @@ async function submit() {
       criteriaText: criteriaText.value,
       priorities: parseMultilineList(priorities.value),
       practices: parseMultilineList(practices.value),
-    });
+    }, editing ? source?.id : undefined);
     emit("saved");
   } catch (error) {
     const message = (error as Error)?.message || "Не удалось сохранить план.";

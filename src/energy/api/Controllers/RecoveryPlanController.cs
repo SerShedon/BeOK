@@ -29,6 +29,14 @@ public sealed class RecoveryPlanController : ControllerBase
         return Ok(plan);
     }
 
+    [HttpPost("{id:guid}/edit")]
+    public async Task<ActionResult<RecoveryPlanResponse>> Edit(Guid id, CreateRecoveryPlanRequest request, CancellationToken token)
+    {
+        var result = await _recoveryPlanService.EditAsync(id, request, token);
+        if (result.NotFound) return NotFound();
+        return result.IsValid ? Ok(result.Plan) : BadRequest(BuildProblem(result.Errors));
+    }
+
     [HttpGet("history")]
     public Task<IReadOnlyList<ArchivedPlan>> History(CancellationToken token) => _recoveryPlanService.HistoryAsync(token);
 

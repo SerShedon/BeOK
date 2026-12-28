@@ -91,6 +91,8 @@ export const loadInsights = () => send<EnergyInsights>(API_ENERGY_INSIGHTS);
 
 export const loadRecoveryPlan = () => send<RecoveryPlan>(API_RECOVERY_PLAN);
 
+export const editPlan = (id: string, payload: SaveRecoveryPlanPayload) =>
+  send<RecoveryPlan>(API_RECOVERY_PLAN + "/" + id + "/edit", { method: "POST", body: JSON.stringify(payload) });
 export const finishPlan = (id: string) => send(API_RECOVERY_PLAN + "/" + id + "/finish", { method: "POST" });
 export const planHistory = () => send<ArchivedPlan[]>(API_RECOVERY_PLAN + "/history");
 

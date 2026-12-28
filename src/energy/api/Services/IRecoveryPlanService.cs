@@ -4,6 +4,7 @@ namespace BeOk.Energy.Api.Services;
 
 public interface IRecoveryPlanService
 {
+    Task<RecoveryPlanCreationOutcome> EditAsync(Guid id, CreateRecoveryPlanRequest request, CancellationToken token);
     Task<bool> FinishAsync(Guid id, CancellationToken cancellationToken);
     Task<IReadOnlyList<ArchivedPlan>> HistoryAsync(CancellationToken cancellationToken);
 

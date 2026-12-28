@@ -14,11 +14,13 @@
     <ul><li v-for="item in plan.priorities" :key="item">{{ item }}</li></ul>
     <h3>Восстановление</h3>
     <ul><li v-for="item in plan.practices" :key="item">{{ item }}</li></ul>
+    <PlanLog :plan="plan" />
   </section>
   <EmptyState v-else message="Выберите одну цель и несколько простых шагов. После этого можно будет отмечать состояние." />
 </template>
 
 <script setup lang="ts">
+import PlanLog from "./PlanLog.vue";
 import EmptyState from "./EmptyState.vue";
 import type { RecoveryPlan } from "../api/types";
 import { formatDate, pluralizeRecords } from "../lib/format";

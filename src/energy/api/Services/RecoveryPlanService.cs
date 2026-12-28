@@ -177,7 +177,7 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
             .ThenByDescending(item => item.Id)
             .ToListAsync(cancellationToken);
 
-        return checkIns.Select(item => ToCheckInResponse(item, Adapt(plan, item).LoadScore)).ToList();
+        return checkIns.Select(item => ToCheckInResponse(item, item.LoadAtCheckIn ?? Adapt(plan, item).LoadScore)).ToList();
     }
 
     private async Task<RecoveryPlan?> GetActivePlanAsync(CancellationToken cancellationToken)
@@ -189,6 +189,36 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
             .ThenByDescending(item => item.Id)
             .FirstOrDefaultAsync(cancellationToken);
         return plan is not null && !plan.Expired(_clock.GetUtcNow()) ? plan : null;
+    }
+
+    public async Task<RecoveryPlanCreationOutcome> EditAsync(Guid id, CreateRecoveryPlanRequest request, CancellationToken token)
+    {
+        var plan = await GetActivePlanAsync(token);
+        if (plan is null || plan.Id != id)
+            return new RecoveryPlanCreationOutcome(null, new Dictionary<string, string[]>()) { NotFound = true };
+
+        var validation = RecoveryPlanFactory.Create(request.GoalText, plan.HorizonDays, request.CriteriaText,
+            request.Priorities, request.Practices);
+        if (!validation.IsValid) return new(null, validation.Errors);
+
+        var entries = await _dbContext.RecoveryCheckIns
+            .Where(c => c.OwnerId == plan.OwnerId && c.RecoveryPlanId == id && c.LoadAtCheckIn == null)
+            .ToListAsync(token);
+        foreach (var entry in entries) entry.LoadAtCheckIn = Adapt(plan, entry).LoadScore;
+
+        var log = plan.Log ?? new PlanLog([], []);
+        var old = new PlanVersion(_clock.GetUtcNow(), plan.GoalText, plan.CriteriaText,
+            [.. plan.Priorities], [.. plan.Practices]);
+        plan.Log = log with { Versions = [old, .. log.Versions] };
+        var data = validation.Plan!;
+        plan.GoalText = data.GoalText;
+        plan.CriteriaText = data.CriteriaText;
+        plan.Priorities = [.. data.Priorities];
+        plan.Practices = [.. data.Practices];
+        plan.LoadScore = data.LoadScore;
+        if (!await SaveChangesAsync(token))
+            return new(null, new Dictionary<string, string[]> { ["plan"] = ["План изменился. Обновите страницу."] });
+        return new(BuildResponse(plan, await GetLatestCheckInAsync(id, token)), validation.Errors);
     }
 
     public async Task<bool> FinishAsync(Guid id, CancellationToken token)

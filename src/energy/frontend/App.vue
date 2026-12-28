@@ -91,6 +91,7 @@
         <button :class="recovery.plan ? 'link' : 'primary-button'" @click="open('plan')">
           {{ recovery.plan ? 'Заменить план' : 'Создать план' }}
         </button>
+        <button v-if="recovery.plan" class="link" @click="open('editPlan', undefined, recovery.plan)">Изменить план</button>
         <button v-if="recovery.plan" class="link" @click="open('finish')">Завершить план</button>
       </div>
       <RecoveryHistory v-if="recovery.plan" :entries="recovery.checkIns" />
@@ -120,9 +121,10 @@
       </div>
       <p role="alert" v-if="finishError">{{ finishError }}</p>
     </template>
-    <template v-if="form === 'plan'">
-      <p v-if="recovery.plan">Новый план заменит активный. Предыдущий план и отметки останутся в истории.</p>
-      <RecoveryPlanForm :source="sourcePlan" @saved="saved('План сохранён')" />
+    <template v-if="form === 'plan' || form === 'editPlan'">
+      <p v-if="form === 'editPlan'">Срок и предыдущие отметки сохранятся.</p>
+      <p v-else-if="recovery.plan">Новый план заменит активный. Предыдущий план и отметки останутся в истории.</p>
+      <RecoveryPlanForm :editing="form === 'editPlan'" :source="sourcePlan" @saved="saved('План сохранён')" />
     </template>
   </dialog>
 </template>
@@ -154,7 +156,7 @@ function switchProfile(event: Event) {
 }
 
 const pages = ["Сегодня", "Журнал", "Неделя", "План", "Самооценка"] as const;
-const titles = { finish: "Завершить план?", edit: "Изменить событие", event: "Новое событие", check: "Состояние сегодня", plan: "Новый план" };
+const titles = { editPlan: "Изменить план", finish: "Завершить план?", edit: "Изменить событие", event: "Новое событие", check: "Состояние сегодня", plan: "Новый план" };
 const active = ref<typeof pages[number]>("Сегодня");
 const isToday = computed(() => active.value === "Сегодня");
 const form = ref<keyof typeof titles | null>(null);
