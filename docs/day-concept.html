@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BeOK · Один день</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf9f5;color:#203f38;font:16px/1.5 "Segoe UI",Arial,sans-serif}
+main,header,footer{max-width:680px;width:92%;margin:auto}
+header,.row,nav,.line{display:flex;gap:10px;align-items:center;justify-content:space-between}
+header{padding:20px 0;border-bottom:1px solid #dedfd6}
+strong.logo{font:700 26px Georgia}
+h1,h2{font:normal 36px/1.1 Georgia;margin:16px 0}
+h2{font-size:24px}
+p{margin:10px 0 18px}
+small,footer{color:#56685e;font-size:14px}
+button{font:inherit;font-size:15px;min-height:44px;cursor:pointer;border-radius:24px;background:transparent;color:#205646;font-weight:600;border:0;padding:9px 13px}
+button:hover,button[aria-pressed=true]{background:#e4eee5}
+button:focus-visible{outline:3px solid #994824}
+button.main{background:#205646;color:white;padding:12px 22px}
+.row{flex-wrap:wrap}
+nav{padding:3px;border:1px solid #dedfd6;border-radius:32px;gap:2px;background:#fffefa}
+nav button{flex:1}
+.line{border-bottom:1px solid #dedfd6;padding:14px 0;flex-wrap:wrap}
+.hero{border-radius:24px;background:#e4eee5 url(../src/energy/frontend/landscape.svg) right bottom / auto 100% no-repeat;padding:28px}
+.hero p,.hero h2{max-width:58%}
+.hero h2{font-size:30px}
+.chip{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;border-radius:22px;background:#fffefa;padding:5px 12px}
+.wait{background:#f7e6dc;color:#873a19}
+.panel{padding:20px;margin-top:16px;border:1px solid #dedfd6;border-radius:20px;background:#fffefa}
+.panel h2{margin:0 0 10px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:16px 0}
+.week button{border-radius:12px;padding:8px 0;line-height:1.8}
+.week b{display:block;font-size:18px}
+.week button[aria-pressed=true]{background:#205646;color:white}
+footer{padding:28px 0 100px}
+summary{cursor:pointer;padding:16px 0;color:#205646;font-weight:600}
+svg{width:18px;height:18px}
+@media(max-width:620px){
+nav{position:fixed;bottom:12px;left:4%;width:92%;z-index:1;box-shadow:0 4px 22px #203f381a}
+header{padding:12px 0}
+h1{font-size:30px}
+.hero{padding:20px;background-size:auto 105px;padding-bottom:102px}
+.hero h2,.hero p{max-width:none}
+.hero h2{font-size:26px}
+button{padding:8px 10px}
+}
+</style>
+<header><strong class="logo">BeOK</strong><nav aria-label="Разделы"></nav><small>Макет · 16:30</small></header>
+<main></main>
+<footer>Демонстрационные данные · 7–13 декабря<br>Изменения действуют до перезагрузки страницы.</footer>
+<script>
+const main=document.querySelector("main"), nav=document.querySelector("nav");
+const activities=[
+  ["Прогулка","Смена обстановки","Пройдитесь в удобном темпе.","5 мин"],
+  ["Пауза от экрана","Передышка","Отложите экран и посмотрите вдаль.","1 мин"],
+  ["Тренировка","Движение","Выберите привычный вид движения.","20 мин"],
+];
+const past=["done","skip","none","done","none","done"];
+const states=["wait","wait","wait"], reactions=["","",""];
+const days=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+const labels={done:"Выполнено",skip:"Пропущено",none:"Нет записи",wait:"Ещё не отмечено"};
+const icons={done:"✓",skip:"–",none:"·",wait:"○"};
+const shield='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5Z"/><path d="m8 12 3 3 5-6"/></svg>';
+let section=0, day=6, activity=0, choosing=false;
+function button(label,action,cls="",pressed){
+  return '<button class="'+cls+'" data-action="'+action+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+label+'</button>';
+}
+function render(){
+  nav.innerHTML=["Сегодня","Журнал","План"].map((t,i)=>button(t,"nav"+i,"",section===i)).join("");
+  const [name,buff,desc,time]=activities[activity], status=states[activity];
+  const week=[...(activity===0?past:Array(6).fill("none")),status];
+  const heading=t=>'<div class="row"><h1>'+t+'</h1>'+button(section?"К сегодня":"13 декабря ›",section?"nav0":"nav1")+'</div>';
+  if(section===1){
+    main.innerHTML=heading("Журнал")+'<div class="row"><h2>'+name+'</h2>'+button("Сменить действие","choose")+'</div>'+
+      '<div class="week">'+days.map((d,i)=>button(d+" "+(7+i)+"<b>"+icons[week[i]]+"</b>","day"+i,"",day===i)).join("")+'</div>'+
+      '<small>✓ Выполнено　– Пропущено　· Нет записи　○ Ожидает</small>'+
+      '<div class="panel"><h2>'+(day===6?"Сегодня":day===5?"Вчера":days[day])+", "+(7+day)+' декабря</h2>'+
+      '<div class="line"><strong>'+name+'</strong><span>'+labels[week[day]]+'</span></div>'+
+      (week[day]==="done"?'<p>'+ (day===6?'Сегодня · ':'В тот день · ')+buff+'</p><small>'+(day===6?reactions[activity]||"Ощущения не отмечены":"После стало легче")+'</small>':"")+
+      (day===6?'<p>08:15 · Не выспался</p>':"")+(day===5?'<p>18:10 · Разговор с другом</p>':"")+'</div>'+
+      '<details><summary>За семь дней</summary>Дней с отметкой выполнения · '+week.filter(x=>x==="done").length+' из 7. Дни без записи не считаются пропусками.</details>';
+    return;
+  }
+  if(section===2){
+    main.innerHTML=heading("План")+'<div class="panel"><small>До 16 декабря · цель</small><h2>Оставить силы на вечер</h2><p>В этом примере прогулка связана с шагом плана. Одной отметки хватит для обоих экранов.</p>'+
+      button(states[0]==="done"?"✓ Прогулка выполнена · отменить":"Отметить прогулку","walk","main")+'</div>'+
+      '<details><summary>Выполнено по дням</summary>'+(states[0]==="done"?"13 декабря · Прогулка<br>":"")+'12 декабря · Прогулка<br>10 декабря · Прогулка<br>7 декабря · Прогулка</details>'+
+      '<details><summary>Прошлые планы</summary>Заканчивать работу вовремя · 6 декабря</details>';
+    return;
+  }
+  const done=status==="done", skip=status==="skip";
+  main.innerHTML=heading("Сегодня")+
+    '<section class="hero"><span class="chip '+(status==="wait"?"wait":"")+'">'+
+    (done?shield+" Баф до полуночи":skip?"Пауза на сегодня":"◷ Дебаф · "+labels.wait)+'</span>'+
+    '<h2>'+(done?buff:skip?"Сегодня без напоминания":name)+'</h2><p>'+
+    (done?name+" · выполнено. Отметка уже в журнале.":skip?"Завтра можно попробовать снова.":desc+" "+time+".")+'</p>'+
+    (done||skip?button("Отменить отметку","undo"):button("Уже сделано","done","main")+button("Сегодня пропущу","skip"))+'</section>'+
+    (done?'<div class="panel"><strong>Как стало после?</strong><div class="row">'+["Легче","Так же","Тяжелее"].map((x,i)=>button(x,"feel"+i,"",x===reactions[activity])).join("")+'</div></div>':"")+
+    '<div class="line">'+button("История · "+name,"nav1")+button("Сменить действие","choose")+'</div>'+
+    (choosing?'<div class="panel"><h2>Сколько есть времени?</h2>'+[1,0,2].map(i=>button(activities[i][3]+" · "+activities[i][0],"activity"+i,"",activity===i)).join("<br>")+'</div>':"")+
+    '<h2>Контекст дня</h2><div class="line"><strong>Не выспался</strong><small>Отмечено в 08:15</small></div>'+
+    '<details><summary>Почему значки разные?</summary>Дебаф напоминает о выбранном действии. Баф отмечает сделанное. Самочувствие вы оцениваете сами, утренняя запись о сне остаётся в журнале.</details>';
+}
+document.addEventListener("click",e=>{
+  const a=e.target.closest("button")?.dataset.action;
+  if(!a)return;
+  const n=Number(a.at(-1));
+  if(a.startsWith("nav")){section=n;day=6;choosing=false;window.scrollTo(0,0)}
+  if(a.startsWith("day"))day=n;
+  if(a==="choose"){choosing=section===1||!choosing;section=0}
+  if(a.startsWith("activity")){activity=n;choosing=false;window.scrollTo(0,0)}
+  if(a==="walk"){states[0]=states[0]==="done"?"wait":"done";reactions[0]=""}
+  if(a==="done"||a==="skip"||a==="undo"){states[activity]=a==="undo"?"wait":a;reactions[activity]=""}
+  if(a.startsWith("feel"))reactions[activity]=["Легче","Так же","Тяжелее"][n];
+  render();
+  [...document.querySelectorAll("button")].find(b=>b.dataset.action===a)?.focus({preventScroll:true});
+});
+render();
+</script>
+</html>
