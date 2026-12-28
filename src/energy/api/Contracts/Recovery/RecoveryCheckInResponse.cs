@@ -6,7 +6,8 @@ public sealed record RecoveryCheckInResponse(
     int Stress,
     string Progress,
     bool Overload,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    int LoadScore);
 
 public sealed record RecoveryCheckInSubmissionResponse(
     RecoveryCheckInResponse CheckIn,

@@ -143,9 +143,10 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
         _dbContext.RecoveryCheckIns.Add(checkIn);
         await _dbContext.SaveChangesAsync(cancellationToken);
 
+        var adjusted = BuildResponse(plan, checkIn);
         var submission = new RecoveryCheckInSubmissionResponse(
-            ToCheckInResponse(checkIn),
-            BuildResponse(plan, checkIn));
+            ToCheckInResponse(checkIn, adjusted.LoadScore),
+            adjusted);
 
         return new RecoveryCheckInOutcome(submission, new Dictionary<string, string[]>());
     }
@@ -163,9 +164,10 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
             .AsNoTracking()
             .Where(item => item.RecoveryPlanId == plan.Id && item.OwnerId == ownerId)
             .OrderByDescending(item => item.CreatedAt)
+            .ThenByDescending(item => item.Id)
             .ToListAsync(cancellationToken);
 
-        return checkIns.Select(ToCheckInResponse).ToList();
+        return checkIns.Select(item => ToCheckInResponse(item, Adapt(plan, item).LoadScore)).ToList();
     }
 
     private async Task<RecoveryPlan?> GetActivePlanAsync(CancellationToken cancellationToken)
@@ -175,6 +177,7 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
             .AsNoTracking()
             .Where(item => item.IsActive && item.OwnerId == ownerId)
             .OrderByDescending(item => item.CreatedAt)
+            .ThenByDescending(item => item.Id)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -185,6 +188,7 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
             .AsNoTracking()
             .Where(item => item.RecoveryPlanId == planId && item.OwnerId == ownerId)
             .OrderByDescending(item => item.CreatedAt)
+            .ThenByDescending(item => item.Id)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -201,24 +205,7 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
             return new RecoveryPlanResponse(goal, plan.Priorities, plan.Practices, plan.LoadScore, null);
         }
 
-        var planData = new RecoveryPlanData
-        {
-            GoalText = plan.GoalText,
-            HorizonDays = plan.HorizonDays,
-            CriteriaText = plan.CriteriaText,
-            Priorities = plan.Priorities,
-            Practices = plan.Practices,
-            LoadScore = plan.LoadScore,
-        };
-
-        var adapted = PlanLoadAdapter.Adapt(
-            planData,
-            latestCheckIn.Energy,
-            latestCheckIn.Stress,
-            latestCheckIn.Progress.ToApiValue(),
-            latestCheckIn.Overload,
-            latestCheckIn.CreatedAt);
-
+        var adapted = Adapt(plan, latestCheckIn);
         var adjustment = new DailyAdjustmentResponse(
             adapted.DailyAdjustment.Note,
             adapted.DailyAdjustment.CheckInAt,
@@ -231,7 +218,28 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
         return new RecoveryPlanResponse(goal, adapted.Priorities, adapted.Practices, adapted.LoadScore, adjustment);
     }
 
-    private static RecoveryCheckInResponse ToCheckInResponse(RecoveryCheckIn checkIn)
+    private static AdaptedPlan Adapt(RecoveryPlan plan, RecoveryCheckIn latestCheckIn)
+    {
+        var planData = new RecoveryPlanData
+        {
+            GoalText = plan.GoalText,
+            HorizonDays = plan.HorizonDays,
+            CriteriaText = plan.CriteriaText,
+            Priorities = plan.Priorities,
+            Practices = plan.Practices,
+            LoadScore = plan.LoadScore,
+        };
+
+        return PlanLoadAdapter.Adapt(
+            planData,
+            latestCheckIn.Energy,
+            latestCheckIn.Stress,
+            latestCheckIn.Progress.ToApiValue(),
+            latestCheckIn.Overload,
+            latestCheckIn.CreatedAt);
+    }
+
+    private static RecoveryCheckInResponse ToCheckInResponse(RecoveryCheckIn checkIn, int loadScore)
     {
         return new RecoveryCheckInResponse(
             checkIn.Id,
@@ -239,6 +247,7 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
             checkIn.Stress,
             checkIn.Progress.ToApiValue(),
             checkIn.Overload,
-            checkIn.CreatedAt);
+            checkIn.CreatedAt,
+            loadScore);
     }
 }
