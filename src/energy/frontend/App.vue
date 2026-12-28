@@ -66,7 +66,7 @@
         <button class="link" @click="open('event')">＋ Добавить событие</button>
       </div>
       <p v-if="loadingEnergy" role="status">Загружаем записи…</p>
-      <JournalList v-else-if="!energy.error || energy.events.length" :key="active" v-model:utc-day="journalDay" :today="isToday ? today : undefined" />
+      <JournalList v-else-if="!energy.error || energy.events.length" :key="active" v-model:utc-day="journalDay" @repeat="open('event', $event)" :today="isToday ? today : undefined" />
       <button v-if="isToday" class="link more" @click="navigate('Журнал')">Весь журнал →</button>
     </template>
     <template v-else-if="active === 'Неделя'">
@@ -98,10 +98,12 @@
 
   <dialog ref="dialog" aria-labelledby="form-title" @close="form = null">
     <div class="row">
-      <h2 id="form-title">{{ form ? titles[form] : '' }}</h2>
+      <h2 id="form-title">{{ form ? (sourceEvent ? 'Повторить событие' : titles[form]) : '' }}</h2>
       <button aria-label="Закрыть" class="close" @click="dialog?.close()">×</button>
     </div>
-    <EventForm v-if="form === 'event'" @saved="saved('Запись добавлена')" />
+    <p v-if="form === 'event' && (sourceEvent || journalDay)">Новая запись получит текущее время.</p>
+    <EventForm v-if="form === 'event'" :source="sourceEvent"
+      @saved="saved(journalDay ? 'Запись добавлена с текущим временем. Фильтр по дате сохранён.' : 'Запись добавлена')" />
     <CheckInForm v-if="form === 'check'" @saved="saved(isToday ? '' : 'Состояние отмечено')" />
     <template v-if="form === 'plan'">
       <p v-if="recovery.plan">Новый план заменит активный. Отметки предыдущего плана больше не будут видны.</p>
@@ -113,6 +115,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import AssessmentView from "./components/AssessmentView.vue";
+import type { EnergyEvent } from "./api/types";
 import EventForm from "./components/EventForm.vue";
 import JournalList from "./components/JournalList.vue";
 import InsightsSection from "./components/InsightsSection.vue";
@@ -158,7 +161,9 @@ function navigate(page: typeof active.value, day = "") {
   window.scrollTo(0, 0);
 }
 
-async function open(kind: keyof typeof titles) {
+const sourceEvent = ref<EnergyEvent>();
+async function open(kind: keyof typeof titles, source?: EnergyEvent) {
+  sourceEvent.value = source;
   form.value = kind;
   notice.value = "";
   await nextTick();

@@ -303,3 +303,32 @@ test("weekly graph opens only the selected UTC day in the journal", async ({ pag
   await button(page, "Все даты").click();
   await expect(page.getByText("Найдено · 60")).toBeVisible();
 });
+
+test("repeat a journal entry, cancel or edit without changing the source", async ({ page }) => {
+  await openProfile(page, "recovery");
+  await button(page, "Журнал").click();
+  const original = page.getByRole("article").first();
+  const before = await original.innerText();
+  const repeat = original.getByRole("button", { name: /Повторить запись/ });
+  await repeat.click();
+  const form = page.getByRole("dialog", { name: "Повторить событие" });
+  await expect(form.getByLabel("Что произошло")).toHaveValue("Прогулка");
+  await expect(form.getByLabel("Контекст")).toHaveValue("После обеда");
+  await expect(form.getByLabel("Насколько сильно?")).toHaveValue("5");
+  await expect(form.getByLabel("Насколько трудно повторить?")).toHaveValue("1");
+  await form.getByLabel("Что произошло").fill("Отмена");
+  await page.keyboard.press("Escape");
+  await expect(form).toBeHidden();
+  await expect(original).toHaveText(before, { useInnerText: true });
+  await repeat.click();
+  await expect(form.getByLabel("Что произошло")).toHaveValue("Прогулка");
+  await form.getByLabel("Что произошло").fill("Прогулка у реки");
+  await button(form, "Сохранить событие").click();
+  await expect(form).toBeHidden();
+  await page.reload();
+  await button(page, "Журнал").click();
+  await expect(page.getByRole("article").first()).toContainText("Прогулка у реки");
+  await expect(page.getByRole("article").nth(1)).toHaveText(before, { useInnerText: true });
+  await button(page, "＋ Добавить событие").click();
+  await expect(page.getByRole("dialog").getByLabel("Что произошло")).toHaveValue("");
+});

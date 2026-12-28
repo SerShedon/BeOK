@@ -91,7 +91,7 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import type { EnergyEventKind } from "../api/types";
+import type { EnergyEvent, EnergyEventKind } from "../api/types";
 import { useEnergyStore } from "../stores/energy";
 
 const typeSuggestions: Record<EnergyEventKind, string[]> = {
@@ -114,11 +114,12 @@ const typeSuggestions: Record<EnergyEventKind, string[]> = {
 const emit = defineEmits<{ saved: [] }>();
 const energy = useEnergyStore();
 
-const kind = ref<EnergyEventKind>("drainer");
-const type = ref("");
-const context = ref("");
-const impact = ref(3);
-const effort = ref(2);
+const { source } = defineProps<{ source?: EnergyEvent }>();
+const kind = ref<EnergyEventKind>(source?.kind ?? "drainer");
+const type = ref(source?.type ?? "");
+const context = ref(source?.context ?? "");
+const impact = ref(source?.impact ?? 3);
+const effort = ref(source?.effort ?? 2);
 const busy = ref(false);
 const status = ref("");
 
