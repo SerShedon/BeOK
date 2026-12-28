@@ -80,6 +80,7 @@
           <p>Добавьте событие, чтобы увидеть, что забирает силы и что помогает их вернуть.</p>
           <button class="link" @click="open('event')">＋ Добавить событие</button>
         </section>
+        <WeekComparison v-if="energy.insights.comparison" :insights="energy.insights" />
       </template>
     </template>
     <AssessmentView v-else-if="active === 'Самооценка'" />
@@ -123,6 +124,7 @@ import type { EnergyEvent } from "./api/types";
 import EventForm from "./components/EventForm.vue";
 import JournalList from "./components/JournalList.vue";
 import InsightsSection from "./components/InsightsSection.vue";
+import WeekComparison from "./components/WeekComparison.vue";
 import RecoveryPlanForm from "./components/RecoveryPlanForm.vue";
 import RecoveryHistory from "./components/RecoveryHistory.vue";
 import RecoveryPlanCard from "./components/RecoveryPlanCard.vue";

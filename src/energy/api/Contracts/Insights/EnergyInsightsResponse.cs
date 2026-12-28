@@ -9,7 +9,8 @@ public sealed record EnergyInsightsResponse
         IReadOnlyList<EnergyTypeAggregateResponse> drainers,
         IReadOnlyList<EnergyTypeAggregateResponse> restorers,
         IReadOnlyList<EnergyTypeAggregateResponse> quickWins,
-        IReadOnlyList<EnergyActionResponse> actions)
+        IReadOnlyList<EnergyActionResponse> actions,
+        WeekComparison comparison)
     {
         Period = period;
         Summary = summary;
@@ -18,10 +19,13 @@ public sealed record EnergyInsightsResponse
         Restorers = restorers;
         QuickWins = quickWins;
         Actions = actions;
+        Comparison = comparison;
     }
 
     /// <summary>Reporting window in UTC.</summary>
     public PeriodResponse Period { get; }
+
+    public WeekComparison Comparison { get; }
 
     /// <summary>Chronological UTC calendar dates including days without events.</summary>
     public IReadOnlyList<DayCountsResponse> Days { get; }
@@ -64,3 +68,10 @@ public sealed record EnergyActionResponse(
     string Difficulty,
     string ActionKey,
     string? Rating);
+
+public sealed record WeekComparison(
+    PeriodResponse PreviousPeriod,
+    int PreviousDrainerCount,
+    int PreviousRestorerCount,
+    int? DrainerChange,
+    int? RestorerChange);

@@ -8,6 +8,10 @@ const insights = {
   days: [[1, 0], [0, 1], [0, 0], [1, 2], [0, 0], [1, 0], [0, 1]]
     .map(([drainerCount, restorerCount], i) => ({ date: "2026-12-" + (18 + i), drainerCount, restorerCount })),
   summary: { drainerCount: 3, restorerCount: 4, averageImpact: 4.3 },
+  comparison: {
+    previousPeriod: { startAt: "2026-12-11T00:00:00Z", endAt: "2026-12-17T23:59:59Z" },
+    previousDrainerCount: 2, previousRestorerCount: 5, drainerChange: 1, restorerChange: -1,
+  },
   drainers: [{ type: "Встречи подряд", count: 3, averageImpact: 4, averageEffort: 0 }],
   restorers: [walk],
   quickWins: [walk],

@@ -54,6 +54,13 @@ export interface DayCounts {
 }
 
 export interface EnergyInsights {
+  comparison: {
+    previousPeriod: EnergyPeriod;
+    previousDrainerCount: number;
+    previousRestorerCount: number;
+    drainerChange: number | null;
+    restorerChange: number | null;
+  };
   days: DayCounts[];
   period: EnergyPeriod;
   summary: EnergySummary;

@@ -359,3 +359,23 @@ test("edit preserves the original time and updates weekly insights", async ({ pa
   await button(page, "Неделя").click();
   await expect(page.locator(".legend")).toContainText("Дали силы 1");
 });
+
+test("weekly comparison distinguishes missing history from zero change", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const profile of ["month", "start"]) {
+    await openProfile(page, profile);
+    await button(page, "Неделя").click();
+    await page.getByText("Сравнить две недели").click();
+    const table = page.getByRole("table", { name: "Количество записей за две недели" });
+    if (profile === "start") {
+      await expect(page.getByText("За предыдущие семь дней записей нет.")).toBeVisible();
+      await expect(table).toHaveCount(0);
+    } else {
+      await expect(table.locator("tbody tr")).toHaveCount(2);
+      for (const row of await table.locator("tbody tr").all()) {
+        const [before, now, change] = (await row.locator("td").allTextContents()).map(Number);
+        expect(change).toBe(now - before);
+      }
+    }
+  }
+});

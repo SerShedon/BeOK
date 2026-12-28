@@ -59,6 +59,21 @@ public sealed class EnergyInsightsService : IEnergyInsightsService
         var restorerCount = days.Sum(day => day.RestorerCount);
         double? averageImpact = events.Count == 0 ? null : events.Average(energyEvent => energyEvent.Impact);
 
+        var previousStart = window.StartAt.AddDays(-7);
+        var previous = await _dbContext.EnergyEvents.AsNoTracking()
+            .Where(e => e.OwnerId == ownerId && e.CreatedAt >= previousStart && e.CreatedAt < window.StartAt)
+            .GroupBy(e => e.Kind)
+            .Select(group => new { Kind = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(item => item.Kind, item => item.Count, cancellationToken);
+        var oldDrainers = previous.GetValueOrDefault(EnergyEventKind.Drainer);
+        var oldRestorers = previous.GetValueOrDefault(EnergyEventKind.Restorer);
+        var comparable = previous.Count > 0 && events.Count > 0;
+        var comparison = new WeekComparison(
+            new PeriodResponse(previousStart, window.StartAt.AddTicks(-1)),
+            oldDrainers, oldRestorers,
+            comparable ? drainerCount - oldDrainers : null,
+            comparable ? restorerCount - oldRestorers : null);
+
         return new EnergyInsightsResponse(
             new PeriodResponse(window.StartAt, window.EndAt),
             new InsightsSummaryResponse(drainerCount, restorerCount, averageImpact),
@@ -72,7 +87,8 @@ public sealed class EnergyInsightsService : IEnergyInsightsService
                 action.Effect,
                 action.Difficulty,
                 keys[index],
-                ratings.GetValueOrDefault(keys[index]))).ToList());
+                ratings.GetValueOrDefault(keys[index]))).ToList(),
+            comparison);
     }
 
     private static EnergyTypeAggregateResponse ToResponse(EnergyTypeAggregate aggregate)

@@ -21,6 +21,7 @@ public sealed class EnergyInsightsServiceTests
         insights.Summary.DrainerCount.Should().Be(0);
         insights.Summary.RestorerCount.Should().Be(0);
         insights.Summary.AverageImpact.Should().BeNull();
+        insights.Comparison.DrainerChange.Should().BeNull();
         insights.Days.Should().HaveCount(7).And.OnlyContain(day => day.DrainerCount == 0 && day.RestorerCount == 0);
         insights.Drainers.Should().BeEmpty();
         insights.Restorers.Should().BeEmpty();
@@ -44,6 +45,10 @@ public sealed class EnergyInsightsServiceTests
         insights.Drainers[0].Type.Should().Be("Почта");
         insights.Drainers[0].Count.Should().Be(2);
         insights.Drainers[0].AverageImpact.Should().Be(4.5);
+        insights.Comparison.PreviousPeriod.EndAt.AddTicks(1).Should().Be(insights.Period.StartAt);
+        insights.Comparison.PreviousDrainerCount.Should().Be(1);
+        insights.Comparison.DrainerChange.Should().Be(1);
+        insights.Comparison.RestorerChange.Should().Be(0);
         insights.Summary.DrainerCount.Should().Be(2);
     }
 
@@ -63,6 +68,7 @@ public sealed class EnergyInsightsServiceTests
         insights.Summary.DrainerCount.Should().Be(1);
         insights.Summary.RestorerCount.Should().Be(1);
         insights.Summary.AverageImpact.Should().Be(4.5);
+        insights.Comparison.RestorerChange.Should().BeNull();
         insights.Restorers.Should().ContainSingle();
         insights.QuickWins.Should().ContainSingle(item => item.Type == "Прогулка");
     }
