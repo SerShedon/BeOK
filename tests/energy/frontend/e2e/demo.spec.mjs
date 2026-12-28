@@ -379,3 +379,23 @@ test("weekly comparison distinguishes missing history from zero change", async (
     }
   }
 });
+
+test("history filters include older entries and reset on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openProfile(page, "recovery");
+  await button(page, "План").click();
+  const history = page.getByRole("region", { name: "История восстановления" });
+  const rows = history.locator("tbody");
+  await history.getByText("Фильтры истории").click();
+  await history.getByLabel("Только с перегрузом").check();
+  await expect(rows.last()).toContainText("Перегруз");
+  const date = await rows.last().locator("time").evaluate(el => new Date(el.dateTime).toLocaleDateString("sv-SE"));
+  await history.getByLabel("Местная дата").fill(date);
+  await expect(rows).toHaveCount(1);
+  await history.getByLabel("Прогресс").selectOption("off-track");
+  await expect(history.getByRole("status")).toContainText("Подходящих отметок нет");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await history.getByText("Фильтры истории").click();
+  await button(history, "Сбросить фильтры").click();
+  await expect(rows).toHaveCount(5);
+});

@@ -4,11 +4,26 @@
     <p v-if="!entries.length">После первой отметки здесь появятся энергия, стресс и нагрузка по плану.</p>
     <template v-else>
       <small>Сначала последние отметки · Энергия и стресс по шкале от 1 до 5</small>
-      <table aria-labelledby="history-title">
+      <details>
+        <summary>Фильтры истории</summary>
+        <div class="filters">
+          <label>Местная дата<input v-model="date" type="date"></label>
+          <label>Прогресс<select v-model="state">
+            <option value="">Любой</option>
+            <option v-for="(label, key) in progress" :key="key" :value="key">{{ label }}</option>
+          </select></label>
+          <label><input v-model="overload" type="checkbox"> Только с перегрузом</label>
+        </div>
+      </details>
+      <div v-if="date || state || overload">
+        <span role="status">{{ results.length ? 'Найдено отметок · ' + results.length : 'Подходящих отметок нет' }}</span>
+        <button class="link" @click="reset">Сбросить фильтры</button>
+      </div>
+      <table v-if="results.length" aria-labelledby="history-title">
         <thead>
           <tr><th scope="col">Отметка</th><th scope="col">Энергия</th><th scope="col">Стресс</th><th scope="col">Нагрузка</th></tr>
         </thead>
-        <tbody v-for="entry in entries.slice(0, limit)" :key="entry.id">
+        <tbody v-for="entry in results.slice(0, limit)" :key="entry.id">
           <tr>
             <th scope="row">
               <time :datetime="entry.createdAt">
@@ -31,8 +46,8 @@
           </tr>
         </tbody>
       </table>
-      <button v-if="limit < entries.length" class="link" @click="limit += pageSize">Показать ещё</button>
-      <button v-else-if="entries.length > pageSize" class="link" @click="limit = pageSize">Свернуть историю</button>
+      <button v-if="limit < results.length" class="link" @click="limit += pageSize">Показать ещё</button>
+      <button v-else-if="results.length > pageSize" class="link" @click="limit = pageSize">Свернуть историю</button>
       <details>
         <summary>Как рассчитана нагрузка?</summary>
         <p>Для каждой отметки применяем текущие правила к исходному плану. Каждый оставшийся приоритет даёт два балла, каждая практика — один. Фактическое выполнение вы отмечаете отдельно.</p>
@@ -42,12 +57,31 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref, watch } from "vue";
 import type { CheckInProgress, RecoveryCheckIn } from "../api/types";
 
-defineProps<{ entries: RecoveryCheckIn[] }>();
+const props = defineProps<{ entries: RecoveryCheckIn[] }>();
 const pageSize = 5;
 const limit = ref(pageSize);
+const date = ref("");
+const state = ref<CheckInProgress | "">("");
+const overload = ref(false);
+function reset() {
+  date.value = "";
+  state.value = "";
+  overload.value = false;
+  limit.value = pageSize;
+}
+watch([date, state, overload], () => { limit.value = pageSize; });
+watch(() => props.entries.length, count => { if (!count) reset(); });
+function localDate(value: string) {
+  const d = new Date(value);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+}
+const results = computed(() => props.entries.filter(entry =>
+  (!date.value || localDate(entry.createdAt) === date.value)
+  && (!state.value || entry.progress === state.value)
+  && (!overload.value || entry.overload)));
 const metrics = ["energy", "stress"] as const;
 const progress: Record<CheckInProgress, string> = {
   "on-track": "В ритме",
@@ -61,6 +95,10 @@ const clock = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-dig
 <style scoped>
 .history { margin-top: 32px; border-top: 1px solid var(--line); padding-top: 24px; }
 .history > small { margin: 8px 0 16px; }
+.filters { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); align-items: center; margin-bottom: 12px; }
+.filters select, input[type=date] { display: block; width: 100%; min-width: 0; }
+.filters input[type=checkbox] { width: auto; }
+[role=status] { margin-right: 12px; }
 table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
 th, td { padding: 12px 0 0; text-align: center; }
 th:first-child, .context { text-align: left; }
