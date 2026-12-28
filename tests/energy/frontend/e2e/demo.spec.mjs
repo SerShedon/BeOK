@@ -284,3 +284,22 @@ test("journal search combines context, event and kind before pagination", async 
   await expect(search).toHaveValue("");
   await expect(page.getByRole("article")).toHaveCount(12);
 });
+
+test("weekly graph opens only the selected UTC day in the journal", async ({ page }) => {
+  await openProfile(page, "month");
+  await button(page, "Неделя").click();
+  const day = page.getByRole("group", { name: "Количество записей за день" }).getByRole("button").nth(2);
+  await day.click();
+  const label = await day.getAttribute("aria-label");
+  await button(page, "Записи за этот день →").click();
+  await expect(page.getByRole("heading", { name: "События за день" })).toBeVisible();
+  await expect(page.getByText(/ · UTC$/)).toContainText(label.split(" · ")[0].split(", ")[1]);
+  const entries = page.getByRole("article");
+  await expect(entries).toHaveCount(3);
+  const dates = await entries.locator("time").evaluateAll(nodes => nodes.map(t => new Date(t.dateTime).toISOString().slice(0, 10)));
+  expect(new Set(dates).size).toBe(1);
+  await page.getByRole("searchbox").fill("после обеда");
+  await expect(entries).toHaveCount(2);
+  await button(page, "Все даты").click();
+  await expect(page.getByText("Найдено · 60")).toBeVisible();
+});

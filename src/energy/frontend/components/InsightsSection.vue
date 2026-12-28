@@ -9,7 +9,7 @@
       <small>{{ primary.effect }} · {{ primary.difficulty }}</small>
       <ActionFeedback :key="primary.actionKey" :action="primary" />
     </section>
-    <PeriodSummary :insights="insights" />
+    <PeriodSummary :insights="insights" @day="emit('day', $event)" />
   </div>
 
   <details v-if="insights.actions.length > 1" class="other-actions">
@@ -41,6 +41,7 @@ import MetricList from "./MetricList.vue";
 import PeriodSummary from "./PeriodSummary.vue";
 import type { EnergyInsights } from "../api/types";
 
+const emit = defineEmits<{ day: [date: string] }>();
 const props = defineProps<{ insights: EnergyInsights }>();
 const primary = computed(() => props.insights.actions[0]);
 </script>

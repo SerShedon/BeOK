@@ -1,5 +1,9 @@
 <template>
   <div class="journal-list">
+    <div v-if="utcDay" class="row">
+      <strong>{{ formatDate(new Date(utcDay), { month: "long", year: "numeric", timeZone: "UTC" }) }} · UTC</strong>
+      <button class="link" @click="utcDay = ''">Все даты</button>
+    </div>
     <div v-if="!today && (energy.events.length || filtered)" class="filters">
       <input v-model="query" type="search" aria-label="Поиск по журналу" placeholder="Название или контекст">
       <select v-model="kind" aria-label="Влияние на энергию">
@@ -53,19 +57,22 @@ const kindLabels: Record<EnergyEventKind, string> = {
   restorer: "Даёт силы",
 };
 
+const utcDay = defineModel<string>("utcDay", { required: true });
 const query = ref("");
 const kind = ref<EnergyEventKind | "">("");
 const term = computed(() => query.value.trim().toLowerCase());
-const filtered = computed(() => Boolean(term.value || kind.value));
+const filtered = computed(() => Boolean(utcDay.value || term.value || kind.value));
 const entries = computed(() => journalEntries(energy.events, props.today));
 const sortedEvents = computed(() => entries.value.filter(event =>
+  (!utcDay.value || (Number.isFinite(Date.parse(event.createdAt)) && new Date(event.createdAt).toISOString().startsWith(utcDay.value))) &&
   (!kind.value || event.kind === kind.value) &&
   (!term.value || event.type.toLowerCase().includes(term.value) || event.context.toLowerCase().includes(term.value))
 ));
 
-watch([term, kind], () => { limit.value = 12; });
+watch([term, kind, utcDay], () => { limit.value = 12; });
 
 function reset() {
+  utcDay.value = "";
   query.value = "";
   kind.value = "";
 }
@@ -78,6 +85,7 @@ function hasEffort(event: EnergyEvent): boolean {
 
 function dateMeta(createdAt: string): string {
   const date = new Date(createdAt);
+  if (utcDay.value) return date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
   if (props.today) return date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
   return Number.isNaN(date.getTime())
     ? "Дата не указана"

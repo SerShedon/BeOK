@@ -22,6 +22,8 @@
     <small aria-live="polite" class="day-detail">
       {{ selection ? describe(selection) : "Среднее влияние за неделю · " + average + "/5" }}
     </small>
+    <button v-if="selection && (selection.drainerCount || selection.restorerCount)" class="link"
+      @click="emit('day', selection.date)">Записи за этот день →</button>
   </section>
 </template>
 
@@ -30,6 +32,7 @@ import { computed, ref } from "vue";
 import type { DayCounts, EnergyInsights } from "../api/types";
 import { formatDate, formatNumber } from "../lib/format";
 
+const emit = defineEmits<{ day: [date: string] }>();
 const props = defineProps<{ insights: EnergyInsights }>();
 const selected = ref<string | null>(null);
 const weekday = new Intl.DateTimeFormat("ru-RU", { timeZone: "UTC", weekday: "short" });

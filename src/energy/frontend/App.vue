@@ -25,7 +25,7 @@
   <main>
     <div class="row title">
       <h1>{{ active }}</h1>
-      <small>{{ active === 'Неделя' ? period : formatDate(today, { weekday: "short", month: "long" }) }}</small>
+      <small v-if="!journalDay">{{ active === 'Неделя' ? period : formatDate(today, { weekday: "short", month: "long" }) }}</small>
     </div>
     <p v-if="authError" role="alert">{{ authError }}</p>
     <p v-if="energy.error && active !== 'План' && active !== 'Самооценка'" role="alert">
@@ -62,18 +62,18 @@
 
     <template v-if="isToday || active === 'Журнал'">
       <div class="row">
-        <h2>{{ isToday ? "События дня" : "Все события" }}</h2>
+        <h2>{{ isToday ? "События дня" : journalDay ? "События за день" : "Все события" }}</h2>
         <button class="link" @click="open('event')">＋ Добавить событие</button>
       </div>
       <p v-if="loadingEnergy" role="status">Загружаем записи…</p>
-      <JournalList v-else-if="!energy.error || energy.events.length" :key="active" :today="isToday ? today : undefined" />
+      <JournalList v-else-if="!energy.error || energy.events.length" :key="active" v-model:utc-day="journalDay" :today="isToday ? today : undefined" />
       <button v-if="isToday" class="link more" @click="navigate('Журнал')">Весь журнал →</button>
     </template>
     <template v-else-if="active === 'Неделя'">
       <p v-if="loadingEnergy" role="status">Загружаем обзор…</p>
       <template v-else-if="energy.insights">
         <template v-if="energy.insights.summary.drainerCount || energy.insights.summary.restorerCount">
-          <InsightsSection :insights="energy.insights" />
+          <InsightsSection :insights="energy.insights" @day="navigate('Журнал', $event)" />
         </template>
         <section v-else-if="!energy.error" class="adjustment">
           <h2>За эти семь дней записей пока нет</h2>
@@ -150,7 +150,9 @@ const period = computed(() => {
   return range ? formatPeriod(new Date(range.startAt), new Date(range.endAt)) : "За 7 дней";
 });
 
-function navigate(page: typeof active.value) {
+const journalDay = ref("");
+function navigate(page: typeof active.value, day = "") {
+  journalDay.value = day;
   active.value = page;
   notice.value = "";
   window.scrollTo(0, 0);
