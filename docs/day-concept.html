@@ -5,74 +5,121 @@
 <title>BeOK · Один день</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#faf9f5;color:#203f38;font:16px/1.5 "Segoe UI",Arial,sans-serif}
-main,header,footer{max-width:680px;width:92%;margin:auto}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#213c48,transparent 60%),#0d1821;color:#f6f4e9;font:16px/1.45 "Segoe UI",Arial,sans-serif;min-height:100vh}
+main,header,footer{max-width:750px;width:92%;margin:auto}
 header,.row,nav,.line{display:flex;gap:10px;align-items:center;justify-content:space-between}
-header{padding:20px 0;border-bottom:1px solid #dedfd6}
-strong.logo{font:700 26px Georgia}
-h1,h2{font:normal 36px/1.1 Georgia;margin:16px 0}
-h2{font-size:24px}
+header{padding:16px 0;border-bottom:1px solid #ffffff20}
+strong.logo{font:700 26px Georgia;color:#fff1ba}
+h1,h2{font:normal 34px/1.1 Georgia;margin:16px 0}
+h2{font-size:23px}
 p{margin:10px 0 18px}
-small,footer{color:#56685e;font-size:14px}
-button{font:inherit;font-size:15px;min-height:44px;cursor:pointer;border-radius:24px;background:transparent;color:#205646;font-weight:600;border:0;padding:9px 13px}
-button:hover,button[aria-pressed=true]{background:#e4eee5}
-button:focus-visible{outline:3px solid #994824}
-button.main{background:#205646;color:white;padding:12px 22px}
-.row{flex-wrap:wrap}
-nav{padding:3px;border:1px solid #dedfd6;border-radius:32px;gap:2px;background:#fffefa}
+small,footer{color:#adbfca;font-size:14px}
+button{font:inherit;font-size:15px;min-height:44px;cursor:pointer;border-radius:24px;background:transparent;color:#aff5d7;font-weight:600;border:0;padding:9px 13px}
+button:hover,button[aria-pressed=true]{background:#30504d}
+button:focus-visible,select:focus-visible{outline:3px solid #ffd47a;outline-offset:3px}
+button.main{background:#aff5d7;color:#132c2c;padding:12px 22px}
+.row,.line{flex-wrap:wrap}
+nav{padding:3px;border:1px solid #415864;border-radius:32px;gap:2px;background:#12212c}
 nav button{flex:1}
-.line{border-bottom:1px solid #dedfd6;padding:14px 0;flex-wrap:wrap}
-.hero{border-radius:24px;background:#e4eee5 url(../src/energy/frontend/landscape.svg) right bottom / auto 100% no-repeat;padding:28px}
-.hero p,.hero h2{max-width:58%}
-.hero h2{font-size:30px}
-.chip{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;border-radius:22px;background:#fffefa;padding:5px 12px}
-.wait{background:#f7e6dc;color:#873a19}
-.panel{padding:20px;margin-top:16px;border:1px solid #dedfd6;border-radius:20px;background:#fffefa}
+.line{border-bottom:1px solid #ffffff21;padding:14px 0}
+.panel{padding:18px;margin-top:16px;border:1px solid #37515e;border-radius:20px;background:#152733}
 .panel h2{margin:0 0 10px}
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:16px 0}
 .week button{border-radius:12px;padding:8px 0;line-height:1.8}
 .week b{display:block;font-size:18px}
-.week button[aria-pressed=true]{background:#205646;color:white}
-footer{padding:28px 0 100px}
-summary{cursor:pointer;padding:16px 0;color:#205646;font-weight:600}
-svg{width:18px;height:18px}
+.week button[aria-pressed=true]{background:#aff5d7;color:#193631}
+footer{padding:18px 0 110px}
+summary{cursor:pointer;padding:16px 0;color:#aff5d7;font-weight:600}
+select{font:inherit;max-width:100%;color:#fff;background:#193642;padding:10px;border:1px solid #68828e;border-radius:12px}
+.stats{display:flex;align-items:center;gap:16px;padding:8px 0 14px}
+.medal{display:grid;place-items:center;color:#ffde88;background:linear-gradient(145deg,#ffecad,#9a6723);width:58px;height:62px;clip-path:polygon(50% 0,99% 24%,99% 76%,50% 100%,1% 76%,1% 24%)}
+.medal b{display:grid;place-items:center;clip-path:inherit;width:53px;height:56px;background:radial-gradient(#5a4a2b,#182229);font-size:28px}
+.track{flex:1}
+.track b{color:#ffe19a}
+.meter{display:flex;gap:5px;margin:7px 0}
+.meter i{flex:1;height:8px;border-radius:5px;background:#40515b}
+.meter .lit{background:linear-gradient(90deg,#f6b952,#ffdf89);box-shadow:0 0 12px #ffc15e55}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tile{--h:10;position:relative;display:flex;align-items:center;flex-direction:column;justify-content:space-between;gap:6px;padding:13px 7px;border-radius:18px;background:radial-gradient(ellipse at 50% 20%,hsl(var(--h) 66% 35% / .55),transparent 75%),#211f2b;border:1px solid hsl(var(--h) 57% 53%);color:#ffd3c5;box-shadow:inset 0 0 24px #e04e2426,0 0 15px #e04e241c}
+.tile.good{--h:158;color:#bcffe2;background:radial-gradient(ellipse at 50% 18%,#1e6859,transparent 78%),#122c30;box-shadow:inset 0 0 28px #59f4ba0b;border-color:#3c8272}
+.tile.off{--h:210;filter:saturate(.1);opacity:.86}
+.tile svg{width:72px;height:72px;filter:drop-shadow(0 0 8px hsl(var(--h) 90% 55% / .54))}
+.tile b{font-size:18px;line-height:1.2}
+.tile span{font-size:14px;font-weight:500;color:#fff}
+.tile em{font-size:12px;font-style:normal;color:inherit}
+.tile:hover{transform:translateY(-2px);border-color:currentColor}
+.tile:active{transform:scale(.97)}
+.tile.bad:before{content:"";position:absolute;top:12px;right:12px;width:7px;height:7px;background:#ffad78;box-shadow:0 0 12px 3px #ff5829;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+.bad:before{animation:pulse 1.7s infinite alternate}
+@keyframes pulse{to{opacity:.45;box-shadow:0 0 5px #ff5829}}
+.pop svg{animation:reward .48s ease-out}
+@keyframes reward{45%{transform:scale(1.2) rotate(7deg);filter:drop-shadow(0 0 16px gold)}}}
+.caption{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:14px 0 9px}
+.caption b{font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+.feedback{min-height:46px;display:flex;align-items:center;justify-content:center;text-align:center;color:#ffdc8a;font-weight:600}
 @media(max-width:620px){
-nav{position:fixed;bottom:12px;left:4%;width:92%;z-index:1;box-shadow:0 4px 22px #203f381a}
-header{padding:12px 0}
-h1{font-size:30px}
-.hero{padding:20px;background-size:auto 105px;padding-bottom:102px}
-.hero h2,.hero p{max-width:none}
-.hero h2{font-size:26px}
+nav{position:fixed;bottom:12px;left:4%;width:92%;z-index:1;box-shadow:0 4px 22px #0006}
+header{padding:11px 0}
+h1{font-size:29px;margin:12px 0}
 button{padding:8px 10px}
+.grid{gap:6px}
+.tile{padding:10px 3px;border-radius:14px;gap:5px}
+.tile svg{width:52px;height:52px}
+.tile b{font-size:14px;overflow-wrap:anywhere}
+.tile span,.tile em{font-size:12px}
+.tile.bad:before{top:8px;right:8px;width:5px;height:5px}
+.caption small,.feedback{font-size:13px}
+.stats{padding:3px 0 6px;gap:10px}
+.track{font-size:14px}
 }
 </style>
 <header><strong class="logo">BeOK</strong><nav aria-label="Разделы"></nav><small>Макет · 16:30</small></header>
-<main></main>
+<div id="live" role="status" style="position:absolute;clip-path:inset(100%)"></div><main></main>
 <footer>Демонстрационные данные · 7–13 декабря<br>Изменения действуют до перезагрузки страницы.</footer>
 <script>
 const main=document.querySelector("main"), nav=document.querySelector("nav");
 const activities=[
-  ["Прогулка","Смена обстановки","Пройдитесь в удобном темпе.","5 мин"],
-  ["Пауза от экрана","Передышка","Отложите экран и посмотрите вдаль.","1 мин"],
-  ["Тренировка","Движение","Выберите привычный вид движения.","20 мин"],
+  ["Прогулка","Лёгкий шаг","Засиделся","5 мин","M16 41 30 13 44 41 30 35Z M30 26V48 M20 48H40"],
+  ["Без экрана","Ясный взгляд","Шум экрана","1 мин","M10 30Q30 4 50 30Q30 56 10 30Z M37 30A7 7 0 1 1 23 30A7 7 0 1 1 37 30"],
+  ["Перерыв","Второй ветер","Без паузы","2 мин","M13 25H41V34Q41 45 27 45Q13 45 13 34Z M41 26H45Q54 31 41 37 M23 19Q18 16 23 11 M32 19Q27 16 32 11 M12 49H44"],
+  ["Тренировка","Сила","Сила","20 мин","M11 22V38 M17 17V43 M23 30H37 M43 17V43 M49 22V38 M10 30H17 M43 30H50"],
+  ["Музыка","Ритм","Ритм","3 мин","M22 40V18L44 12V35 M22 25 44 19 M22 40A6 5 0 1 1 10 40A6 5 0 1 1 22 40 M44 35A6 5 0 1 1 32 35A6 5 0 1 1 44 35"],
+  ["Разговор","Поддержка","Поддержка","10 мин","M30 49C25 44 10 34 10 24C10 12 24 10 30 21C36 10 50 12 50 24C50 34 35 44 30 49Z M12 32H23L27 26 33 37 37 32H48"]
 ];
 const past=["done","skip","none","done","none","done"];
-const states=["wait","wait","wait"], reactions=["","",""];
+const states=["wait","wait","wait","done","done","done"], reactions=activities.map(()=>"");
 const days=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
 const labels={done:"Выполнено",skip:"Пропущено",none:"Нет записи",wait:"Ещё не отмечено"};
 const icons={done:"✓",skip:"–",none:"·",wait:"○"};
-const shield='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5Z"/><path d="m8 12 3 3 5-6"/></svg>';
-let section=0, day=6, activity=0, choosing=false;
+let section=0, day=6, activity=0, feedback="", pop=-1;
+function tile(i){
+  const [name,buff,loss,time,path]=activities[i], done=states[i]==="done", bad=i<3&&!done&&states[i]==="wait";
+  const color=bad?"#ffb07a":done?"#80ffca":"#b9cede";
+  const icon='<svg viewBox="0 0 60 60" aria-hidden="true" stroke="'+color+'" fill="none" stroke-linejoin="round" stroke-linecap="round">'+
+    '<path d="M30 2 54 15V45L30 58 6 45V15Z" opacity=".55" fill="#091c23" stroke-width="1.4"/>'+
+    '<path d="'+path+'" stroke-width="3.4"/><path d="M30 1 33 5 30 9 27 5Z" fill="'+color+'"/></svg>';
+  return button(icon+'<b>'+(done?buff:loss)+'</b><span>'+(done?"✓ ":"＋ ")+name+'</span><em>'+
+    (done?"Баф · до 00:00":states[i]==="skip"?"Пропущено":time+" · отметить")+'</em>',"mark"+i,
+    "tile "+(done?"good":bad?"bad":"off")+(i===pop?" pop":""),done);
+}
+function mark(i){
+  activity=i;
+  states[i]=states[i]==="done"?"wait":"done";
+  reactions[i]="";
+  pop=states[i]==="done"?i:-1;
+  feedback=pop===-1?"Отметка отменена · "+activities[i][0]:"✦ +10 XP · "+activities[i][1]+(i<3?" · Дебаф снят":"");
+}
 function button(label,action,cls="",pressed){
   return '<button class="'+cls+'" data-action="'+action+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+label+'</button>';
 }
 function render(){
   nav.innerHTML=["Сегодня","Журнал","План"].map((t,i)=>button(t,"nav"+i,"",section===i)).join("");
-  const [name,buff,desc,time]=activities[activity], status=states[activity];
+  const [name,buff]=activities[activity], status=states[activity];
   const week=[...(activity===0?past:Array(6).fill("none")),status];
   const heading=t=>'<div class="row"><h1>'+t+'</h1>'+button(section?"К сегодня":"13 декабря ›",section?"nav0":"nav1")+'</div>';
   if(section===1){
-    main.innerHTML=heading("Журнал")+'<div class="row"><h2>'+name+'</h2>'+button("Сменить действие","choose")+'</div>'+
+    main.innerHTML=heading("Журнал")+'<div class="row"><h2>'+name+'</h2>'+'<select id="activity" aria-label="Активность">'+activities.map(([title],i)=>'<option value="'+i+'" '+(i===activity?"selected":"")+'>'+title+'</option>').join("")+'</select>'+'</div>'+
       '<div class="week">'+days.map((d,i)=>button(d+" "+(7+i)+"<b>"+icons[week[i]]+"</b>","day"+i,"",day===i)).join("")+'</div>'+
       '<small>✓ Выполнено　– Пропущено　· Нет записи　○ Ожидает</small>'+
       '<div class="panel"><h2>'+(day===6?"Сегодня":day===5?"Вчера":days[day])+", "+(7+day)+' декабря</h2>'+
@@ -89,31 +136,38 @@ function render(){
       '<details><summary>Прошлые планы</summary>Заканчивать работу вовремя · 6 декабря</details>';
     return;
   }
-  const done=status==="done", skip=status==="skip";
+  const total=states.filter(s=>s==="done").length;
+  const pending=states.slice(0,3).filter(s=>s==="wait").length;
   main.innerHTML=heading("Сегодня")+
-    '<section class="hero"><span class="chip '+(status==="wait"?"wait":"")+'">'+
-    (done?shield+" Баф до полуночи":skip?"Пауза на сегодня":"◷ Дебаф · "+labels.wait)+'</span>'+
-    '<h2>'+(done?buff:skip?"Сегодня без напоминания":name)+'</h2><p>'+
-    (done?name+" · выполнено. Отметка уже в журнале.":skip?"Завтра можно попробовать снова.":desc+" "+time+".")+'</p>'+
-    (done||skip?button("Отменить отметку","undo"):button("Уже сделано","done","main")+button("Сегодня пропущу","skip"))+'</section>'+
-    (done?'<div class="panel"><strong>Как стало после?</strong><div class="row">'+["Легче","Так же","Тяжелее"].map((x,i)=>button(x,"feel"+i,"",x===reactions[activity])).join("")+'</div></div>':"")+
-    '<div class="line">'+button("История · "+name,"nav1")+button("Сменить действие","choose")+'</div>'+
-    (choosing?'<div class="panel"><h2>Сколько есть времени?</h2>'+[1,0,2].map(i=>button(activities[i][3]+" · "+activities[i][0],"activity"+i,"",activity===i)).join("<br>")+'</div>':"")+
-    '<h2>Контекст дня</h2><div class="line"><strong>Не выспался</strong><small>Отмечено в 08:15</small></div>'+
-    '<details><summary>Почему значки разные?</summary>Дебаф напоминает о выбранном действии. Баф отмечает сделанное. Самочувствие вы оцениваете сами, утренняя запись о сне остаётся в журнале.</details>';
+    '<div class="stats"><div class="medal"><b>✦</b></div><div class="track"><div class="row"><strong>Опыт за день</strong><b>'+total*10+' / 60 XP</b></div>'+
+    '<div class="meter">'+states.map((_,i)=>'<i class="'+(i<total?'lit':'')+'"></i>').join("")+'</div><small>Активных бафов · '+total+'　 Дебафов · '+pending+'</small></div></div>'+
+    '<div class="caption"><b style="color:#ffb592">'+(pending?"Дебафы · "+pending:"Дебафов нет")+'</b><small>Нажмите, что сделали</small></div>'+
+    '<div class="grid">'+[0,1,2].map(tile).join("")+'</div>'+
+    '<div class="caption"><b style="color:#93f4c8">Бафы · '+states.slice(3).filter(s=>s==="done").length+'</b><small>'+(states.slice(3).every(s=>s==="done")?"Активны до полуночи":"Отметьте сделанное")+'</small></div>'+
+    '<div class="grid">'+[3,4,5].map(tile).join("")+'</div>'+
+    '<div class="feedback">'+(total===6?"✦ Все шесть активностей выполнены!":feedback||"Каждое действие даёт 10 XP")+'</div>'+
+    '<small>Повторное нажатие отменяет отметку. XP — игровые очки, самочувствие оцениваете вы.</small>'+
+    (status==="done"?'<div class="panel"><strong>'+name+' · как стало после?</strong><div class="row">'+["Легче","Так же","Тяжелее"].map((x,i)=>button(x,"feel"+i,"",x===reactions[activity])).join("")+'</div></div>':"")+
+    '<div class="line">'+button("История · "+name,"nav1")+'<small>08:15 · Не выспался</small></div>'+
+    '<details><summary>Что сегодня пропустить?</summary>'+[0,1,2].filter(i=>states[i]!=="done").map(i=>button(activities[i][0]+(states[i]==="skip"?" · вернуть":" · пропустить"),"skip"+i)).join("")+
+    '<p>Пропуск гасит дебаф до завтра. Штрафов нет.</p></details>';
+  pop=-1;
 }
+document.addEventListener("change",e=>{
+  if(e.target.id==="activity"){activity=Number(e.target.value);render();document.querySelector("select").focus()}
+});
 document.addEventListener("click",e=>{
   const a=e.target.closest("button")?.dataset.action;
   if(!a)return;
   const n=Number(a.at(-1));
-  if(a.startsWith("nav")){section=n;day=6;choosing=false;window.scrollTo(0,0)}
+  if(a.startsWith("nav")){section=n;day=6;feedback="";window.scrollTo(0,0)}
   if(a.startsWith("day"))day=n;
-  if(a==="choose"){choosing=section===1||!choosing;section=0}
-  if(a.startsWith("activity")){activity=n;choosing=false;window.scrollTo(0,0)}
-  if(a==="walk"){states[0]=states[0]==="done"?"wait":"done";reactions[0]=""}
-  if(a==="done"||a==="skip"||a==="undo"){states[activity]=a==="undo"?"wait":a;reactions[activity]=""}
+  if(a.startsWith("mark"))mark(n);
+  if(a==="walk")mark(0);
+  if(a.startsWith("skip")){states[n]=states[n]==="skip"?"wait":"skip";feedback=activities[n][0]+" · "+labels[states[n]]}
   if(a.startsWith("feel"))reactions[activity]=["Легче","Так же","Тяжелее"][n];
   render();
+  document.querySelector("#live").textContent=feedback;
   [...document.querySelectorAll("button")].find(b=>b.dataset.action===a)?.focus({preventScroll:true});
 });
 render();
