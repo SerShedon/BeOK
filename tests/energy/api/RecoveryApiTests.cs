@@ -84,7 +84,7 @@ public sealed class RecoveryApiTests(PostgresApiFixture fixture)
     }
 
     [Fact]
-    public async Task Check_in_adapts_plan_and_records_history()
+    public async Task Check_in_suggests_changes_without_removing_steps()
     {
         await fixture.ResetAsync();
         var created = await CreatePlanAsync("План", 7,
@@ -104,11 +104,11 @@ public sealed class RecoveryApiTests(PostgresApiFixture fixture)
         submission.Should().NotBeNull();
         submission!.Plan.LoadScore.Should().BeLessThanOrEqualTo(baseline!.LoadScore);
         submission.Plan.DailyAdjustment.Should().NotBeNull();
-        submission.Plan.DailyAdjustment!.Note.Should().Contain("Нагрузка снижена");
+        submission.Plan.DailyAdjustment!.Note.Should().Contain("Можно упростить");
 
         var history = await fixture.Client.GetFromJsonAsync<List<CheckInDto>>("/api/recovery-checkins", JsonOptions);
         history.Should().ContainSingle().Which.LoadScore.Should().Be(submission.Plan.LoadScore);
-        submission.CheckIn.LoadScore.Should().BeLessThan(baseline.LoadScore);
+        submission.CheckIn.LoadScore.Should().Be(baseline.LoadScore);
         var next = await fixture.Client.PostAsJsonAsync("/api/recovery-checkins", new
         {
             energy = 5,

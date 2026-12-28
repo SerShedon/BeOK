@@ -7,7 +7,7 @@
       <strong>Нагрузка · {{ plan.loadScore }}</strong>
       <template v-if="plan.dailyAdjustment">
         <small>По отметке за {{ formatDate(new Date(plan.dailyAdjustment.checkInAt)) }}</small>
-        <p>{{ plan.dailyAdjustment.note }}</p>
+        <p v-if="plan.loadScore === plan.dailyAdjustment.baselineLoad">{{ plan.dailyAdjustment.note }}</p>
       </template>
     </div>
     <PlanSteps :key="plan.id + plan.today" :plan="plan" />

@@ -38,18 +38,21 @@
 
     <section v-if="isToday" class="hero">
       <div class="copy">
-        <small>План на день</small>
+        <small>{{ recovery.plan ? "План восстановления" : "Журнал энергии" }}</small>
         <template v-if="loading || recovery.error">
           <h2>{{ loading ? 'Загружаем план…' : 'План недоступен' }}</h2>
         </template>
         <template v-else-if="!recovery.plan">
-          <h2>С чего начнём?</h2>
-          <p>Выберите одну цель и небольшие шаги. С планом можно отмечать состояние и менять нагрузку.</p>
-          <button class="primary-button" @click="open('plan')">Создать план</button>
+          <h2>Что сегодня повлияло на ваши силы?</h2>
+          <p>Запишите, что утомило или помогло восстановиться. За неделю вы увидите, что повторяется.</p>
+          <button class="primary-button" @click="open('event')">＋ Добавить событие</button>
+          <p>Хотите попробовать поменять привычки? План восстановления поможет выбрать цель и отмечать небольшие шаги каждый день.</p>
+          <button class="link" @click="open('plan')">Создать план</button>
         </template>
         <template v-else-if="latest">
           <h2>Состояние отмечено</h2>
           <p>Энергия {{ latest.energy }}/5 · Стресс {{ latest.stress }}/5</p>
+          <p v-if="latest.suggestSimplification && recovery.plan.loadScore === latest.baselineLoad">В плане можно выбрать, что оставить на сегодня.</p>
           <button class="primary-button" @click="navigate('План')">Посмотреть план</button>
         </template>
         <template v-else>
@@ -63,7 +66,7 @@
     <template v-if="isToday || active === 'Журнал'">
       <div class="row">
         <h2>{{ isToday ? "События дня" : journalDay ? "События за день" : "Все события" }}</h2>
-        <button class="link" @click="open('event')">＋ Добавить событие</button>
+        <button v-if="!isToday || recovery.plan || recovery.error" class="link" @click="open('event')">＋ Добавить событие</button>
       </div>
       <p v-if="loadingEnergy" role="status">Загружаем записи…</p>
       <JournalList v-else-if="!energy.error || energy.events.length" :key="active" v-model:utc-day="journalDay" @repeat="open('event', $event)" @edit="open('edit', $event)" :today="isToday ? today : undefined" />

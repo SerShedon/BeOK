@@ -33,7 +33,11 @@ public sealed class RecoveryPlanController : ControllerBase
     public async Task<ActionResult<RecoveryPlanResponse>> Day(Guid id, DayChoice request, CancellationToken token)
     {
         var result = await _recoveryPlanService.SetDayAsync(id, request, token);
-        if (result.NotFound) return NotFound();
+        if (result.NotFound)
+        {
+            return NotFound();
+        }
+
         return result.IsValid ? Ok(result.Plan) : BadRequest(BuildProblem(result.Errors));
     }
 
@@ -41,7 +45,11 @@ public sealed class RecoveryPlanController : ControllerBase
     public async Task<ActionResult<RecoveryPlanResponse>> Edit(Guid id, CreateRecoveryPlanRequest request, CancellationToken token)
     {
         var result = await _recoveryPlanService.EditAsync(id, request, token);
-        if (result.NotFound) return NotFound();
+        if (result.NotFound)
+        {
+            return NotFound();
+        }
+
         return result.IsValid ? Ok(result.Plan) : BadRequest(BuildProblem(result.Errors));
     }
 

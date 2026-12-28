@@ -28,16 +28,26 @@ test("create a plan and reduce load after check-in", async ({ page }) => {
   await expect(form).toBeHidden();
   await page.reload();
   await button(page, "План").click();
-  await expect(page.getByText(/Нагрузка снижена/)).toBeVisible();
+  await expect(page.getByText("Нагрузка · 6")).toBeVisible();
+  await button(page, "Упростить план на сегодня").click();
+  await page.getByLabel("Важная задача").uncheck();
+  await button(page, "Сохранить на сегодня").click();
+  await expect(page.getByText("Упрощено до конца дня")).toBeVisible();
+  await page.reload();
+  await button(page, "План").click();
+  await expect(page.getByLabel("Важная задача")).toHaveCount(0);
+  await expect(page.getByLabel("Перерыв между встречами")).toBeVisible();
   await expect(page.getByText("Нагрузка · 4")).toBeVisible();
   await expect(history.getByText(/Перегруз/)).toBeVisible();
+  await button(page, "Вернуть все шаги").click();
+  await expect(page.getByLabel("Важная задача")).toBeVisible();
   await button(page, "Отметить состояние").click();
   await form.getByLabel("Энергия сегодня").press("End");
   await form.getByLabel("Стресс сегодня").press("Home");
   await button(form, "Отметить состояние").click();
   await expect(history.locator("tbody")).toHaveCount(2);
   await expect(history.locator("tbody").first().locator("tr").first().locator("td")).toHaveText(["5", "1", "6"]);
-  await expect(history.locator("tbody").last().locator("tr").first().locator("td").last()).toHaveText("4");
+  await expect(history.locator("tbody").last().locator("tr").first().locator("td").last()).toHaveText("6");
 });
 
 test("history, keyboard and validation after a failed save", async ({ page }) => {
@@ -86,7 +96,7 @@ for (const [profile, energy] of [["busy", 2], ["recovery", 5]]) {
     await openProfile(page, profile);
     await expect(page.getByText(new RegExp("Энергия " + energy + "/5"))).toBeVisible();
     await button(page, "Посмотреть план").click();
-    await expect(page.getByText(profile === "busy" ? /Нагрузка снижена/ : /без увеличения нагрузки/)).toBeVisible();
+    await expect(page.getByText(profile === "busy" ? /Можно упростить/ : /без увеличения нагрузки/)).toBeVisible();
   });
 }
 

@@ -85,6 +85,7 @@ export interface DailyAdjustment {
   progress: CheckInProgress;
   overload: boolean;
   baselineLoad: number;
+  suggestSimplification: boolean;
 }
 
 export interface ArchivedPlan {

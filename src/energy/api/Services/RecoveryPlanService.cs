@@ -146,10 +146,11 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
             Energy = request.Energy,
             Stress = request.Stress,
             Progress = progress,
-            Overload = request.Overload,
+            Overload = request.Overload || progress == RecoveryProgress.OffTrack,
             CreatedAt = _clock.GetUtcNow(),
         };
 
+        checkIn.LoadAtCheckIn = PlanLoadAdapter.LoadForDay(plan, plan.LocalDay(checkIn.CreatedAt));
         _dbContext.RecoveryCheckIns.Add(checkIn);
         await _dbContext.SaveChangesAsync(cancellationToken);
 
@@ -177,7 +178,7 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
             .ThenByDescending(item => item.Id)
             .ToListAsync(cancellationToken);
 
-        return checkIns.Select(item => ToCheckInResponse(item, item.LoadAtCheckIn ?? Adapt(plan, item).LoadScore)).ToList();
+        return checkIns.Select(item => ToCheckInResponse(item, PlanLoadAdapter.HistoricalLoad(plan, item))).ToList();
     }
 
     private async Task<RecoveryPlan?> GetActivePlanAsync(CancellationToken cancellationToken)
@@ -195,16 +196,24 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
     {
         var plan = await GetActivePlanAsync(token);
         if (plan is null || plan.Id != id)
+        {
             return new RecoveryPlanCreationOutcome(null, new Dictionary<string, string[]>()) { NotFound = true };
+        }
 
         var validation = RecoveryPlanFactory.Create(request.GoalText, plan.HorizonDays, request.CriteriaText,
             request.Priorities, request.Practices);
-        if (!validation.IsValid) return new(null, validation.Errors);
+        if (!validation.IsValid)
+        {
+            return new(null, validation.Errors);
+        }
 
         var entries = await _dbContext.RecoveryCheckIns
             .Where(c => c.OwnerId == plan.OwnerId && c.RecoveryPlanId == id && c.LoadAtCheckIn == null)
             .ToListAsync(token);
-        foreach (var entry in entries) entry.LoadAtCheckIn = Adapt(plan, entry).LoadScore;
+        foreach (var entry in entries)
+        {
+            entry.LoadAtCheckIn = PlanLoadAdapter.HistoricalLoad(plan, entry);
+        }
 
         var log = plan.Log ?? new PlanLog([], []);
         var old = new PlanVersion(_clock.GetUtcNow(), plan.GoalText, plan.CriteriaText,
@@ -217,7 +226,10 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
         plan.Practices = [.. data.Practices];
         plan.LoadScore = data.LoadScore;
         if (!await SaveChangesAsync(token))
+        {
             return new(null, new Dictionary<string, string[]> { ["plan"] = ["План изменился. Обновите страницу."] });
+        }
+
         return new(BuildResponse(plan, await GetLatestCheckInAsync(id, token)), validation.Errors);
     }
 
@@ -225,7 +237,9 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
     {
         var plan = await GetActivePlanAsync(token);
         if (plan is null || plan.Id != id)
+        {
             return new RecoveryPlanCreationOutcome(null, new Dictionary<string, string[]>()) { NotFound = true };
+        }
 
         var log = plan.Log ?? new PlanLog([], []);
         var today = plan.LocalDay(_clock.GetUtcNow());
@@ -243,14 +257,21 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
         var day = new PlanDay(today, done, request.Hidden);
         plan.Log = log with { Days = [day, .. log.Days.Where(d => d.Date != today)] };
         if (!await SaveChangesAsync(token))
+        {
             return new(null, new Dictionary<string, string[]> { ["day"] = ["План изменился. Обновите страницу."] });
+        }
+
         return new(BuildResponse(plan, await GetLatestCheckInAsync(id, token)), new Dictionary<string, string[]>());
     }
 
     public async Task<bool> FinishAsync(Guid id, CancellationToken token)
     {
         var plan = await GetActivePlanAsync(token);
-        if (plan is null || plan.Id != id) return false;
+        if (plan is null || plan.Id != id)
+        {
+            return false;
+        }
+
         plan.IsActive = false;
         plan.ClosedAt = _clock.GetUtcNow();
         plan.CloseReason = "finished";
@@ -277,7 +298,11 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
         var all = await _dbContext.RecoveryPlans.AsNoTracking().Where(x => x.OwnerId == owner)
             .OrderByDescending(x => x.CreatedAt).ToListAsync(token);
         var plans = all.Where(x => !x.IsActive || x.Expired(now)).ToList();
-        if (plans.Count == 0) return [];
+        if (plans.Count == 0)
+        {
+            return [];
+        }
+
         var ids = plans.Select(x => x.Id).ToArray();
         var entries = await _dbContext.RecoveryCheckIns.AsNoTracking()
             .Where(x => x.OwnerId == owner && ids.Contains(x.RecoveryPlanId))
@@ -286,7 +311,7 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
         return plans.Select(p => new ArchivedPlan(BuildResponse(p, null),
             p.IsActive ? "expired" : p.CloseReason ?? "replaced",
             p.ClosedAt is null || p.CloseReason == "expired" ? p.EndDate : p.LocalDay(p.ClosedAt.Value),
-            grouped[p.Id].Select(x => ToCheckInResponse(x, x.LoadAtCheckIn ?? Adapt(p, x).LoadScore)).ToList())).ToList();
+            grouped[p.Id].Select(x => ToCheckInResponse(x, PlanLoadAdapter.HistoricalLoad(p, x))).ToList())).ToList();
     }
 
     private async Task<RecoveryCheckIn?> GetLatestCheckInAsync(Guid planId, CancellationToken cancellationToken)
@@ -304,7 +329,14 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
     {
         var today = plan.LocalDay(_clock.GetUtcNow());
         return Describe(plan, latestCheckIn is not null && plan.LocalDay(latestCheckIn.CreatedAt) == today ? latestCheckIn : null)
-            with { Id = plan.Id, Today = today, EndDate = plan.EndDate, Log = plan.Log ?? new([], []) };
+            with
+        {
+            Id = plan.Id,
+            Today = today,
+            EndDate = plan.EndDate,
+            Log = plan.Log ?? new([], []),
+            LoadScore = PlanLoadAdapter.LoadForDay(plan, today),
+        };
     }
 
     private static RecoveryPlanResponse Describe(RecoveryPlan plan, RecoveryCheckIn? latestCheckIn)
@@ -320,38 +352,13 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
             return new RecoveryPlanResponse(goal, plan.Priorities, plan.Practices, plan.LoadScore, null);
         }
 
-        var adapted = Adapt(plan, latestCheckIn);
+        var suggest = PlanLoadAdapter.SuggestSimplification(latestCheckIn.Energy, latestCheckIn.Stress,
+            latestCheckIn.Progress, latestCheckIn.Overload);
         var adjustment = new DailyAdjustmentResponse(
-            adapted.DailyAdjustment.Note,
-            adapted.DailyAdjustment.CheckInAt,
-            adapted.DailyAdjustment.Energy,
-            adapted.DailyAdjustment.Stress,
-            adapted.DailyAdjustment.Progress,
-            adapted.DailyAdjustment.Overload,
-            adapted.DailyAdjustment.BaselineLoad);
-
-        return new RecoveryPlanResponse(goal, adapted.Priorities, adapted.Practices, adapted.LoadScore, adjustment);
-    }
-
-    private static AdaptedPlan Adapt(RecoveryPlan plan, RecoveryCheckIn latestCheckIn)
-    {
-        var planData = new RecoveryPlanData
-        {
-            GoalText = plan.GoalText,
-            HorizonDays = plan.HorizonDays,
-            CriteriaText = plan.CriteriaText,
-            Priorities = plan.Priorities,
-            Practices = plan.Practices,
-            LoadScore = plan.LoadScore,
-        };
-
-        return PlanLoadAdapter.Adapt(
-            planData,
-            latestCheckIn.Energy,
-            latestCheckIn.Stress,
-            latestCheckIn.Progress.ToApiValue(),
-            latestCheckIn.Overload,
-            latestCheckIn.CreatedAt);
+            suggest ? "Можно упростить план на сегодня." : "План оставлен без увеличения нагрузки.",
+            latestCheckIn.CreatedAt, latestCheckIn.Energy, latestCheckIn.Stress,
+            latestCheckIn.Progress.ToApiValue(), latestCheckIn.Overload, plan.LoadScore, suggest);
+        return new RecoveryPlanResponse(goal, plan.Priorities, plan.Practices, plan.LoadScore, adjustment);
     }
 
     private static RecoveryCheckInResponse ToCheckInResponse(RecoveryCheckIn checkIn, int loadScore)

@@ -4,7 +4,7 @@ export const button = (scope, name) => scope.getByRole("button", { name, exact: 
 
 export async function openProfile(page, profile) {
   await page.goto("/?profile=" + profile);
-  await expect(page.getByRole("heading", { name: "Сегодня" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Сегодня", exact: true })).toBeVisible();
   await expect(page.getByText(/Загружаем (план|записи)/)).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
 }

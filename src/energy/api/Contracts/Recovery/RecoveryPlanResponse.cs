@@ -24,14 +24,14 @@ public sealed record RecoveryPlanResponse
     /// <summary>Gets the recovery goal details.</summary>
     public RecoveryGoalResponse Goal { get; }
 
-    /// <summary>Gets the priorities for the day (reduced after a disruptive check-in).</summary>
+    /// <summary>Gets the priorities for the day before daily choices.</summary>
     public IReadOnlyList<string> Priorities { get; }
 
-    /// <summary>Gets the practices for the day (reduced after a disruptive check-in).</summary>
+    /// <summary>Gets the practices for the day before daily choices.</summary>
     public IReadOnlyList<string> Practices { get; }
 
     /// <summary>Gets the current load score.</summary>
-    public int LoadScore { get; }
+    public int LoadScore { get; init; }
 
     /// <summary>Gets the daily adjustment, or null when there is no check-in yet.</summary>
     public DailyAdjustmentResponse? DailyAdjustment { get; }
@@ -50,7 +50,8 @@ public sealed record DailyAdjustmentResponse(
     int Stress,
     string Progress,
     bool Overload,
-    int BaselineLoad);
+    int BaselineLoad,
+    bool SuggestSimplification);
 
 public sealed record DayChoice(DateOnly Date, string[] Done, string[] Hidden);
 

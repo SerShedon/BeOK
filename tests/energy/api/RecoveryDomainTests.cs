@@ -89,56 +89,14 @@ public sealed class RecoveryDomainTests
         result.Errors.Should().ContainKey("horizonDays");
     }
 
-    [Fact]
-    public void Check_in_reduces_load_without_increasing_it()
+    [Theory]
+    [InlineData(1, 3, RecoveryProgress.OnTrack, false, true)]
+    [InlineData(3, 4, RecoveryProgress.OnTrack, false, true)]
+    [InlineData(3, 3, RecoveryProgress.OffTrack, false, true)]
+    [InlineData(3, 3, RecoveryProgress.Partial, true, true)]
+    [InlineData(3, 3, RecoveryProgress.Partial, false, false)]
+    public void Suggests_a_lighter_day(int energy, int stress, RecoveryProgress progress, bool overload, bool expected)
     {
-        var plan = CreatePlan(
-            priorities: ["Одна ключевая задача", "Буфер между встречами", "Окно без уведомлений"],
-            practices: ["Пауза в обед", "Короткая прогулка", "Дыхание"]);
-
-        var adapted = PlanLoadAdapter.Adapt(
-            plan,
-            energy: 1,
-            stress: 5,
-            progress: "off-track",
-            overload: true,
-            checkInAt: new DateTimeOffset(2026, 11, 24, 18, 0, 0, TimeSpan.Zero));
-
-        adapted.LoadScore.Should().BeLessThanOrEqualTo(plan.LoadScore);
-        adapted.Priorities.Count.Should().BeLessThanOrEqualTo(plan.Priorities.Count);
-        adapted.Practices.Count.Should().BeLessThanOrEqualTo(plan.Practices.Count);
-        adapted.DailyAdjustment.Note.Should().Contain("Нагрузка снижена");
-    }
-
-    [Fact]
-    public void Normal_check_in_keeps_load_unchanged()
-    {
-        var plan = CreatePlan(priorities: ["Приоритет 1", "Приоритет 2"], practices: ["Практика 1", "Практика 2"]);
-
-        var adapted = PlanLoadAdapter.Adapt(
-            plan,
-            energy: 3,
-            stress: 3,
-            progress: "on-track",
-            overload: false,
-            checkInAt: new DateTimeOffset(2026, 11, 24, 18, 0, 0, TimeSpan.Zero));
-
-        adapted.LoadScore.Should().Be(plan.LoadScore);
-        adapted.DailyAdjustment.Note.Should().Contain("без увеличения нагрузки");
-    }
-
-    private static RecoveryPlanData CreatePlan(
-        IReadOnlyList<string> priorities,
-        IReadOnlyList<string> practices)
-    {
-        return new RecoveryPlanData
-        {
-            GoalText = "Сохранить управляемый день",
-            HorizonDays = 7,
-            CriteriaText = "5 дней с плановыми паузами",
-            Priorities = priorities,
-            Practices = practices,
-            LoadScore = priorities.Count * 2 + practices.Count,
-        };
+        PlanLoadAdapter.SuggestSimplification(energy, stress, progress, overload).Should().Be(expected);
     }
 }

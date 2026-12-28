@@ -101,9 +101,9 @@ public sealed class RecoveryPlanServiceTests
 
         outcome.IsValid.Should().BeTrue();
         outcome.Submission.Should().NotBeNull();
-        outcome.Submission!.Plan.LoadScore.Should().BeLessThanOrEqualTo(baselineLoad);
+        outcome.Submission!.Plan.LoadScore.Should().Be(baselineLoad);
         outcome.Submission.Plan.DailyAdjustment.Should().NotBeNull();
-        outcome.Submission.Plan.DailyAdjustment!.Note.Should().Contain("Нагрузка снижена");
+        outcome.Submission.Plan.DailyAdjustment!.Note.Should().Contain("Можно упростить");
         (await dbContext.RecoveryCheckIns.CountAsync()).Should().Be(1);
     }
 
@@ -149,7 +149,7 @@ public sealed class RecoveryPlanServiceTests
         var choice = new DayChoice(plan.Today, ["p:Приоритет 1"], ["r:Практика 2"]);
         (await other.SetDayAsync(plan.Id, choice, default)).NotFound.Should().BeTrue();
         (await service.SetDayAsync(plan.Id, choice with { Hidden = choice.Done }, default)).IsValid.Should().BeFalse();
-        (await service.SetDayAsync(plan.Id, choice, default)).IsValid.Should().BeTrue();
+        (await service.SetDayAsync(plan.Id, choice, default)).Plan!.LoadScore.Should().Be(8);
         (await service.SetDayAsync(plan.Id, choice with { Done = [] }, default)).Plan!.Log.Days.Single().Done.Should().BeEmpty();
         await service.SetDayAsync(plan.Id, choice, default);
         clock.Now = clock.Now.AddMinutes(1);

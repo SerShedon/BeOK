@@ -25,7 +25,7 @@
       </select>
     </div>
 
-    <div class="field checkbox-field">
+    <div v-if="progress !== 'off-track'" class="field checkbox-field">
       <label>
         <input v-model="overload" type="checkbox" name="overload" />
         Было ощущение перегруза
