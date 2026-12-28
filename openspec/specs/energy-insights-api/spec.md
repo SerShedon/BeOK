@@ -86,3 +86,10 @@ API ДОЛЖЕН возвращать массив `days` с семью UTC-да
 #### Scenario: Update and clear
 - **WHEN** клиент получает actions, каждый элемент содержит actionKey и rating (null, helped, neutral или worse)
 - **THEN** POST /api/energy-insights/feedback с полями actionKey и rating заменяет отметку текущей идеи, DELETE /api/energy-insights/feedback/{key} удаляет её. Успех возвращает 204, неизвестная оценка — 400, устаревшая идея при записи — 409.
+
+### Requirement: Compare adjacent weeks
+Обзор SHALL сравнивать количество событий обоих типов за текущие и предыдущие семь дней UTC.
+
+#### Scenario: Sparse weeks
+- **WHEN** в одном периоде нет записей
+- **THEN** явно указано отсутствие данных, разница не вычисляется, прошлые события не попадают в текущие рекомендации
