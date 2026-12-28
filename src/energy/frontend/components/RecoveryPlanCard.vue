@@ -10,16 +10,14 @@
         <p>{{ plan.dailyAdjustment.note }}</p>
       </template>
     </div>
-    <h3>Приоритеты</h3>
-    <ul><li v-for="item in plan.priorities" :key="item">{{ item }}</li></ul>
-    <h3>Восстановление</h3>
-    <ul><li v-for="item in plan.practices" :key="item">{{ item }}</li></ul>
+    <PlanSteps :key="plan.id + plan.today" :plan="plan" />
     <PlanLog :plan="plan" />
   </section>
   <EmptyState v-else message="Выберите одну цель и несколько простых шагов. После этого можно будет отмечать состояние." />
 </template>
 
 <script setup lang="ts">
+import PlanSteps from "./PlanSteps.vue";
 import PlanLog from "./PlanLog.vue";
 import EmptyState from "./EmptyState.vue";
 import type { RecoveryPlan } from "../api/types";

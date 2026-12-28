@@ -89,13 +89,20 @@ public sealed class BeOkDbContext(DbContextOptions<BeOkDbContext> options) : DbC
         entity.HasIndex(item => item.CreatedAt);
     }
 
+    // Logs are replaced as a whole. Array reference equality cannot detect equivalent snapshots.
+    private static string SerializeLog(PlanLog? log) => System.Text.Json.JsonSerializer.Serialize(log);
+
     private static void ConfigureRecoveryPlan(ModelBuilder modelBuilder)
     {
         var entity = modelBuilder.Entity<RecoveryPlan>();
         entity.Property(x => x.Log).HasColumnType("jsonb").HasConversion(
             log => System.Text.Json.JsonSerializer.Serialize(log, System.Text.Json.JsonSerializerOptions.Default),
             json => System.Text.Json.JsonSerializer.Deserialize<PlanLog>(json, System.Text.Json.JsonSerializerOptions.Default))
-            .IsConcurrencyToken();
+            .IsConcurrencyToken()
+            .Metadata.SetValueComparer(new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<PlanLog?>(
+                (a, b) => SerializeLog(a) == SerializeLog(b),
+                log => SerializeLog(log).GetHashCode(),
+                log => log));
         entity.Property(x => x.IsActive).IsConcurrencyToken();
         entity.ToTable("recovery_plans", table =>
         {

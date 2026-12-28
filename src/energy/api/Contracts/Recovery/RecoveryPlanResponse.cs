@@ -52,5 +52,7 @@ public sealed record DailyAdjustmentResponse(
     bool Overload,
     int BaselineLoad);
 
+public sealed record DayChoice(DateOnly Date, string[] Done, string[] Hidden);
+
 public sealed record ArchivedPlan(RecoveryPlanResponse Plan, string Reason, DateOnly EndedOn,
     IReadOnlyList<RecoveryCheckInResponse> CheckIns);

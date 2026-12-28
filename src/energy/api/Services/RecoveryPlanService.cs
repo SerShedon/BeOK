@@ -221,6 +221,32 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
         return new(BuildResponse(plan, await GetLatestCheckInAsync(id, token)), validation.Errors);
     }
 
+    public async Task<RecoveryPlanCreationOutcome> SetDayAsync(Guid id, DayChoice request, CancellationToken token)
+    {
+        var plan = await GetActivePlanAsync(token);
+        if (plan is null || plan.Id != id)
+            return new RecoveryPlanCreationOutcome(null, new Dictionary<string, string[]>()) { NotFound = true };
+
+        var log = plan.Log ?? new PlanLog([], []);
+        var today = plan.LocalDay(_clock.GetUtcNow());
+        var keys = plan.Priorities.Select(x => "p:" + x).Concat(plan.Practices.Select(x => "r:" + x)).ToHashSet();
+        var selected = request.Done.Concat(request.Hidden).ToArray();
+        if (request.Date != today || selected.Any(k => !keys.Contains(k)) ||
+            selected.Distinct().Count() != selected.Length || request.Hidden.Length >= keys.Count)
+        {
+            return new(null, new Dictionary<string, string[]> { ["day"] = ["Проверьте дату и оставьте хотя бы один шаг."] });
+        }
+
+        // Preserve work completed before a same-day edit removed or renamed a step.
+        var old = log.Days.FirstOrDefault(d => d.Date == today);
+        var done = request.Done.Concat((old?.Done ?? []).Except(keys)).ToArray();
+        var day = new PlanDay(today, done, request.Hidden);
+        plan.Log = log with { Days = [day, .. log.Days.Where(d => d.Date != today)] };
+        if (!await SaveChangesAsync(token))
+            return new(null, new Dictionary<string, string[]> { ["day"] = ["План изменился. Обновите страницу."] });
+        return new(BuildResponse(plan, await GetLatestCheckInAsync(id, token)), new Dictionary<string, string[]>());
+    }
+
     public async Task<bool> FinishAsync(Guid id, CancellationToken token)
     {
         var plan = await GetActivePlanAsync(token);

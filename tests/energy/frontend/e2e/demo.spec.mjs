@@ -380,6 +380,21 @@ test("weekly comparison distinguishes missing history from zero change", async (
   }
 });
 
+test("daily steps can be marked without a check-in and undone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openProfile(page, "recovery");
+  await button(page, "План").click();
+  const step = page.locator(".plan").getByRole("checkbox").first();
+  await step.check();
+  await page.getByText("Выполнено по дням").click();
+  await page.reload();
+  await button(page, "План").click();
+  await expect(step).toBeChecked();
+  await step.uncheck();
+  await expect(page.getByText("Выполнено по дням")).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
 test("edit keeps check-ins, old load and previous plan version", async ({ page }) => {
   await openProfile(page, "month");
   await button(page, "План").click();

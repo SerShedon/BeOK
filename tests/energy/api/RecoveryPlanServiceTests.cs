@@ -138,6 +138,28 @@ public sealed class RecoveryPlanServiceTests
         history[1].Energy.Should().Be(3);
     }
 
+    [Fact]
+    public async Task Daily_choices_are_owner_scoped_reversible_and_expire()
+    {
+        await using var db = CreateDbContext();
+        var clock = new TestClock();
+        var service = new RecoveryPlanService(db, new FixedCurrentUser(OwnerId), clock);
+        var other = new RecoveryPlanService(db, new FixedCurrentUser(Guid.NewGuid()), clock);
+        var plan = (await service.CreateAsync(ValidPlan("Цель") with { TimeZoneId = "Europe/Moscow" }, default)).Plan!;
+        var choice = new DayChoice(plan.Today, ["p:Приоритет 1"], ["r:Практика 2"]);
+        (await other.SetDayAsync(plan.Id, choice, default)).NotFound.Should().BeTrue();
+        (await service.SetDayAsync(plan.Id, choice with { Hidden = choice.Done }, default)).IsValid.Should().BeFalse();
+        (await service.SetDayAsync(plan.Id, choice, default)).IsValid.Should().BeTrue();
+        (await service.SetDayAsync(plan.Id, choice with { Done = [] }, default)).Plan!.Log.Days.Single().Done.Should().BeEmpty();
+        await service.SetDayAsync(plan.Id, choice, default);
+        clock.Now = clock.Now.AddMinutes(1);
+        (await service.SetDayAsync(plan.Id, choice, default)).IsValid.Should().BeFalse();
+        var next = await service.GetActiveAsync(default);
+        next!.Today.Should().Be(plan.Today.AddDays(1));
+        next.Log.Days.Single().Done.Should().Equal(choice.Done);
+        next.LoadScore.Should().Be(plan.LoadScore);
+    }
+
     private sealed class TestClock : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = DateTimeOffset.Parse("2026-12-01T20:59:00Z");

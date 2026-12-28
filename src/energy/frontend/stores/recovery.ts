@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
-import { editPlan, createCheckIn, createRecoveryPlan, loadCheckIns, loadRecoveryPlan } from "../api/client";
+import { setPlanDay, editPlan, createCheckIn, createRecoveryPlan, loadCheckIns, loadRecoveryPlan } from "../api/client";
 import type {
   CreateCheckInPayload,
   RecoveryCheckIn,
@@ -46,5 +46,12 @@ export const useRecoveryStore = defineStore("recovery", () => {
     checkIns.value = [submission.checkIn, ...checkIns.value];
   }
 
-  return { plan, checkIns, error, refreshRecovery, savePlan, submitCheckIn };
+  async function setDay(current: RecoveryPlan, done: string[], hidden: string[]) {
+    const updated = await setPlanDay(current.id, current.today, done, hidden);
+    if (!updated || plan.value?.id !== current.id) return;
+    revision++;
+    plan.value = updated;
+  }
+
+  return { setDay, plan, checkIns, error, refreshRecovery, savePlan, submitCheckIn };
 });

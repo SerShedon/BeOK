@@ -29,6 +29,14 @@ public sealed class RecoveryPlanController : ControllerBase
         return Ok(plan);
     }
 
+    [HttpPost("{id:guid}/day")]
+    public async Task<ActionResult<RecoveryPlanResponse>> Day(Guid id, DayChoice request, CancellationToken token)
+    {
+        var result = await _recoveryPlanService.SetDayAsync(id, request, token);
+        if (result.NotFound) return NotFound();
+        return result.IsValid ? Ok(result.Plan) : BadRequest(BuildProblem(result.Errors));
+    }
+
     [HttpPost("{id:guid}/edit")]
     public async Task<ActionResult<RecoveryPlanResponse>> Edit(Guid id, CreateRecoveryPlanRequest request, CancellationToken token)
     {

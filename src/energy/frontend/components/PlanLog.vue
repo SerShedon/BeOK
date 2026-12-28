@@ -1,4 +1,13 @@
 <template>
+  <details v-if="plan.log.days.some(day => day.done.length)">
+    <summary>Выполнено по дням</summary>
+    <template v-for="day in plan.log.days" :key="day.date">
+      <article v-if="day.done.length">
+        <strong>{{ day.date.split("-").reverse().join(".") }}</strong>
+        <ul><li v-for="step in day.done" :key="step">{{ step.slice(2) }}</li></ul>
+      </article>
+    </template>
+  </details>
   <details v-if="plan.log.versions.length">
     <summary>Предыдущие версии · {{ plan.log.versions.length }}</summary>
     <article v-for="v in plan.log.versions" :key="v.changedAt">
