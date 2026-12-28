@@ -4,11 +4,13 @@ using Microsoft.EntityFrameworkCore;
 using Testcontainers.PostgreSql;
 
 var browserTests = Environment.GetEnvironmentVariable("BEOK_BROWSER_TESTS") == "1";
-var origin = browserTests ? "http://127.0.0.1:15200" : "http://127.0.0.1:5199";
+var port = browserTests && ushort.TryParse(Environment.GetEnvironmentVariable("BEOK_TEST_PORT"), out var custom)
+    ? custom : browserTests ? 15200 : 5199;
+var origin = $"http://127.0.0.1:{port}";
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     EnvironmentName = "Testing",
-    WebRootPath = browserTests ? "obj/browser-tests" : "dist",
+    WebRootPath = browserTests ? $"obj/browser-tests-{port}" : "dist",
 });
 if (!File.Exists(Path.Combine(builder.Environment.WebRootPath, "index.html")))
 {
