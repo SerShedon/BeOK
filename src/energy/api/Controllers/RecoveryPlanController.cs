@@ -29,6 +29,13 @@ public sealed class RecoveryPlanController : ControllerBase
         return Ok(plan);
     }
 
+    [HttpGet("history")]
+    public Task<IReadOnlyList<ArchivedPlan>> History(CancellationToken token) => _recoveryPlanService.HistoryAsync(token);
+
+    [HttpPost("{id:guid}/finish")]
+    public async Task<IActionResult> Finish(Guid id, CancellationToken token) =>
+        await _recoveryPlanService.FinishAsync(id, token) ? NoContent() : NotFound();
+
     [HttpPost]
     public async Task<ActionResult<RecoveryPlanResponse>> Create(
         CreateRecoveryPlanRequest request,

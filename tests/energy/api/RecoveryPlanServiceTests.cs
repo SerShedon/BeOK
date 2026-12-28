@@ -138,6 +138,38 @@ public sealed class RecoveryPlanServiceTests
         history[1].Energy.Should().Be(3);
     }
 
+    private sealed class TestClock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = DateTimeOffset.Parse("2026-12-01T20:59:00Z");
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    [Fact]
+    public async Task Plans_end_at_local_midnight_or_by_owner_and_keep_history()
+    {
+        await using var db = CreateDbContext();
+        var clock = new TestClock();
+        var service = new RecoveryPlanService(db, new FixedCurrentUser(OwnerId), clock);
+        var other = new RecoveryPlanService(db, new FixedCurrentUser(Guid.NewGuid()), clock);
+        var request = ValidPlan("Цель") with { TimeZoneId = "Europe/Moscow" };
+        var plan = (await service.CreateAsync(request, default)).Plan!;
+        await service.SubmitCheckInAsync(new(3, 3, "partial", false), default);
+        clock.Now = clock.Now.AddDays(6);
+        (await service.GetActiveAsync(default))!.DailyAdjustment.Should().BeNull();
+        clock.Now = clock.Now.AddMinutes(1);
+        (await service.GetActiveAsync(default)).Should().BeNull();
+        (await service.HistoryAsync(default)).Should().ContainSingle().Which.Reason.Should().Be("expired");
+        var next = (await service.CreateAsync(request, default)).Plan!;
+        (await other.FinishAsync(next.Id, default)).Should().BeFalse();
+        (await service.FinishAsync(plan.Id, default)).Should().BeFalse();
+        (await service.FinishAsync(next.Id, default)).Should().BeTrue();
+        (await other.HistoryAsync(default)).Should().BeEmpty();
+        var history = await service.HistoryAsync(default);
+        history.Should().HaveCount(2);
+        history.Last().CheckIns.Should().ContainSingle();
+        history.First().Reason.Should().Be("finished");
+    }
+
     private static CreateRecoveryPlanRequest ValidPlan(string goal)
     {
         return new CreateRecoveryPlanRequest(

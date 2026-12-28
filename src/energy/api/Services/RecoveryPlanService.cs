@@ -9,11 +9,13 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
 {
     private readonly BeOkDbContext _dbContext;
     private readonly ICurrentUserAccessor _currentUser;
+    private readonly TimeProvider _clock;
 
-    public RecoveryPlanService(BeOkDbContext dbContext, ICurrentUserAccessor currentUser)
+    public RecoveryPlanService(BeOkDbContext dbContext, ICurrentUserAccessor currentUser, TimeProvider? clock = null)
     {
         _dbContext = dbContext;
         _currentUser = currentUser;
+        _clock = clock ?? TimeProvider.System;
     }
 
     public async Task<RecoveryPlanResponse?> GetActiveAsync(CancellationToken cancellationToken)
@@ -45,6 +47,11 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
         }
 
         var ownerId = _currentUser.UserId;
+        if (request.TimeZoneId is not null && !TimeZoneInfo.TryFindSystemTimeZoneById(request.TimeZoneId, out _))
+        {
+            return new(null, new Dictionary<string, string[]> { ["timeZoneId"] = ["Неизвестный часовой пояс."] });
+        }
+
         var data = validation.Plan!;
         await using var transaction = _dbContext.Database.IsNpgsql()
             ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
@@ -63,6 +70,8 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
         foreach (var activePlan in activePlans)
         {
             activePlan.IsActive = false;
+            activePlan.ClosedAt = _clock.GetUtcNow();
+            activePlan.CloseReason = activePlan.Expired(activePlan.ClosedAt.Value) ? "expired" : "replaced";
         }
 
         if (activePlans.Count > 0)
@@ -79,7 +88,8 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
             CriteriaText = data.CriteriaText,
             LoadScore = data.LoadScore,
             IsActive = true,
-            CreatedAt = DateTimeOffset.UtcNow,
+            TimeZoneId = request.TimeZoneId,
+            CreatedAt = _clock.GetUtcNow(),
             Priorities = data.Priorities.ToList(),
             Practices = data.Practices.ToList(),
         };
@@ -137,7 +147,7 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
             Stress = request.Stress,
             Progress = progress,
             Overload = request.Overload,
-            CreatedAt = DateTimeOffset.UtcNow,
+            CreatedAt = _clock.GetUtcNow(),
         };
 
         _dbContext.RecoveryCheckIns.Add(checkIn);
@@ -173,12 +183,54 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
     private async Task<RecoveryPlan?> GetActivePlanAsync(CancellationToken cancellationToken)
     {
         var ownerId = _currentUser.UserId;
-        return await _dbContext.RecoveryPlans
-            .AsNoTracking()
+        var plan = await _dbContext.RecoveryPlans
             .Where(item => item.IsActive && item.OwnerId == ownerId)
             .OrderByDescending(item => item.CreatedAt)
             .ThenByDescending(item => item.Id)
             .FirstOrDefaultAsync(cancellationToken);
+        return plan is not null && !plan.Expired(_clock.GetUtcNow()) ? plan : null;
+    }
+
+    public async Task<bool> FinishAsync(Guid id, CancellationToken token)
+    {
+        var plan = await GetActivePlanAsync(token);
+        if (plan is null || plan.Id != id) return false;
+        plan.IsActive = false;
+        plan.ClosedAt = _clock.GetUtcNow();
+        plan.CloseReason = "finished";
+        return await SaveChangesAsync(token);
+    }
+
+    private async Task<bool> SaveChangesAsync(CancellationToken token)
+    {
+        try
+        {
+            await _dbContext.SaveChangesAsync(token);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return false;
+        }
+    }
+
+    public async Task<IReadOnlyList<ArchivedPlan>> HistoryAsync(CancellationToken token)
+    {
+        var owner = _currentUser.UserId;
+        var now = _clock.GetUtcNow();
+        var all = await _dbContext.RecoveryPlans.AsNoTracking().Where(x => x.OwnerId == owner)
+            .OrderByDescending(x => x.CreatedAt).ToListAsync(token);
+        var plans = all.Where(x => !x.IsActive || x.Expired(now)).ToList();
+        if (plans.Count == 0) return [];
+        var ids = plans.Select(x => x.Id).ToArray();
+        var entries = await _dbContext.RecoveryCheckIns.AsNoTracking()
+            .Where(x => x.OwnerId == owner && ids.Contains(x.RecoveryPlanId))
+            .OrderByDescending(x => x.CreatedAt).ToListAsync(token);
+        var grouped = entries.ToLookup(x => x.RecoveryPlanId);
+        return plans.Select(p => new ArchivedPlan(BuildResponse(p, null),
+            p.IsActive ? "expired" : p.CloseReason ?? "replaced",
+            p.ClosedAt is null || p.CloseReason == "expired" ? p.EndDate : p.LocalDay(p.ClosedAt.Value),
+            grouped[p.Id].Select(x => ToCheckInResponse(x, x.LoadAtCheckIn ?? Adapt(p, x).LoadScore)).ToList())).ToList();
     }
 
     private async Task<RecoveryCheckIn?> GetLatestCheckInAsync(Guid planId, CancellationToken cancellationToken)
@@ -192,7 +244,14 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    private static RecoveryPlanResponse BuildResponse(RecoveryPlan plan, RecoveryCheckIn? latestCheckIn)
+    private RecoveryPlanResponse BuildResponse(RecoveryPlan plan, RecoveryCheckIn? latestCheckIn)
+    {
+        var today = plan.LocalDay(_clock.GetUtcNow());
+        return Describe(plan, latestCheckIn is not null && plan.LocalDay(latestCheckIn.CreatedAt) == today ? latestCheckIn : null)
+            with { Id = plan.Id, Today = today, EndDate = plan.EndDate, Log = plan.Log ?? new([], []) };
+    }
+
+    private static RecoveryPlanResponse Describe(RecoveryPlan plan, RecoveryCheckIn? latestCheckIn)
     {
         var goal = new RecoveryGoalResponse(
             plan.GoalText,

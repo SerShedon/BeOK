@@ -5,4 +5,5 @@ public sealed record CreateRecoveryPlanRequest(
     int HorizonDays,
     string CriteriaText,
     IReadOnlyList<string> Priorities,
-    IReadOnlyList<string> Practices);
+    IReadOnlyList<string> Practices,
+    string? TimeZoneId = null);

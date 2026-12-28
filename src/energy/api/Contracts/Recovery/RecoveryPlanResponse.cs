@@ -2,6 +2,11 @@ namespace BeOk.Energy.Api.Contracts.Recovery;
 
 public sealed record RecoveryPlanResponse
 {
+    public Guid Id { get; init; }
+    public DateOnly EndDate { get; init; }
+    public DateOnly Today { get; init; }
+    public Domain.PlanLog Log { get; init; } = new([], []);
+
     public RecoveryPlanResponse(
         RecoveryGoalResponse goal,
         IReadOnlyList<string> priorities,
@@ -46,3 +51,6 @@ public sealed record DailyAdjustmentResponse(
     string Progress,
     bool Overload,
     int BaselineLoad);
+
+public sealed record ArchivedPlan(RecoveryPlanResponse Plan, string Reason, DateOnly EndedOn,
+    IReadOnlyList<RecoveryCheckInResponse> CheckIns);

@@ -40,6 +40,8 @@ public sealed class RecoveryCheckIn
     /// </summary>
     public bool Overload { get; set; }
 
+    public int? LoadAtCheckIn { get; set; }
+
     /// <summary>
     /// Gets or sets the UTC timestamp assigned by the server when the check-in is created.
     /// </summary>

@@ -92,6 +92,11 @@ public sealed class BeOkDbContext(DbContextOptions<BeOkDbContext> options) : DbC
     private static void ConfigureRecoveryPlan(ModelBuilder modelBuilder)
     {
         var entity = modelBuilder.Entity<RecoveryPlan>();
+        entity.Property(x => x.Log).HasColumnType("jsonb").HasConversion(
+            log => System.Text.Json.JsonSerializer.Serialize(log, System.Text.Json.JsonSerializerOptions.Default),
+            json => System.Text.Json.JsonSerializer.Deserialize<PlanLog>(json, System.Text.Json.JsonSerializerOptions.Default))
+            .IsConcurrencyToken();
+        entity.Property(x => x.IsActive).IsConcurrencyToken();
         entity.ToTable("recovery_plans", table =>
         {
             table.HasCheckConstraint("ck_recovery_plans_horizon", "\"HorizonDays\" BETWEEN 3 AND 21");

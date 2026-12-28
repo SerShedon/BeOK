@@ -177,6 +177,9 @@ namespace BeOk.Energy.Api.Data.Migrations
                     b.Property<int>("Energy")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("LoadAtCheckIn")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("Overload")
                         .HasColumnType("boolean");
 
@@ -216,6 +219,12 @@ namespace BeOk.Energy.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("CloseReason")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -233,10 +242,15 @@ namespace BeOk.Energy.Api.Data.Migrations
                         .HasColumnType("integer");
 
                     b.Property<bool>("IsActive")
+                        .IsConcurrencyToken()
                         .HasColumnType("boolean");
 
                     b.Property<int>("LoadScore")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Log")
+                        .IsConcurrencyToken()
+                        .HasColumnType("jsonb");
 
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uuid");
@@ -248,6 +262,9 @@ namespace BeOk.Energy.Api.Data.Migrations
                     b.PrimitiveCollection<List<string>>("Priorities")
                         .IsRequired()
                         .HasColumnType("text[]");
+
+                    b.Property<string>("TimeZoneId")
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 

@@ -10,6 +10,18 @@ public sealed class RecoveryPlan
     /// </summary>
     public Guid Id { get; set; }
 
+    public string? TimeZoneId { get; set; }
+    public DateTimeOffset? ClosedAt { get; set; }
+    public string? CloseReason { get; set; }
+    public PlanLog? Log { get; set; }
+
+    public DateOnly LocalDay(DateTimeOffset instant) => DateOnly.FromDateTime(
+        TimeZoneInfo.ConvertTime(instant, TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId ?? "UTC")).DateTime);
+
+    public DateOnly EndDate => LocalDay(CreatedAt).AddDays(HorizonDays - 1);
+
+    public bool Expired(DateTimeOffset now) => LocalDay(now) > EndDate;
+
     /// <summary>
     /// Gets or sets the owning user identifier.
     /// </summary>
