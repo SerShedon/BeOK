@@ -1,6 +1,18 @@
 <template>
   <div class="journal-list">
-    <EmptyState v-if="!visibleEvents.length"
+    <div v-if="!today && (energy.events.length || filtered)" class="filters">
+      <input v-model="query" type="search" aria-label="Поиск по журналу" placeholder="Название или контекст">
+      <select v-model="kind" aria-label="Влияние на энергию">
+        <option value="">Все события</option>
+        <option v-for="(label, value) in kindLabels" :key="value" :value="value">{{ label }}</option>
+      </select>
+      <div v-if="filtered" class="row results">
+        <small role="status">Найдено · {{ sortedEvents.length }}</small>
+        <button class="link" @click="reset">Сбросить фильтры</button>
+      </div>
+    </div>
+    <EmptyState v-if="filtered && !visibleEvents.length" message="По этим условиям записей нет." />
+    <EmptyState v-else-if="!visibleEvents.length"
       :message="today ? 'Сегодня пока нет записей. Добавьте событие, которое повлияло на ваши силы.' : 'Здесь появятся ваши записи.'" />
     <article v-for="event in visibleEvents" :key="event.id" class="journal-item">
       <span class="symbol" :class="event.kind" aria-hidden="true">{{ event.kind === "restorer" ? "↗" : "↘" }}</span>
@@ -23,7 +35,7 @@
 
 <script setup lang="ts">
 import ExpandableText from "./ExpandableText.vue";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import EmptyState from "./EmptyState.vue";
 import type { EnergyEvent, EnergyEventKind } from "../api/types";
 import { useEnergyStore } from "../stores/energy";
@@ -41,7 +53,22 @@ const kindLabels: Record<EnergyEventKind, string> = {
   restorer: "Даёт силы",
 };
 
-const sortedEvents = computed(() => journalEntries(energy.events, props.today));
+const query = ref("");
+const kind = ref<EnergyEventKind | "">("");
+const term = computed(() => query.value.trim().toLowerCase());
+const filtered = computed(() => Boolean(term.value || kind.value));
+const entries = computed(() => journalEntries(energy.events, props.today));
+const sortedEvents = computed(() => entries.value.filter(event =>
+  (!kind.value || event.kind === kind.value) &&
+  (!term.value || event.type.toLowerCase().includes(term.value) || event.context.toLowerCase().includes(term.value))
+));
+
+watch([term, kind], () => { limit.value = 12; });
+
+function reset() {
+  query.value = "";
+  kind.value = "";
+}
 
 const visibleEvents = computed(() => sortedEvents.value.slice(0, props.today ? 3 : limit.value));
 
@@ -71,3 +98,9 @@ async function remove(event: EnergyEvent) {
   }
 }
 </script>
+<style scoped>
+.filters { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 4px 12px; margin: 12px 0; }
+.filters input, .filters select { min-width: 0; }
+.results { grid-column: 1 / -1; }
+@media (max-width: 540px) { .filters { grid-template-columns: 1fr; } }
+</style>

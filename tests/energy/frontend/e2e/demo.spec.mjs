@@ -265,3 +265,22 @@ test("recovery history expands without losing older check-ins", async ({ page })
   await button(history, "Свернуть историю").click();
   await expect(rows).toHaveCount(5);
 });
+
+test("journal search combines context, event and kind before pagination", async ({ page }) => {
+  await openProfile(page, "month");
+  await button(page, "Журнал").click();
+  const search = page.getByRole("searchbox");
+  await button(page, "Показать ещё").click();
+  await search.fill("  ПОСЛЕ ОБЕДА ");
+  await expect(page.getByText("Найдено · 60")).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(12);
+  await page.getByLabel("Влияние на энергию").selectOption("drainer");
+  await expect(page.getByText("Найдено · 30")).toBeVisible();
+  await search.fill("прогулка");
+  await expect(page.getByText("По этим условиям записей нет.")).toBeVisible();
+  await page.getByLabel("Влияние на энергию").selectOption("restorer");
+  await expect(page.getByRole("article").first()).toContainText("Прогулка");
+  await button(page, "Сбросить фильтры").click();
+  await expect(search).toHaveValue("");
+  await expect(page.getByRole("article")).toHaveCount(12);
+});
