@@ -28,6 +28,8 @@
       </div>
       <div class="journal-end">
         <time :datetime="event.createdAt">{{ dateMeta(event.createdAt) }}</time>
+        <button v-if="!today" class="repeat" :aria-label="'Изменить запись «' + event.type + '»'"
+          @click="emit('edit', event)">Изменить</button>
         <button v-if="!today" class="repeat" :aria-label="'Повторить запись «' + event.type + '»'"
           @click="emit('repeat', event)">Повторить</button>
         <button v-if="!today" :disabled="deletingId !== null" :aria-label="'Удалить запись «' + event.type + '»'"
@@ -48,7 +50,7 @@ import { useEnergyStore } from "../stores/energy";
 import { journalEntries } from "../lib/day";
 import { formatDate } from "../lib/format";
 
-const emit = defineEmits<{ repeat: [event: EnergyEvent] }>();
+const emit = defineEmits<{ repeat: [event: EnergyEvent]; edit: [event: EnergyEvent] }>();
 const energy = useEnergyStore();
 const props = defineProps<{ today?: Date }>();
 const limit = ref(12);

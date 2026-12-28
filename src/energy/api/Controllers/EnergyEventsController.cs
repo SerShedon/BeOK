@@ -46,6 +46,20 @@ public sealed class EnergyEventsController : ControllerBase
         return Created($"/api/energy-events/{result.Event!.Id}", result.Event);
     }
 
+    [HttpPost("{id:guid}")]
+    public async Task<ActionResult<EnergyEventResponse>> Update(
+        Guid id, CreateEnergyEventRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _energyEventService.UpdateAsync(id, request, cancellationToken);
+        if (result is null)
+        {
+            return Problem(statusCode: 404, title: "Запись не найдена. Обновите журнал.");
+        }
+
+        return result.IsValid ? Ok(result.Event) :
+            BadRequest(new ValidationProblemDetails(result.Errors.ToDictionary()) { Status = 400 });
+    }
+
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {

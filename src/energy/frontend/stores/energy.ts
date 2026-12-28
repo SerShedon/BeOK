@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { ref } from "vue";
 import {
   createEnergyEvent,
+  updateEnergyEvent,
   deleteEnergyEvent,
   loadEnergyEvents,
   loadInsights,
@@ -36,6 +37,12 @@ export const useEnergyStore = defineStore("energy", () => {
     await refreshEnergy();
   }
 
+  async function editEvent(id: string, payload: CreateEnergyEventPayload) {
+    const updated = await updateEnergyEvent(id, payload);
+    if (updated) events.value = events.value.map(item => item.id === id ? updated : item);
+    await refreshEnergy();
+  }
+
   async function removeEvent(id: string): Promise<void> {
     await deleteEnergyEvent(id);
     events.value = events.value.filter(item => item.id !== id);
@@ -56,5 +63,5 @@ export const useEnergyStore = defineStore("energy", () => {
     }
   }
 
-  return { events, insights, error, refreshEnergy, addEvent, removeEvent, pendingRatings, setRating };
+  return { events, insights, error, refreshEnergy, addEvent, editEvent, removeEvent, pendingRatings, setRating };
 });

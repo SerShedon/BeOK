@@ -127,3 +127,8 @@ export function rateAction(actionKey: string, rating: ActionRating | null) {
     ? send<void>(url + "/" + encodeURIComponent(actionKey), { method: "DELETE" })
     : send<void>(url, { method: "POST", body: JSON.stringify({ actionKey, rating }) });
 }
+
+export const updateEnergyEvent = (id: string, payload: CreateEnergyEventPayload) =>
+  send<EnergyEvent>(API_ENERGY_EVENTS + "/" + encodeURIComponent(id), {
+    method: "POST", body: JSON.stringify(payload),
+  });

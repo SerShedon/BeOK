@@ -66,7 +66,7 @@
         <button class="link" @click="open('event')">＋ Добавить событие</button>
       </div>
       <p v-if="loadingEnergy" role="status">Загружаем записи…</p>
-      <JournalList v-else-if="!energy.error || energy.events.length" :key="active" v-model:utc-day="journalDay" @repeat="open('event', $event)" :today="isToday ? today : undefined" />
+      <JournalList v-else-if="!energy.error || energy.events.length" :key="active" v-model:utc-day="journalDay" @repeat="open('event', $event)" @edit="open('edit', $event)" :today="isToday ? today : undefined" />
       <button v-if="isToday" class="link more" @click="navigate('Журнал')">Весь журнал →</button>
     </template>
     <template v-else-if="active === 'Неделя'">
@@ -98,10 +98,14 @@
 
   <dialog ref="dialog" aria-labelledby="form-title" @close="form = null">
     <div class="row">
-      <h2 id="form-title">{{ form ? (sourceEvent ? 'Повторить событие' : titles[form]) : '' }}</h2>
+      <h2 id="form-title">{{ form ? (form === 'event' && sourceEvent ? 'Повторить событие' : titles[form]) : '' }}</h2>
       <button aria-label="Закрыть" class="close" @click="dialog?.close()">×</button>
     </div>
     <p v-if="form === 'event' && (sourceEvent || journalDay)">Новая запись получит текущее время.</p>
+    <template v-if="form === 'edit' && sourceEvent">
+      <p>Дата и время события сохранятся.</p>
+      <EventForm :source="sourceEvent" editing @saved="saved('Запись изменена')" />
+    </template>
     <EventForm v-if="form === 'event'" :source="sourceEvent"
       @saved="saved(journalDay ? 'Запись добавлена с текущим временем. Фильтр по дате сохранён.' : 'Запись добавлена')" />
     <CheckInForm v-if="form === 'check'" @saved="saved(isToday ? '' : 'Состояние отмечено')" />
@@ -136,7 +140,7 @@ function switchProfile(event: Event) {
 }
 
 const pages = ["Сегодня", "Журнал", "Неделя", "План", "Самооценка"] as const;
-const titles = { event: "Новое событие", check: "Состояние сегодня", plan: "Новый план" };
+const titles = { edit: "Изменить событие", event: "Новое событие", check: "Состояние сегодня", plan: "Новый план" };
 const active = ref<typeof pages[number]>("Сегодня");
 const isToday = computed(() => active.value === "Сегодня");
 const form = ref<keyof typeof titles | null>(null);

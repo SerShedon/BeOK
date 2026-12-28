@@ -10,6 +10,8 @@ public interface IEnergyEventService
         CreateEnergyEventRequest request,
         CancellationToken cancellationToken);
 
+    Task<EnergyEventCreationResult?> UpdateAsync(Guid id, CreateEnergyEventRequest request, CancellationToken cancellationToken);
+
     Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken);
 }
 

@@ -82,7 +82,7 @@
       </div>
 
       <button class="primary-button" type="submit" :disabled="busy">
-        Сохранить событие
+        {{ editing ? "Сохранить изменения" : "Сохранить событие" }}
       </button>
       <p class="form-status" role="status" aria-live="polite">{{ status }}</p>
     </form>
@@ -114,7 +114,7 @@ const typeSuggestions: Record<EnergyEventKind, string[]> = {
 const emit = defineEmits<{ saved: [] }>();
 const energy = useEnergyStore();
 
-const { source } = defineProps<{ source?: EnergyEvent }>();
+const { source, editing } = defineProps<{ source?: EnergyEvent; editing?: boolean }>();
 const kind = ref<EnergyEventKind>(source?.kind ?? "drainer");
 const type = ref(source?.type ?? "");
 const context = ref(source?.context ?? "");
@@ -135,13 +135,15 @@ async function submit() {
 
   try {
     busy.value = true;
-    await energy.addEvent({
+    const payload = {
       kind: kind.value,
       type: trimmedType,
       context: trimmedContext,
       impact: Number(impact.value),
       effort: kind.value === "restorer" ? Number(effort.value) : null,
-    });
+    };
+    if (editing && source) await energy.editEvent(source.id, payload);
+    else await energy.addEvent(payload);
     type.value = "";
     context.value = "";
     impact.value = 3;

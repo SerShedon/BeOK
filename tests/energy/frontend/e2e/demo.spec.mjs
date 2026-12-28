@@ -332,3 +332,30 @@ test("repeat a journal entry, cancel or edit without changing the source", async
   await button(page, "＋ Добавить событие").click();
   await expect(page.getByRole("dialog").getByLabel("Что произошло")).toHaveValue("");
 });
+
+test("edit preserves the original time and updates weekly insights", async ({ page }) => {
+  await openProfile(page, "empty");
+  await button(page, "Журнал").click();
+  await button(page, "＋ Добавить событие").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Что произошло").fill("Работа");
+  await dialog.getByLabel("Контекст").fill("Утром");
+  await button(dialog, "Сохранить событие").click();
+  const entry = page.getByRole("article");
+  await expect(entry).toHaveCount(1);
+  await page.reload();
+  await button(page, "Журнал").click();
+  const when = await entry.locator("time").getAttribute("datetime");
+  await button(page, "Изменить запись «Работа»").click();
+  await button(dialog, "Даёт силы").click();
+  await dialog.getByLabel("Что произошло").fill("Отдых");
+  await button(dialog, "Сохранить изменения").click();
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  await button(page, "Журнал").click();
+  await expect(entry).toHaveCount(1);
+  await expect(entry).toContainText("Отдых");
+  await expect(entry.locator("time")).toHaveAttribute("datetime", when);
+  await button(page, "Неделя").click();
+  await expect(page.locator(".legend")).toContainText("Дали силы 1");
+});

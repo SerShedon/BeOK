@@ -58,6 +58,40 @@ public sealed class EnergyEventService : IEnergyEventService
         return new EnergyEventCreationResult(EnergyEventResponse.FromEntity(entity), errors);
     }
 
+    public async Task<EnergyEventCreationResult?> UpdateAsync(
+        Guid id, CreateEnergyEventRequest request, CancellationToken cancellationToken)
+    {
+        var entity = await _dbContext.EnergyEvents.SingleOrDefaultAsync(
+            item => item.Id == id && item.OwnerId == _currentUser.UserId, cancellationToken);
+        if (entity is null)
+        {
+            return null;
+        }
+
+        var errors = EnergyEventValidation.Validate(request);
+        if (errors.Count != 0)
+        {
+            return new EnergyEventCreationResult(null, errors);
+        }
+
+        EnergyEventKindMapping.TryParse(request.Kind, out var kind);
+        entity.Kind = kind;
+        entity.Type = request.Type.Trim();
+        entity.Context = request.Context.Trim();
+        entity.Impact = request.Impact;
+        entity.Effort = request.Effort;
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return null;
+        }
+
+        return new EnergyEventCreationResult(EnergyEventResponse.FromEntity(entity), errors);
+    }
+
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         var ownerId = _currentUser.UserId;

@@ -10,6 +10,27 @@ public sealed class EnergyEventsApiTests(PostgresApiFixture fixture)
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     [Fact]
+    public async Task Edit_preserves_timestamp_and_rejects_invalid_or_foreign_updates()
+    {
+        await fixture.ResetAsync();
+        const string path = "/api/energy-events";
+        var original = new { kind = "drainer", type = "Звонок", context = "Утро", impact = 4 };
+        (await fixture.Client.PostAsJsonAsync(path, original)).EnsureSuccessStatusCode();
+        var before = (await fixture.Client.GetFromJsonAsync<EnergyEventDto[]>(path))!.Single();
+        var url = $"{path}/{before.Id}";
+        using var other = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(original) };
+        other.Headers.Add("X-Test-User", "other-editor");
+        (await fixture.Client.SendAsync(other)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await fixture.Client.PostAsJsonAsync(url, original with { impact = 0 })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var edit = new { kind = "restorer", type = " Пауза ", context = "День", impact = 5, effort = 2 };
+        (await fixture.Client.PostAsJsonAsync(url, edit)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var after = (await fixture.Client.GetFromJsonAsync<EnergyEventDto[]>(path))!.Single();
+        after.Should().BeEquivalentTo(new { before.Id, before.CreatedAt, Kind = "restorer", Type = "Пауза", Effort = 2 });
+        var insights = await fixture.Client.GetFromJsonAsync<JsonElement>("/api/energy-insights");
+        insights.GetProperty("summary").GetProperty("restorerCount").GetInt32().Should().Be(1);
+    }
+
+    [Fact]
     public async Task Get_returns_empty_list_for_new_database()
     {
         await fixture.ResetAsync();
