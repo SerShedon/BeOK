@@ -99,6 +99,7 @@ export interface SaveRecoveryPlanPayload {
 export type CheckInProgress = "on-track" | "partial" | "off-track";
 
 export interface RecoveryCheckIn {
+  loadScore: number;
   id: string;
   energy: number;
   stress: number;

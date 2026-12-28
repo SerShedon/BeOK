@@ -91,6 +91,7 @@
           {{ recovery.plan ? 'Заменить план' : 'Создать план' }}
         </button>
       </div>
+      <RecoveryHistory v-if="recovery.plan" :entries="recovery.checkIns" />
     </template>
   </main>
   <footer>BeOK помогает наблюдать за самочувствием и не заменяет медицинскую диагностику.</footer>
@@ -116,6 +117,7 @@ import EventForm from "./components/EventForm.vue";
 import JournalList from "./components/JournalList.vue";
 import InsightsSection from "./components/InsightsSection.vue";
 import RecoveryPlanForm from "./components/RecoveryPlanForm.vue";
+import RecoveryHistory from "./components/RecoveryHistory.vue";
 import RecoveryPlanCard from "./components/RecoveryPlanCard.vue";
 import CheckInForm from "./components/CheckInForm.vue";
 import { useEnergyStore } from "./stores/energy";

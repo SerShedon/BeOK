@@ -19,6 +19,9 @@ test("create a plan and reduce load after check-in", async ({ page }) => {
   await form.getByLabel(/Короткие практики/).fill("Прогулка\nЧтение");
   await button(form, "Сохранить план").click();
   await expect(form).toBeHidden();
+  await button(page, "План").click();
+  const history = page.getByRole("region", { name: "История восстановления" });
+  await expect(history.getByText(/После первой отметки/)).toBeVisible();
   await button(page, "Отметить состояние").click();
   await form.getByLabel("Было ощущение перегруза").check();
   await button(form, "Отметить состояние").click();
@@ -27,6 +30,14 @@ test("create a plan and reduce load after check-in", async ({ page }) => {
   await button(page, "План").click();
   await expect(page.getByText(/Нагрузка снижена/)).toBeVisible();
   await expect(page.getByText("Нагрузка · 4")).toBeVisible();
+  await expect(history.getByText(/Перегруз/)).toBeVisible();
+  await button(page, "Отметить состояние").click();
+  await form.getByLabel("Энергия сегодня").press("End");
+  await form.getByLabel("Стресс сегодня").press("Home");
+  await button(form, "Отметить состояние").click();
+  await expect(history.locator("tbody")).toHaveCount(2);
+  await expect(history.locator("tbody").first().locator("tr").first().locator("td")).toHaveText(["5", "1", "6"]);
+  await expect(history.locator("tbody").last().locator("tr").first().locator("td").last()).toHaveText("4");
 });
 
 test("history, keyboard and validation after a failed save", async ({ page }) => {
@@ -237,3 +248,20 @@ for (const width of [375, 1280]) {
     await expect(card.getByRole("heading")).toHaveText("2,50 из 5");
   });
 }
+
+test("recovery history expands without losing older check-ins", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openProfile(page, "recovery");
+  await button(page, "План").click();
+  const history = page.getByRole("region", { name: "История восстановления" });
+  const rows = history.locator("tbody");
+  await expect(rows).toHaveCount(5);
+  await button(history, "Показать ещё").press("Enter");
+  await expect(rows).toHaveCount(10);
+  await button(history, "Показать ещё").click();
+  await expect(rows).toHaveCount(14);
+  await expect(rows.last().getByText(/Перегруз/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await button(history, "Свернуть историю").click();
+  await expect(rows).toHaveCount(5);
+});
