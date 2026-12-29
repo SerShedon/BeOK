@@ -1,4 +1,4 @@
 interface:
   display_name: "BeOK · Браузерные тесты"
-  short_description: "Playwright для классики и RPG, axe и Keycloak"
-  default_prompt: "Используй $beok-test-browser, чтобы прогнать затронутые пользовательские сценарии в обеих версиях."
+  short_description: "Playwright для RPG, axe и Keycloak"
+  default_prompt: "Используй $beok-test-browser, чтобы прогнать затронутые пользовательские сценарии в RPG."

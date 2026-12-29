@@ -26,9 +26,9 @@
 - При реализации сначала актуализируются/проверяются spec-артефакты change, затем закрываются пункты tasks с отметкой выполнения.
 - CI: GitHub Actions (`.github/workflows/ci.yml`) на каждый push/PR в `master` — джобы `frontend` (test+typecheck+build), `browser` (Playwright + axe + Keycloak), `visual` (снимки Windows), `backend` (build), `tests` (dotnet test), `validate` (`docker compose config --quiet`, `dotnet format --verify-no-changes`). Dependabot (`.github/dependabot.yml`) еженедельно проверяет nuget/npm/github-actions/docker. CD (образы/деплой) — отложен. Стиль: `.gitattributes` (`* text=auto eol=lf`), поэтому локально `dotnet format BeOk.slnx --verify-no-changes` совпадает с CI.
 
-## Версии интерфейса
+## Интерфейс RPG
 
-По умолчанию используется RPG v2. Сохранён вход в классику `?ui=v1`. Общие сценарии и соответствие названий разделов описаны в [карте перехода](docs/rpg-transition.md). При изменении общих компонентов проверять обе версии.
+Сценарии описаны в [карте разделов](docs/rpg-transition.md). Проверять навигацию на мобильном и широком экранах.
 
 ## Демонстрационный режим
 
@@ -48,7 +48,7 @@
 - `$beok-architecture` Проверь backend в diff master...HEAD. Проследи запись и чтение дня двумя владельцами. Только ревью, укажи строки и последствия. Другие доступные области — frontend и infra.
 - `$beok-test-api` Проверь DailyStateTests на границе 120 и 121 минуты. Добавь недостающий случай и запусти класс.
 - `$beok-test-frontend` Проверь повтор запроса после 401 в api/client.ts. Сверь с тестами и запусти npm test для SPA.
-- `$beok-test-browser` Запусти переходы между v1 и v2 на обеих ширинах. Проверь восстановление XP, не меняй эталоны.
+- `$beok-test-browser` Проверь сохранение XP при переходе между разделами и после перезагрузки.
 - `$beok-test-infra` Проверь Compose и соответствие путей сборки в CI без запуска стека.
 
 Для самопроверки сопоставь итоговый diff с одним требованием OpenSpec. Назови проверенный сценарий, фактический результат и оставшиеся риски.

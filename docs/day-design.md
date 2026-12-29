@@ -4,7 +4,7 @@
 
 ## «Сегодня» в интерактивном макете
 
-[Предложение OpenSpec](../openspec/changes/daily-state-and-effects/proposal.md) · [Сценарии проверки](../openspec/changes/daily-state-and-effects/specs/daily-state/spec.md)
+[Сценарии проверки](../openspec/specs/daily-state/spec.md)
 
 При входе человек сначала видит, как он себя чувствует, затем решает, что сделать. Для этого не нужен план.
 
