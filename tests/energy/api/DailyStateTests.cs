@@ -92,4 +92,37 @@ public sealed class DailyStateTests(PostgresApiFixture fixture)
         cancel.EnsureSuccessStatusCode();
         (await cancel.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("current").GetProperty("experience").GetInt32().Should().Be(0);
     }
+
+    [Fact]
+    public void Each_quest_contributes_once_and_can_be_removed_independently()
+    {
+        var now = new DateTimeOffset(2026, 12, 21, 10, 0, 0, TimeSpan.Zero);
+        var state = new DailyState { Zone = "UTC", Goal = 7000 };
+        state.Effects(now, false).Should().BeEmpty();
+        state.Experience.Should().Be(0);
+        var quests = new Dictionary<string, Action<bool>>
+        {
+            ["walk"] = value => { state.Walk = value; state.WalkAt = now; },
+            ["stretch"] = value => state.Stretch = value,
+            ["steps"] = value => state.Steps = value ? 7000 : 6999,
+            ["music"] = value => state.Music = value,
+            ["workout"] = value => state.Workout = value,
+            ["talk"] = value => state.Talk = value,
+        };
+        foreach (var mark in quests.Values)
+        {
+            mark(true);
+        }
+
+        foreach (var (key, mark) in quests)
+        {
+            mark(false);
+            state.Experience.Should().Be(50);
+            state.Effects(now, false).Should().NotContain(key);
+            mark(true);
+            mark(true);
+            state.Experience.Should().Be(60);
+            state.Effects(now, false).Should().BeEquivalentTo(quests.Keys);
+        }
+    }
 }
