@@ -34,6 +34,10 @@ public sealed class PostgresApiFixture : IAsyncLifetime
         Client = _factory.CreateClient();
     }
 
+    public HttpClient WithClock(TimeProvider clock) =>
+        _factory!.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.AddSingleton(clock))).CreateClient();
+
     public async Task<int> CountActivePlansAsync()
     {
         var options = new DbContextOptionsBuilder<BeOkDbContext>()

@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICurrentUserAccessor, CurrentUserAccessor>();
         services.AddScoped<IEnergyEventService, EnergyEventService>();
         services.AddScoped<IEnergyInsightsService, EnergyInsightsService>();
+        services.AddScoped<DailyStateService>();
         services.AddScoped<IRecoveryPlanService, RecoveryPlanService>();
         services.AddHealthChecks().AddDbContextCheck<BeOkDbContext>();
 

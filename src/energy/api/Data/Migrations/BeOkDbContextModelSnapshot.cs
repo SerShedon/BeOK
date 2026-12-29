@@ -130,11 +130,17 @@ namespace BeOk.Energy.Api.Data.Migrations
                     b.Property<int?>("Energy")
                         .HasColumnType("integer");
 
+                    b.Property<DateTimeOffset?>("EnergyAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("Goal")
                         .HasColumnType("integer");
 
                     b.Property<int?>("Mood")
                         .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("MoodAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("Music")
                         .HasColumnType("boolean");

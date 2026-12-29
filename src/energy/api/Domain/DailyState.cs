@@ -6,6 +6,24 @@ public sealed class DailyState
     public DateOnly Day { get; set; }
     public required string Zone { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+    public DateTimeOffset? MoodAt { get; private set; }
+    public DateTimeOffset? EnergyAt { get; private set; }
+
+    public void UpdateRatings(int? mood, int? energy, DateTimeOffset now)
+    {
+        if (Mood != mood)
+        {
+            MoodAt = mood.HasValue ? now : null;
+            Mood = mood;
+        }
+
+        if (Energy != energy)
+        {
+            EnergyAt = energy.HasValue ? now : null;
+            Energy = energy;
+        }
+    }
+
     public int Revision { get; set; }
     public int? Mood { get; set; }
     public int? Energy { get; set; }
