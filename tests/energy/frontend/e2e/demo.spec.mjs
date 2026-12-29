@@ -462,3 +462,52 @@ test("history filters include older entries and reset on mobile", async ({ page 
   await button(history, "Сбросить фильтры").click();
   await expect(rows).toHaveCount(5);
 });
+
+for (const [width, profile] of [[375, "empty"], [1280, "month"]]) {
+  test("classic and RPG share the journal and isolate daily answers at " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 812 });
+    await openProfile(page, profile);
+    await page.getByRole("link", { name: "RPG v2" }).click();
+    await expect(page).toHaveURL(/ui=v2/);
+    const view = page.locator(".daily");
+    await button(view, "Хорошо").click();
+    await button(view, "Энергия 3 из 5").click();
+    await button(view, "10+ ч").click();
+    await button(view, "15+ тыс.").click();
+    await button(view, "3 ч").click();
+    await button(view.getByRole("group", {name:"Гуляли за последние 4 часа?"}), "Нет").click();
+    await expect(view.locator(".tile")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await button(view, "Показать бафы и дебафы").click();
+    await expect(view.getByText("Лимит экрана")).toBeInViewport();
+    await expect(view.getByText("Без прогулки")).toBeVisible();
+    await button(view.locator(".quest").first(), "Готово").click();
+    await expect(view.getByText("Лёгкий шаг")).toBeVisible();
+    await expect(view.getByText("20 / 60 XP")).toBeVisible();
+    await view.getByText("Лимит экрана").click();
+    await expect(page.getByRole("dialog")).toContainText("полуночи");
+    await page.keyboard.press("Escape");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    for (const section of ["Неделя","Самооценка","План","Журнал"]) {
+      await button(page, section).click();
+      await expect(page.getByRole("heading", {name:section, exact:true})).toBeVisible();
+    }
+    await button(page, "＋ Добавить событие").click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Что произошло").fill("Запись из RPG");
+    await dialog.getByLabel("Контекст").fill("Общая история");
+    await button(dialog, "Сохранить событие").click();
+    await expect(dialog).toBeHidden();
+    await button(page, "Сегодня").click();
+    await page.getByRole("link", { name: "Классика v1" }).click();
+    await expect(page).not.toHaveURL(/ui=v2/);
+    await expect(view).toHaveCount(0);
+    await button(page, "Журнал").click();
+    await expect(page.getByText("Запись из RPG", {exact:true})).toBeVisible();
+    await button(page, "Сегодня").click();
+    await page.getByRole("link", {name:"RPG v2"}).click();
+    await expect(view.getByText("20 / 60 XP")).toBeVisible();
+    await button(view, "Изменить данные дня").click();
+    await expect(view.getByText("15 000+ шагов")).toBeVisible();
+  });
+}

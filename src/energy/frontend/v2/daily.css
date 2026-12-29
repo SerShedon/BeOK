@@ -1,0 +1,77 @@
+@keyframes pulse{to{opacity:.45;box-shadow:0 0 5px #ff5829}}
+body.rpg {
+  --paper:#0d1821; --surface:#152733; --ink:#f6f4e9; --muted:#bfd2db; --line:#405461;
+  --accent:#aff5d7; --soft:#30504d; --loss:#ffc6a9; --peach:#352c34;
+  background:radial-gradient(ellipse at 50% 0,#213c48,transparent 60%),var(--paper);
+  min-height:100vh;
+  color-scheme:dark;
+}
+.rpg main {max-width:750px}
+.rpg .title {margin:20px 0 14px}
+.rpg .title h1 {font-size:34px}
+.rpg .logo {color:#fff1ba}
+.daily {
+  margin-bottom:28px;
+  .row {flex-wrap:wrap;gap:6px}
+  .scale button,.values button,.choice button {min-height:44px}
+  .survey {background:#142732;border:1px solid #385264;border-radius:16px;padding:16px;margin-top:14px}
+  fieldset {border:0;margin:0;padding:0;min-width:0}
+  legend {font:24px Georgia;margin-bottom:8px}
+  .quick .row button {font-size:13px;color:var(--accent)}
+  .choice {margin:14px 0}
+  .choice button {padding:9px 12px;background:#203947;border-radius:14px;margin:6px 4px 0 0}
+  .choice [aria-pressed=true] {background:#aff5d7;color:#12312c}
+  .primary-button {width:100%;margin-top:12px}
+  summary {color:var(--accent);font-weight:600;padding:12px 0}
+  .quest {display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:10px 0}
+  progress {width:100%;accent-color:#ffda81}
+  .cards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .tile svg {width:48px;height:48px}
+  .tile b {font-size:15px}
+  dialog p {margin:12px 0}
+  dialog a {color:var(--accent)}
+  [role=alert] {color:var(--loss);margin-top:12px}
+.sheet{display:grid;grid-template-columns:37% 1fr;align-items:center;background:linear-gradient(115deg,#254655,#142735 70%);border:1px solid #516068;border-radius:22px;overflow:hidden}
+.spirit{width:100%;max-height:224px;align-self:end;mask-image:linear-gradient(90deg,black 74%,transparent)}
+.fields{padding:16px 24px 12px 10px;min-width:0}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.scale button{padding:0;color:#a1bdc9;background:#0c1c2866;border-radius:12px;display:grid;place-items:center}
+.scale svg{width:30px}
+.scale button[aria-pressed=true]{background:#ffda81;color:#202b36;box-shadow:0 0 16px #ffc04a35}
+.scale.energy button{background:none}
+.scale.energy button[aria-pressed=true]{box-shadow:none}.energy i{height:14px;border-radius:4px;width:100%;background:#38505c;transform:skewX(-10deg)}
+.energy .charged i{background:linear-gradient(#a0ffe5,#3ebfae);box-shadow:0 0 10px #69fddb40}
+.scale button:hover{outline:1px solid #ffeeaf}
+.fields .row{font-size:17px;gap:3px;margin:2px 0 9px}
+.fields .row:nth-child(3){margin:16px 0 0}
+.fields span{color:#ffde8d;font-size:15px}
+.fields .time{font-size:12px;color:#b0c7cf}
+.context{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+.tile{--h:10;position:relative;display:flex;align-items:center;flex-direction:column;justify-content:space-between;gap:6px;padding:13px 7px;border-radius:18px;background:radial-gradient(ellipse at 50% 20%,hsl(var(--h) 66% 35% / .55),transparent 75%),#211f2b;border:1px solid hsl(var(--h) 57% 53%);color:#ffd3c5;box-shadow:inset 0 0 24px #e04e2426,0 0 15px #e04e241c}
+.tile.good{--h:158;color:#bcffe2;background:radial-gradient(ellipse at 50% 18%,#1e6859,transparent 78%),#122c30;box-shadow:inset 0 0 28px #59f4ba0b;border-color:#3c8272}
+.tile:hover{transform:translateY(-2px);border-color:currentColor}
+.tile:active{transform:scale(.97)}
+.tile.bad:before{content:"";position:absolute;top:12px;right:12px;width:7px;height:7px;background:#ffad78;box-shadow:0 0 12px 3px #ff5829;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+.bad:before{animation:pulse 1.7s infinite alternate}
+
+}
+.quick{width:100%;margin:10px 0}
+.quick .row{gap:6px}
+.quick .values{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.quick .values button{border-radius:7px;padding:0;font-size:14px;background:transparent;color:#c5d5dc}
+.quick .values button::before{content:"";display:block;height:11px;border-radius:3px;margin:4px 1px 6px;background:#38505c;transform:skew(-9deg)}
+.quick .values button.filled::before{background:linear-gradient(#a0ffe5,#3ebfae)}
+.quick .values button[aria-pressed=true]{color:#a0ffe5;font-weight:800;background:#214544}
+.quick .row output{color:#a0ffe5;font-weight:600}
+@media(max-width:620px){
+.sheet{grid-template-columns:34% 1fr}
+.spirit{width:125%;margin-left:-13%;align-self:end}
+.fields{padding:10px 10px 8px 12px}
+.fields .row,.fields span{font-size:13px}
+.fields .row:nth-child(3){margin-top:8px}
+.scale{gap:3px}
+.scale svg{width:25px}
+.cards .tile b{font-size:13px}.cards .tile{padding:10px 2px}.choice button{padding:8px}.quick .values button{font-size:12px}.quick .values{gap:2px}
+}
+}

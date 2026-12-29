@@ -12,7 +12,7 @@
     </label>
   </aside>
   <header>
-    <span class="logo">BeOK</span>
+    <span class="logo">BeOK<a v-if="isToday" class="version" :href="alternate.href">{{ rpg ? 'Классика v1' : 'RPG v2' }}</a></span>
     <nav aria-label="Разделы">
       <button v-for="page in pages" :key="page" :aria-current="page === active ? 'page' : undefined"
         @click="navigate(page)">{{ page }}</button>
@@ -36,7 +36,8 @@
     </p>
     <p role="status" class="notice">{{ notice }}</p>
 
-    <section v-if="isToday" class="hero">
+    <DailyView v-if="rpg" v-show="isToday" :today="today" />
+    <section v-else-if="isToday" class="hero">
       <div class="copy">
         <small>{{ recovery.plan ? "План восстановления" : "Журнал энергии" }}</small>
         <template v-if="loading || recovery.error">
@@ -66,7 +67,7 @@
     <template v-if="isToday || active === 'Журнал'">
       <div class="row">
         <h2>{{ isToday ? "События дня" : journalDay ? "События за день" : "Все события" }}</h2>
-        <button v-if="!isToday || recovery.plan || recovery.error" class="link" @click="open('event')">＋ Добавить событие</button>
+        <button v-if="rpg || !isToday || recovery.plan || recovery.error" class="link" @click="open('event')">＋ Добавить событие</button>
       </div>
       <p v-if="loadingEnergy" role="status">Загружаем записи…</p>
       <JournalList v-else-if="!energy.error || energy.events.length" :key="active" v-model:utc-day="journalDay" @repeat="open('event', $event)" @edit="open('edit', $event)" :today="isToday ? today : undefined" />
@@ -133,7 +134,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watchEffect } from "vue";
 import AssessmentView from "./components/AssessmentView.vue";
 import PlanArchive from "./components/PlanArchive.vue";
 import { finishPlan } from "./api/client";
@@ -153,15 +154,23 @@ import { formatDate, formatPeriod } from "./lib/format";
 import { authEnabled, authError, currentUsername, logout } from "./auth/keycloak";
 
 const demo = import.meta.env.MODE === "demo";
+const DailyView = defineAsyncComponent(() => import("./v2/DailyView.vue"));
+const rpg = new URLSearchParams(location.search).get("ui") === "v2";
+const alternate = new URL(location.href);
+if (rpg) alternate.searchParams.delete("ui");
+else alternate.searchParams.set("ui", "v2");
 const profile = demo ? new URLSearchParams(location.search).get("profile") || "month" : "";
 function switchProfile(event: Event) {
-  location.search = new URLSearchParams({ profile: (event.target as HTMLSelectElement).value }).toString();
+  const params = new URLSearchParams(location.search);
+  params.set("profile", (event.target as HTMLSelectElement).value);
+  location.search = params.toString();
 }
 
 const pages = ["Сегодня", "Журнал", "Неделя", "План", "Самооценка"] as const;
 const titles = { editPlan: "Изменить план", finish: "Завершить план?", edit: "Изменить событие", event: "Новое событие", check: "Состояние сегодня", plan: "Новый план" };
 const active = ref<typeof pages[number]>("Сегодня");
 const isToday = computed(() => active.value === "Сегодня");
+watchEffect(() => document.body.classList.toggle("rpg", rpg && isToday.value));
 const form = ref<keyof typeof titles | null>(null);
 const dialog = ref<HTMLDialogElement>();
 const today = ref(new Date());

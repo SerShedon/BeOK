@@ -23,7 +23,7 @@ async function authorizationHeader(forceRefresh: boolean): Promise<Record<string
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-async function send<T>(path: string, options: RequestInit = {}): Promise<T | null> {
+export async function send<T>(path: string, options: RequestInit = {}): Promise<T | null> {
   const request = async (forceRefresh = false): Promise<Response> =>
     fetch(path, {
       ...options,
