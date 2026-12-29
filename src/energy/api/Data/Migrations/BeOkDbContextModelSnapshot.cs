@@ -116,6 +116,88 @@ namespace BeOk.Energy.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BeOk.Energy.Api.Domain.DailyState", b =>
+                {
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<bool?>("Alcohol")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("Energy")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Goal")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Mood")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Music")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("Rest")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Screen")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("ScreenPlus")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("Sleep")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("SleepPlus")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("Steps")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("StepsPlus")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("Stretch")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("Talk")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool?>("Walk")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("WalkAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Workout")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Zone")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("OwnerId", "Day");
+
+                    b.ToTable("daily_states", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_daily_minutes", " \"Screen\" BETWEEN 0 AND 1440 AND \"Sleep\" BETWEEN 0 AND 1440 ");
+
+                            t.HasCheckConstraint("ck_daily_ratings", " \"Mood\" BETWEEN 1 AND 5 AND \"Energy\" BETWEEN 1 AND 5 ");
+
+                            t.HasCheckConstraint("ck_daily_steps", " \"Steps\" BETWEEN 0 AND 200000 AND \"Goal\" BETWEEN 1 AND 200000 ");
+                        });
+                });
+
             modelBuilder.Entity("BeOk.Energy.Api.Domain.EnergyEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -328,6 +410,15 @@ namespace BeOk.Energy.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("BeOk.Energy.Api.Domain.Bat12Assessment", b =>
+                {
+                    b.HasOne("BeOk.Energy.Api.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BeOk.Energy.Api.Domain.DailyState", b =>
                 {
                     b.HasOne("BeOk.Energy.Api.Domain.User", null)
                         .WithMany()

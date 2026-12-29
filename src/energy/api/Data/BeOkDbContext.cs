@@ -24,6 +24,17 @@ public sealed class BeOkDbContext(DbContextOptions<BeOkDbContext> options) : DbC
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        var daily = modelBuilder.Entity<DailyState>();
+        daily.ToTable("daily_states", table =>
+        {
+            table.HasCheckConstraint("ck_daily_ratings", """ "Mood" BETWEEN 1 AND 5 AND "Energy" BETWEEN 1 AND 5 """);
+            table.HasCheckConstraint("ck_daily_minutes", """ "Screen" BETWEEN 0 AND 1440 AND "Sleep" BETWEEN 0 AND 1440 """);
+            table.HasCheckConstraint("ck_daily_steps", """ "Steps" BETWEEN 0 AND 200000 AND "Goal" BETWEEN 1 AND 200000 """);
+        });
+        daily.HasKey(x => new { x.OwnerId, x.Day });
+        daily.Property(x => x.Revision).IsConcurrencyToken();
+        daily.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Cascade);
+
         var feedback = modelBuilder.Entity<ActionFeedback>();
         feedback.ToTable("action_feedback", table =>
             table.HasCheckConstraint("ck_feedback_rating", "\"Rating\" IN ('helped', 'neutral', 'worse')"));
