@@ -10,6 +10,16 @@ public sealed class EnergyInsightsApiTests(PostgresApiFixture fixture)
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     [Fact]
+    public async Task Device_zone_controls_week_and_invalid_identifiers_are_rejected()
+    {
+        await fixture.ResetAsync();
+        const string path = "/api/energy-insights?reference=2026-12-20T21:00:00Z&zone=";
+        var response = await fixture.Client.GetFromJsonAsync<JsonElement>(path + "Europe%2FMoscow");
+        response.GetProperty("days")[6].GetProperty("date").GetString().Should().Be("2026-12-21");
+        (await fixture.Client.GetAsync(path + "Fake%2FZone")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task Get_returns_ranked_insights_and_actions()
     {
         await fixture.ResetAsync();

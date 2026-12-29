@@ -129,6 +129,31 @@ public sealed class RecoveryApiTests(PostgresApiFixture fixture)
         empty.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Device_zone_is_saved_with_both_utc_instants()
+    {
+        await fixture.ResetAsync();
+        const string timeZoneId = "Europe/Moscow";
+        var created = await CreatePlanAsync("План", 7, ["Дело"], ["Пауза"]);
+        var plan = await created.Content.ReadFromJsonAsync<PlanDto>(JsonOptions);
+        var entry = new { kind = "drainer", type = "Почта", context = "Работа", impact = 3, timeZoneId };
+        (await fixture.Client.PostAsJsonAsync("/api/energy-events", entry)).EnsureSuccessStatusCode();
+        var check = new { planId = plan!.Id, energy = 3, stress = 3, progress = "on-track", overload = false, timeZoneId };
+        (await fixture.Client.PostAsJsonAsync("/api/recovery-checkins", check)).EnsureSuccessStatusCode();
+        (await fixture.Client.PostAsJsonAsync("/api/energy-events", entry with { timeZoneId = "unknown" }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await fixture.Client.PostAsJsonAsync("/api/recovery-checkins", check with { timeZoneId = "unknown" }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        await using var db = fixture.OpenDatabase();
+        var stored = db.EnergyEvents.Single();
+        var recorded = db.RecoveryCheckIns.Single();
+        stored.TimeZoneId.Should().Be(timeZoneId);
+        recorded.TimeZoneId.Should().Be(timeZoneId);
+        stored.CreatedAt.Offset.Should().Be(TimeSpan.Zero);
+        recorded.CreatedAt.Offset.Should().Be(TimeSpan.Zero);
+    }
+
     private Task<HttpResponseMessage> CreatePlanAsync(
         string goal,
         int horizon,

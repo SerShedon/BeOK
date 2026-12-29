@@ -4,5 +4,5 @@ namespace BeOk.Energy.Api.Services;
 
 public interface IEnergyInsightsService
 {
-    Task<EnergyInsightsResponse> GetAsync(DateTimeOffset reference, CancellationToken cancellationToken);
+    Task<EnergyInsightsResponse> GetAsync(DateTimeOffset reference, CancellationToken cancellationToken, TimeZoneInfo? zone = null);
 }

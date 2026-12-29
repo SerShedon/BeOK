@@ -119,11 +119,13 @@ test("only a check-in from today changes the daily prompt", () => {
   assert.equal(todayAdjustment(adjustment, new Date(2026, 11, 25)), null);
 });
 
-test("weekly dates display the inclusive UTC boundaries across month and year changes", () => {
-  const period = formatPeriod(new Date("2026-12-18T00:00:00Z"), new Date("2026-12-24T23:59:59.9999999Z"));
-  assert.match(period, /^18–24 .*2026.*UTC$/);
-  const newYear = formatPeriod(new Date("2026-12-29T00:00:00Z"), new Date("2027-01-04T23:59:59.999Z"));
-  assert.match(newYear, /^29 .*2026.* – 4 .*2027.*UTC$/);
+test("weekly dates display device calendar boundaries across year changes", () => {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const period = formatPeriod(new Date(2026, 11, 18), new Date(2026, 11, 24, 23, 59));
+  assert.match(period, /^18–24 .*2026/);
+  assert.ok(period.endsWith(" · " + zone));
+  const newYear = formatPeriod(new Date(2026, 11, 29), new Date(2027, 0, 4, 23, 59));
+  assert.match(newYear, /^29 .*2026.* – 4 .*2027/);
 });
 
 test("a rejected walk change cannot renew a walk through the next energy update", async () => {

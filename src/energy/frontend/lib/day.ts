@@ -14,3 +14,8 @@ export function journalEntries(events: EnergyEvent[], today?: Date) {
     .filter(event => !today || isSameDay(event.createdAt, today))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 }
+
+export function localDateKey(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join("-");
+}

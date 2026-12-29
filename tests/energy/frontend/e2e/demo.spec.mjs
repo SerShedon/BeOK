@@ -517,3 +517,44 @@ for (const [width, profile] of [[375, "empty"], [1280, "month"]]) {
     await expect(view.getByText("15 000+ шагов")).toBeVisible();
   });
 }
+
+for (const [timezoneId, midnight] of [
+  ["Europe/Moscow", "2026-12-20T21:00:00Z"],
+  ["America/New_York", "2026-11-01T04:00:00Z"],
+  ["UTC", "2026-12-21T00:00:00Z"],
+]) {
+  test.describe("calendar " + timezoneId, () => {
+    test.use({ timezoneId });
+    test("open tab crosses midnight and graph opens the same local date", async ({ page }) => {
+      const boundary = Date.parse(midnight);
+      await page.clock.install({ time: new Date(boundary - 15000) });
+      const zones = [];
+      await page.route("**/api/energy-events", route => route.fulfill({
+        json: [boundary - 60000, boundary].map((at, index) => ({
+          id: String(index), createdAt: new Date(at).toISOString(), kind: "drainer",
+          type: index ? "После полуночи" : "До полуночи", context: "Календарь", impact: 2,
+        })),
+      }));
+      await page.route("**/api/energy-insights?*", async route => {
+        const url = new URL(route.request().url());
+        zones.push(url.searchParams.get("zone"));
+        url.searchParams.set("reference", midnight);
+        const response = await route.fetch({ url: url.href });
+        const json = await response.json();
+        json.days[6].drainerCount = 1;
+        json.summary.drainerCount = 1;
+        await route.fulfill({ response, json });
+      });
+      await openProfile(page, "empty");
+      await expect(page.getByText("До полуночи", { exact: true })).toBeVisible();
+      await page.clock.fastForward(31000);
+      await expect(page.getByText("После полуночи", { exact: true })).toBeVisible();
+      await expect.poll(() => zones).toEqual([timezoneId, timezoneId]);
+      await button(page, "Неделя").click();
+      await page.getByRole("group", { name: "Количество записей за день" }).getByRole("button").last().click();
+      await button(page, "Записи за этот день →").click();
+      await expect(page.locator(".journal-item")).toHaveCount(1);
+      await expect(page.locator(".journal-item")).toContainText("После полуночи");
+    });
+  });
+}

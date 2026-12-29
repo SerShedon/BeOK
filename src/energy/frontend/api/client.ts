@@ -13,6 +13,7 @@ import type {
   SaveRecoveryPlanPayload,
 } from "./types";
 
+const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const API_ENERGY_EVENTS = "/api/energy-events";
 const API_ENERGY_INSIGHTS = "/api/energy-insights";
 const API_RECOVERY_PLAN = "/api/recovery-plan";
@@ -76,6 +77,7 @@ export const createEnergyEvent = (event: CreateEnergyEventPayload) =>
   send<EnergyEvent>(API_ENERGY_EVENTS, {
     method: "POST",
     body: JSON.stringify({
+      timeZoneId: deviceZone(),
       kind: event.kind,
       type: event.type,
       context: event.context,
@@ -87,7 +89,7 @@ export const createEnergyEvent = (event: CreateEnergyEventPayload) =>
 export const deleteEnergyEvent = (id: string) =>
   send<null>(`${API_ENERGY_EVENTS}/${encodeURIComponent(id)}`, { method: "DELETE" });
 
-export const loadInsights = () => send<EnergyInsights>(API_ENERGY_INSIGHTS);
+export const loadInsights = () => send<EnergyInsights>(API_ENERGY_INSIGHTS + "?zone=" + encodeURIComponent(deviceZone()));
 
 export const loadRecoveryPlan = () => send<RecoveryPlan>(API_RECOVERY_PLAN);
 
@@ -102,7 +104,7 @@ export const planHistory = () => send<ArchivedPlan[]>(API_RECOVERY_PLAN + "/hist
 
 export const createRecoveryPlan = (payload: SaveRecoveryPlanPayload) =>
   send<RecoveryPlan>(API_RECOVERY_PLAN, {
-    method: "POST", body: JSON.stringify({ ...payload, timeZoneId: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+    method: "POST", body: JSON.stringify({ ...payload, timeZoneId: deviceZone() }),
   });
 
 export const loadCheckIns = () =>
@@ -111,7 +113,7 @@ export const loadCheckIns = () =>
 export const createCheckIn = (payload: CreateCheckInPayload) =>
   send<CreateCheckInResponse>(API_RECOVERY_CHECKINS, {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, timeZoneId: deviceZone() }),
   });
 
 const assessments = "/api/assessments";

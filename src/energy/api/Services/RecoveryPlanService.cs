@@ -132,6 +132,11 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
         }
 
         var errors = new Dictionary<string, string[]>();
+        if (!DeviceCalendar.TryZone(request.TimeZoneId, out _))
+        {
+            errors["timeZoneId"] = ["Неизвестный часовой пояс."];
+        }
+
         if (request.Energy is < 1 or > 5)
         {
             errors["energy"] = ["Энергия должна быть числом от 1 до 5."];
@@ -156,6 +161,7 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
         {
             Id = Guid.CreateVersion7(),
             OwnerId = plan.OwnerId,
+            TimeZoneId = request.TimeZoneId,
             RecoveryPlanId = plan.Id,
             Energy = request.Energy,
             Stress = request.Stress,

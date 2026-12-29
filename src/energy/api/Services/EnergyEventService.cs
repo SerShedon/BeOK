@@ -40,10 +40,16 @@ public sealed class EnergyEventService : IEnergyEventService
 
         EnergyEventKindMapping.TryParse(request.Kind, out var kind);
 
+        if (!DeviceCalendar.TryZone(request.TimeZoneId, out _))
+        {
+            return new(null, new Dictionary<string, string[]> { ["timeZoneId"] = ["Неизвестный часовой пояс."] });
+        }
+
         var entity = new EnergyEvent
         {
             Id = Guid.CreateVersion7(),
             OwnerId = _currentUser.UserId,
+            TimeZoneId = request.TimeZoneId,
             Kind = kind,
             Type = request.Type.Trim(),
             Context = request.Context.Trim(),

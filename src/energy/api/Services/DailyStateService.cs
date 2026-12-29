@@ -23,7 +23,7 @@ public sealed class DailyStateService(BeOkDbContext db, ICurrentUserAccessor use
     public async Task<DaySnapshot> Read(TimeZoneInfo tz, CancellationToken token)
     {
         var now = _clock.GetUtcNow();
-        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, tz).DateTime);
+        var day = DeviceCalendar.Day(now, tz);
         var rows = await Mine().AsNoTracking().Where(x => x.Day <= day)
             .OrderByDescending(x => x.Day).Take(31).ToListAsync(token);
         var c = rows.FirstOrDefault(x => x.Day == day);
@@ -39,7 +39,7 @@ public sealed class DailyStateService(BeOkDbContext db, ICurrentUserAccessor use
     public async Task<DayResult> Save(TimeZoneInfo tz, DayInput input, CancellationToken token)
     {
         var now = _clock.GetUtcNow();
-        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, tz).DateTime);
+        var day = DeviceCalendar.Day(now, tz);
         if (day != input.Day)
         {
             return Stale();

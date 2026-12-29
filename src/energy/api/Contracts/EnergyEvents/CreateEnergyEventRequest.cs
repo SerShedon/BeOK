@@ -16,6 +16,8 @@ public sealed record CreateEnergyEventRequest
         Effort = effort;
     }
 
+    public string? TimeZoneId { get; init; }
+
     public string Kind { get; }
 
     public string Type { get; }

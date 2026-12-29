@@ -1,4 +1,5 @@
 using BeOk.Energy.Api.Contracts.Insights;
+using BeOk.Energy.Api.Domain;
 using BeOk.Energy.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,11 +21,17 @@ public sealed class EnergyInsightsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<EnergyInsightsResponse>> Get(
         [FromQuery] DateTimeOffset? reference,
+        [FromQuery] string? zone,
         CancellationToken cancellationToken)
     {
+        if (!DeviceCalendar.TryZone(zone, out var calendar))
+        {
+            return BadRequest("Неизвестный часовой пояс.");
+        }
+
         var insights = await _energyInsightsService.GetAsync(
             reference ?? DateTimeOffset.UtcNow,
-            cancellationToken);
+            cancellationToken, calendar);
 
         return Ok(insights);
     }

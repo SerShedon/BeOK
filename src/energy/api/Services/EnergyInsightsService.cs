@@ -20,9 +20,11 @@ public sealed class EnergyInsightsService : IEnergyInsightsService
 
     public async Task<EnergyInsightsResponse> GetAsync(
         DateTimeOffset reference,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        TimeZoneInfo? zone = null)
     {
-        var window = PeriodWindow.For(reference);
+        zone ??= TimeZoneInfo.Utc;
+        var window = PeriodWindow.For(reference, zone);
         var ownerId = _currentUser.UserId;
 
         var events = await _dbContext.EnergyEvents
@@ -44,10 +46,10 @@ public sealed class EnergyInsightsService : IEnergyInsightsService
                 .Where(row => row.OwnerId == ownerId && keys.Contains(row.ActionKey))
                 .ToDictionaryAsync(row => row.ActionKey, row => row.Rating, cancellationToken);
 
-        var counts = events.CountBy(item => (DateOnly.FromDateTime(item.CreatedAt.UtcDateTime), item.Kind))
+        var counts = events.CountBy(item => (DeviceCalendar.Day(item.CreatedAt, zone), item.Kind))
             .ToDictionary();
-        var firstDay = DateOnly.FromDateTime(window.StartAt.UtcDateTime);
-        var days = Enumerable.Range(0, (window.EndExclusive - window.StartAt).Days)
+        var firstDay = DeviceCalendar.Day(reference, zone).AddDays(-6);
+        var days = Enumerable.Range(0, 7)
             .Select(offset => firstDay.AddDays(offset))
             .Select(day => new DayCountsResponse(
                 day,
@@ -59,7 +61,7 @@ public sealed class EnergyInsightsService : IEnergyInsightsService
         var restorerCount = days.Sum(day => day.RestorerCount);
         double? averageImpact = events.Count == 0 ? null : events.Average(energyEvent => energyEvent.Impact);
 
-        var previousStart = window.StartAt.AddDays(-7);
+        var previousStart = DeviceCalendar.Start(firstDay.AddDays(-7), zone);
         var previous = await _dbContext.EnergyEvents.AsNoTracking()
             .Where(e => e.OwnerId == ownerId && e.CreatedAt >= previousStart && e.CreatedAt < window.StartAt)
             .GroupBy(e => e.Kind)

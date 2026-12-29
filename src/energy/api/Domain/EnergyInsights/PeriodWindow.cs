@@ -6,12 +6,12 @@ namespace BeOk.Energy.Api.Domain;
 public sealed record PeriodWindow
 {
     /// <summary>
-    /// Gets the inclusive start of the window (the beginning of the UTC day that is six days before the reference date).
+    /// Gets the inclusive start of the window (the beginning of the local day that is six days before the reference date).
     /// </summary>
     public DateTimeOffset StartAt { get; init; }
 
     /// <summary>
-    /// Gets the exclusive end of the window (the beginning of the UTC day after the reference date).
+    /// Gets the exclusive end of the window (the beginning of the local day after the reference date).
     /// </summary>
     public DateTimeOffset EndExclusive { get; init; }
 
@@ -21,17 +21,16 @@ public sealed record PeriodWindow
     public DateTimeOffset EndAt => EndExclusive.AddTicks(-1);
 
     /// <summary>
-    /// Builds a seven-day window ending on the UTC day of the given reference time.
+    /// Builds a seven-day window ending on the local day of the given reference time.
     /// </summary>
-    public static PeriodWindow For(DateTimeOffset reference)
+    public static PeriodWindow For(DateTimeOffset reference, TimeZoneInfo? zone = null)
     {
-        var dayStartUtc = new DateTimeOffset(reference.UtcDateTime.Date, TimeSpan.Zero);
-        var startAt = dayStartUtc.AddDays(-6);
-
+        zone ??= TimeZoneInfo.Utc;
+        var day = DeviceCalendar.Day(reference, zone);
         return new PeriodWindow
         {
-            StartAt = startAt,
-            EndExclusive = dayStartUtc.AddDays(1),
+            StartAt = DeviceCalendar.Start(day.AddDays(-6), zone),
+            EndExclusive = DeviceCalendar.Start(day.AddDays(1), zone),
         };
     }
 

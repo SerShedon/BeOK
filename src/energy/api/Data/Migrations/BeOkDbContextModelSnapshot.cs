@@ -230,6 +230,9 @@ namespace BeOk.Energy.Api.Data.Migrations
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("TimeZoneId")
+                        .HasColumnType("text");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -282,6 +285,9 @@ namespace BeOk.Energy.Api.Data.Migrations
 
                     b.Property<int>("Stress")
                         .HasColumnType("integer");
+
+                    b.Property<string>("TimeZoneId")
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 

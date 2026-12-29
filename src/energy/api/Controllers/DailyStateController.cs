@@ -1,4 +1,5 @@
 using BeOk.Energy.Api.Contracts;
+using BeOk.Energy.Api.Domain;
 using BeOk.Energy.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,7 +14,7 @@ public sealed class DailyStateController(DailyStateService service) : Controller
     [HttpGet]
     public async Task<IActionResult> Read([FromQuery] string zone, CancellationToken token)
     {
-        if (!TimeZoneInfo.TryFindSystemTimeZoneById(zone, out var tz))
+        if (!DeviceCalendar.TryZone(zone, out var tz))
         {
             return BadRequest();
         }
@@ -24,7 +25,7 @@ public sealed class DailyStateController(DailyStateService service) : Controller
     [HttpPost]
     public async Task<IActionResult> Save([FromQuery] string zone, DayInput input, CancellationToken token)
     {
-        if (!TimeZoneInfo.TryFindSystemTimeZoneById(zone, out var tz))
+        if (!DeviceCalendar.TryZone(zone, out var tz))
         {
             return BadRequest();
         }

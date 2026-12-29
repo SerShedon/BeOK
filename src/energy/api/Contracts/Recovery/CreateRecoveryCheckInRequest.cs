@@ -5,4 +5,5 @@ public sealed record CreateRecoveryCheckInRequest(
     int Stress,
     string Progress,
     bool Overload,
-    Guid PlanId);
+    Guid PlanId,
+    string? TimeZoneId = null);

@@ -100,6 +100,40 @@ public sealed class EnergyInsightsServiceTests
         result.Summary.RestorerCount.Should().Be(2);
     }
 
+    [Fact]
+    public async Task Repeated_hour_counts_twice_in_one_day_and_spring_still_has_seven_dates()
+    {
+        await using var db = CreateDbContext();
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+        var first = new DateTimeOffset(2026, 11, 1, 5, 30, 0, TimeSpan.Zero);
+        db.EnergyEvents.AddRange(CreateEvent(EnergyEventKind.Drainer, "A", 3, first),
+            CreateEvent(EnergyEventKind.Drainer, "B", 3, first.AddHours(1)));
+        await db.SaveChangesAsync();
+        var service = new EnergyInsightsService(db, new FixedCurrentUser(OwnerId));
+        var fall = await service.GetAsync(first.AddHours(2), default, zone);
+        fall.Days.Should().HaveCount(7);
+        fall.Days.Last().DrainerCount.Should().Be(2);
+        var spring = await service.GetAsync(new DateTimeOffset(2026, 3, 8, 12, 0, 0, TimeSpan.Zero), default, zone);
+        spring.Days.Should().HaveCount(7);
+        (spring.Period.EndAt.AddTicks(1) - spring.Period.StartAt).TotalHours.Should().Be(167);
+    }
+
+    [Fact]
+    public async Task Legacy_utc_events_are_grouped_at_moscow_midnight_without_rewriting()
+    {
+        await using var db = CreateDbContext();
+        var midnight = new DateTimeOffset(2026, 12, 20, 21, 0, 0, TimeSpan.Zero);
+        db.EnergyEvents.AddRange(CreateEvent(EnergyEventKind.Drainer, "A", 3, midnight.AddMinutes(-1)),
+            CreateEvent(EnergyEventKind.Drainer, "B", 3, midnight));
+        await db.SaveChangesAsync();
+        var service = new EnergyInsightsService(db, new FixedCurrentUser(OwnerId));
+        var week = await service.GetAsync(midnight, default, TimeZoneInfo.FindSystemTimeZoneById("Europe/Moscow"));
+        week.Days.TakeLast(2).Select(d => d.DrainerCount).Should().Equal(1, 1);
+        week.Days.Last().Date.Should().Be(new DateOnly(2026, 12, 21));
+        db.ChangeTracker.HasChanges().Should().BeFalse();
+        db.EnergyEvents.AsNoTracking().ToList().Should().OnlyContain(x => x.TimeZoneId == null);
+    }
+
     private static BeOkDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<BeOkDbContext>()

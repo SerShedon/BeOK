@@ -70,7 +70,7 @@
         <button v-if="rpg || !isToday || recovery.plan || recovery.error" class="link" @click="open('event')">＋ Добавить событие</button>
       </div>
       <p v-if="loadingEnergy" role="status">Загружаем записи…</p>
-      <JournalList v-else-if="!energy.error || energy.events.length" :key="active" v-model:utc-day="journalDay" @repeat="open('event', $event)" @edit="open('edit', $event)" :today="isToday ? today : undefined" />
+      <JournalList v-else-if="!energy.error || energy.events.length" :key="active" v-model:local-day="journalDay" @repeat="open('event', $event)" @edit="open('edit', $event)" :today="isToday ? today : undefined" />
       <button v-if="isToday" class="link more" @click="navigate('Журнал')">Весь журнал →</button>
     </template>
     <template v-else-if="active === 'Неделя'">
@@ -224,7 +224,7 @@ async function open(kind: keyof typeof titles, source?: EnergyEvent, plan?: Reco
 function saved(message: string) {
   dialog.value?.close();
   notice.value = message;
-  today.value = new Date();
+  refreshDate();
 }
 
 async function reloadPlan() {
@@ -240,11 +240,19 @@ let timer: number;
 onMounted(() => {
   void reloadPlan();
   void energy.refreshEnergy().finally(() => { loadingEnergy.value = false; });
-  timer = window.setInterval(() => {
-    const now = new Date();
-    if (today.value.toDateString() !== now.toDateString()) void recovery.refreshRecovery();
-    today.value = now;
-  }, 30000);
+  timer = window.setInterval(refreshDate, 30000);
+  document.addEventListener("visibilitychange", refreshDate);
 });
-onUnmounted(() => window.clearInterval(timer));
+function refreshDate() {
+  const now = new Date();
+  if (today.value.toDateString() !== now.toDateString()) {
+    void recovery.refreshRecovery();
+    void energy.refreshEnergy();
+  }
+  today.value = now;
+}
+onUnmounted(() => {
+  window.clearInterval(timer);
+  document.removeEventListener("visibilitychange", refreshDate);
+});
 </script>
