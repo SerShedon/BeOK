@@ -157,10 +157,23 @@ dialog select{width:100%;margin-top:4px}
 details#facts{padding:0 12px;border:1px solid #365361;border-radius:14px;margin-top:14px}
 .feedback{min-height:0;margin-top:10px}
 @media(max-width:620px){.tile b{font-size:14px}.tile span{font-size:12px}.tile{min-height:102px}.caption small{font-size:12px}.quest small{max-width:210px}}
+nav[hidden]{display:none}
+#survey{padding:18px;margin:14px 0}
+#survey fieldset{border:0;padding:0;margin:14px 0}
+#survey legend{padding:0 0 5px}
+#survey fieldset label{position:relative;margin-right:5px}
+#survey fieldset input{position:absolute;opacity:0;width:1px;height:1px}
+#survey span{padding:10px 14px;border-radius:14px;background:#203947;cursor:pointer}
+#survey input:checked+span{background:#aff5d7;color:#12312c}
+#survey input:focus-visible+span{outline:2px solid gold}
+#survey>label{display:flex;flex-wrap:wrap;margin:12px 0}
+#survey>label:first-child input{width:60px}
+#survey button.main{width:100%;background:#aff5d7;color:#12312c}
+@media(max-width:420px){#survey span{padding:9px 10px}#survey{padding:12px}#survey>label:first-child{font-size:14px}}
 </style>
 <header><strong class="logo">BeOK</strong><nav aria-label="Разделы"></nav><small>Макет · 16:30</small></header>
 <div id="live" role="status" style="position:absolute;clip-path:inset(100%)"></div><main></main>
-<footer><button data-action="blank">Попробовать с чистого листа</button><br>Демонстрационные данные · 7–13 декабря<br>Изменения действуют до перезагрузки страницы.</footer>
+<footer><button data-action="blank">Пройти опрос заново</button><br>Демонстрационные данные · 7–13 декабря<br>Дебаф экрана сохраняется в этой вкладке до полуночи. Прочие ответы сбрасываются при перезагрузке.</footer>
 <dialog id="effectInfo" aria-labelledby="effectTitle"></dialog>
 <dialog id="editor" aria-labelledby="editorTitle">
 <form>
@@ -175,8 +188,8 @@ details#facts{padding:0 12px;border:1px solid #365361;border-radius:14px;margin-
 <div class="row"><button type="button" id="cancel">Отмена</button><button class="main">Сохранить</button></div>
 </form></dialog>
 <script>
-let mood=4, energy=3, moodTime="09:15", energyTime="14:20";
-let context={hours:"6",minutes:"30",rest:"Нет",yesterday:"Нет",now:""};
+let mood=0, energy=0, moodTime="—", energyTime="—";
+let context={hours:"",minutes:"",rest:"",yesterday:"",now:""};
 const dialog=document.querySelector("#editor"), form=dialog.querySelector("form");
 for(const key of ["rest","yesterday","now"]){
   for(const answer of ["","Да","Нет"]) form.elements[key].add(new Option(answer||"Нет ответа",answer));
@@ -257,20 +270,78 @@ const activities=[
   ["Разговор","Поддержка","Поддержка","10 мин","M30 49C25 44 10 34 10 24C10 12 24 10 30 21C36 10 50 12 50 24C50 34 35 44 30 49Z M12 32H23L27 26 33 37 37 32H48"]
 ];
 const past=["done","skip","none","done","none","done"];
-const states=["wait","none","none","done","done","done"], reactions=activities.map(()=>"");
-const before=activities.map(()=>"wait");
+const states=activities.map(()=>"none"), reactions=activities.map(()=>"");
+const before=activities.map(()=>"none");
 const days=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
 const labels={done:"Выполнено",skip:"Пропущено",none:"Нет записи",wait:"Ответ «Нет»"};
 const icons={done:"✓",skip:"–",none:"·",wait:"○"};
 let section=0, day=6, activity=0, feedback="", pop=-1;
 
 
-let phone=275, limit=120, steps=4200, goal=7000;
+const limit=120;
+const todayKey=()=>new Date().toLocaleDateString("sv-SE");
+let currentDay=todayKey();
+const storageKey="beok-demo-screen-limit";
+function readLock(){
+  try {
+    const saved=JSON.parse(sessionStorage.getItem(storageKey));
+    return saved?.day===currentDay && Number.isInteger(saved.minutes) && saved.minutes>limit && saved.minutes<=1440?saved.minutes:null;
+  } catch {return null}
+}
+let phone=readLock(), steps=null, goal=7000, surveyed=false;
+function recordScreen(value){
+  phone=value;
+  if(phone>limit){
+    try { sessionStorage.setItem(storageKey,JSON.stringify({day:currentDay,minutes:phone})); } catch {}
+  }
+}
+function screenField(){
+  return '<label>Экранное время сегодня, мин <input name="value" type="number" placeholder="—" min="0" max="1440" value="'+(phone??"")+'"></label>'+
+    '<small>Больше 120 минут — дебаф до полуночи. После подтверждения снять его нельзя.</small>';
+}
+function survey(){
+  const choice=(name,title)=>'<fieldset><legend>'+title+'</legend>'+["Да","Нет","Пропустить"].map((answer,i)=>
+    '<label><input type="radio" name="'+name+'" value="'+answer+'" '+(i===2?'checked':'')+'><span>'+answer+'</span></label>').join("")+'</fieldset>';
+  return '<h1>Как вы сегодня?</h1><p class="hint">Отметьте состояние, чтобы увидеть эффекты дня. Любой вопрос можно пропустить.</p>'+
+    '<div id="portrait">'+sheet()+'</div><form id="survey" class="rule">'+
+    '<label>Сон прошлой ночью <input type="number" name="hours" aria-label="Часов сна" min="0" max="24" placeholder="—"> ч '+
+    '<input type="number" name="minutes" aria-label="Минут сна" min="0" max="59" placeholder="—"> мин</label>'+
+    choice("rest","Вы выспались?")+choice("yesterday","Вчера употребляли алкоголь?")+choice("now","Сегодня употребляли алкоголь?")+
+    choice("walk","Гуляли за последние 4 часа?")+choice("stretch","Сегодня уже разминались?")+
+    screenField()+'<label>Шаги сегодня <input type="number" name="steps" min="0" max="200000" placeholder="—"></label>'+
+    '<button class="main">Показать бафы и дебафы</button></form>';
+}
+main.addEventListener("input",e=>e.target.setCustomValidity?.(""));
+function submitSurvey(f){
+  const fields=new FormData(f);
+  if(+fields.get("hours")*60 + +fields.get("minutes")>1440){
+    f.elements.minutes.setCustomValidity("Укажите не больше 24 часов.");f.reportValidity();return;
+  }
+  if(!saveScreen(f))return;
+  for(const key in context)context[key]=fields.get(key)==="Пропустить"?"":fields.get(key);
+  for(const [key,i] of [["walk",0],["stretch",2]]){
+    const answer=fields.get(key);
+    states[i]=answer==="Да"?"done":answer==="Нет"?"wait":"none";
+  }
+  steps=fields.get("steps")===""?null:Number(fields.get("steps"));
+  states[1]=steps>=goal?"done":"none";
+  surveyed=true;render();window.scrollTo(0,0);
+}
+function saveScreen(f){
+  const input=f.elements.namedItem("value");
+  const next=input.value===""?null:Number(input.value);
+  if(phone>limit&&next<=limit){
+    input.setCustomValidity("Лимит уже превышен. Дебаф действует до полуночи.");
+    input.reportValidity();return false;
+  }
+  recordScreen(next);
+  return true;
+}
 const studies=[
   ["Почему 4 часа?", "Четыре часа — интервал игрового вопроса. ВОЗ рекомендует взрослым меньше сидеть и заменять сидение движением. Обязательного интервала между прогулками нет. Можно было быть активным и без прогулки.", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/", "Рекомендации ВОЗ, 2020"],
   ["Почему 7 000 шагов?", "В обзоре исследований у взрослых 7 000 шагов в день связаны с более благоприятными показателями здоровья по сравнению с 2 000. Это ориентир для выбора цели. Польза возможна и при меньшем числе шагов. 10 000 — тоже вариант. По шагам нельзя определить время с повышенным пульсом.", "https://pubmed.ncbi.nlm.nih.gov/40713949/", "Ding и соавт., 2025 · метаанализ"],
   ["Зачем прерывать сидение?", "В краткосрочных экспериментах перерывы с движением уменьшали подъём глюкозы после еды по сравнению с непрерывным сидением. Здесь мы спрашиваем про любую разминку за день. Это игровое упрощение, по нему нельзя оценить ваше здоровье.", "https://pubmed.ncbi.nlm.nih.gov/30078066/", "Обзор и метаанализ, 2018"],
-  ["Откуда взялся лимит?", "Лимит задаёте вы. В эксперименте со 111 студентами изучали ограничение времени смартфона до двух часов в день на три недели. Такой эксперимент не устанавливает безопасный предел для всех. В BeOK превышение цели даёт значок до конца дня, без потери XP.", "https://pubmed.ncbi.nlm.nih.gov/39985031/", "Рандомизированное исследование, 2025"]
+  ["Откуда взялся лимит?", "Два часа — фиксированное игровое правило. В эксперименте со 111 студентами изучали ограничение времени смартфона до двух часов в день на три недели. Такой эксперимент не устанавливает безопасный предел для всех. В BeOK превышение цели даёт значок до конца дня, без потери XP.", "https://pubmed.ncbi.nlm.nih.gov/39985031/", "Рандомизированное исследование, 2025"]
 ];
 function why(i){
   const [title,text,url,source]=studies[i];
@@ -286,27 +357,26 @@ function question(i){
     '<small class="'+(yes?"goodText":no?"badText":"")+'">'+effect+'</small>'+why(i)+'</section>';
 }
 function amount(i){
-  const screen=i===3, number=screen?phone:steps, target=screen?limit:goal;
-  const units=screen?"мин":"шагов", max=screen?1440:200000;
-  const effect=number===null?"Нет данных · эффекта нет":screen?
-    (number>target?"↓ Дебаф «Лимит превышен» · на "+(number-target)+" мин":"В пределах лимита"):
-    (number>=target?"✦ Баф «Дальний путь»":"До цели ещё "+(target-number)+" шагов");
-  return '<section class="rule"><strong>'+(screen?"Сколько минут сегодня провели в телефоне?":"Сколько шагов прошли сегодня?")+'</strong>'+
+  if(i===3)return '<section class="rule"><form class="row" data-rule="3">'+screenField()+'<button>Подтвердить</button></form>'+why(i)+'</section>';
+  const number=steps, target=goal, units="шагов", max=200000;
+  const effect=number===null?"Нет данных · эффекта нет":number>=target?"✦ Баф «Дальний путь»":"До цели ещё "+(target-number)+" шагов";
+  return '<section class="rule"><strong>Сколько шагов прошли сегодня?</strong>'+
     '<form class="row" data-rule="'+i+'"><label>Сегодня <input name="value" type="number" min="0" max="'+max+'" placeholder="—" value="'+(number??"")+'"> '+units+'</label>'+
-    '<label>'+(screen?"Мой лимит":"Моя цель")+' <input name="target" type="number" required min="1" max="'+max+'" value="'+target+'"> '+units+'</label><button>Применить</button></form>'+
-    '<small class="'+(screen&&number>target?"badText":!screen&&number>=target?"goodText":"")+'">'+effect+'</small>'+
-    (!screen&&number!==null?'<progress aria-label="Дневная цель" max="'+target+'" value="'+Math.min(number,target)+'"></progress>':"")+why(i)+'</section>';
+    '<label>Моя цель <input name="target" type="number" required min="1" max="'+max+'" value="'+target+'"> '+units+'</label><button>Применить</button></form>'+
+    '<small class="'+(number>=target?"goodText":"")+'">'+effect+'</small>'+
+    (number!==null?'<progress aria-label="Дневная цель" max="'+target+'" value="'+Math.min(number,target)+'"></progress>':"")+why(i)+'</section>';
 }
 main.addEventListener("submit",e=>{
   e.preventDefault();
+  if(e.target.id==="survey"){submitSurvey(e.target);return}
   const values=new FormData(e.target), value=values.get("value")===""?null:Number(values.get("value"));
   const target=Number(values.get("target")), rule=e.target.dataset.rule;
-  if(rule==="3"){phone=value;limit=target}
+  if(rule==="3"){if(!saveScreen(e.target))return}
   else{steps=value;goal=target;states[1]=steps>=goal?"done":"none";reactions[1]="";activity=1}
   feedback="Данные обновлены";render();
   main.querySelector('[data-rule="'+rule+'"] button').focus({preventScroll:true});
 });
-let pause=false;
+
 const info=document.querySelector("#effectInfo");
 const duration=n=>Math.floor(n/60)+" ч "+n%60+" мин";
 function activeEffects(){
@@ -315,8 +385,8 @@ function activeEffects(){
     list.push({key,good,title,detail,reason,until,path,study});
   }
   if(phone>limit)add("phone",false,"Лимит экрана",duration(phone),
-    "Сегодня в телефоне "+duration(phone)+". Личная цель — "+duration(limit)+". Превышение — "+(phone-limit)+" мин.",
-    "До конца дня. Квест «Минута без экрана» даёт опыт. Уже проведённое в телефоне время остаётся прежним.",
+    "Экранное время сегодня — "+duration(phone)+". Игровой лимит — "+duration(limit)+". Превышение — "+(phone-limit)+" мин.",
+    "В местную полночь. Снять этот дебаф раньше нельзя. Квесты и правки ответов его не отменяют.",
     "M19 11H41V49H19Z M26 16H34 M28 43H32",3);
   if(context.rest)add("sleep",context.rest==="Да",context.rest==="Да"?"Отдых":"Не выспался",
     context.hours||context.minutes?(+context.hours)+" ч "+(+context.minutes)+" мин":"По ответу",
@@ -356,7 +426,7 @@ function showEffect(key){
   info.innerHTML='<div class="row"><small>'+(item.good?"✦ Баф":"↓ Дебаф")+'</small><button data-action="dismiss" aria-label="Закрыть">✕</button></div>'+
     '<h2 id="effectTitle">'+item.title+'</h2><p>'+item.reason+'</p><strong>Когда исчезнет</strong><p>'+item.until+'</p>'+
     (item.study===undefined?"":why(item.study))+
-    button("Перейти к отметке","jump-"+item.key,"main");
+    (key==="phone"?button("Понятно","dismiss","main"):button("Перейти к отметке","jump-"+item.key,"main"));
   info.showModal();
 }
 function board(){
@@ -368,11 +438,11 @@ function board(){
   }).join("");
 }
 function quest(i){
-  const done=i===6?pause:states[i]==="done";
-  const name=i===6?"Минута без экрана":activities[i][0];
-  const desc=i===6?"Только +10 XP · лимит не сбрасывается":"+10 XP · баф «"+activities[i][1]+"»";
+  const done=states[i]==="done";
+  const name=activities[i][0];
+  const desc="+10 XP · баф «"+activities[i][1]+"»";
   return '<div class="quest" id="quest'+i+'"><div><strong>'+(done?"✓ ":"")+name+'</strong><small>'+desc+'</small></div>'+
-    button(done?"Отменить":"Готово",i===6?"pause":"mark"+i,done?"":"main",done)+'</div>';
+    button(done?"Отменить":"Готово","mark"+i,done?"":"main",done)+'</div>';
 }
 function mark(i){
   activity=i;
@@ -386,6 +456,8 @@ function button(label,action,cls="",pressed){
   return '<button class="'+cls+'" data-action="'+action+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+label+'</button>';
 }
 function render(){
+  nav.hidden=!surveyed;
+  if(!surveyed){main.innerHTML=survey();return}
   const expanded=document.querySelector("#facts")?.open;
   nav.innerHTML=["Сегодня","Журнал","План"].map((t,i)=>button(t,"nav"+i,"",section===i)).join("");
   const [name,buff]=activities[activity], status=states[activity];
@@ -409,14 +481,14 @@ function render(){
       '<details><summary>Прошлые планы</summary>Заканчивать работу вовремя · 6 декабря</details>';
     return;
   }
-  const total=states.filter(s=>s==="done").length+Number(pause);
+  const total=states.filter(s=>s==="done").length;
   main.innerHTML=heading("Сегодня")+
     sheet()+board()+
     '<details id="facts"><summary>Изменить данные дня</summary>'+effects()+amount(3)+question(0)+question(2)+amount(1)+'</details>'+
-    '<div class="caption"><b style="color:#ffe19a">Квесты дня</b><small>'+total*10+' / 70 XP</small></div>'+
-    '<div class="meter">'+Array.from({length:7},(_,i)=>'<i class="'+(i<total?'lit':'')+'"></i>').join("")+'</div>'+
+    '<div class="caption"><b style="color:#ffe19a">Квесты дня</b><small>'+total*10+' / 60 XP</small></div>'+
+    '<div class="meter">'+Array.from({length:6},(_,i)=>'<i class="'+(i<total?'lit':'')+'"></i>').join("")+'</div>'+
     '<div class="feedback">'+feedback+'</div>'+
-    [6,0,2,3,4,5].map(quest).join("")+
+    [0,2,3,4,5].map(quest).join("")+
     '<div class="quest"><div><strong>Шаги · '+(steps??"—")+' / '+goal+'</strong><small>+10 XP · баф «Дальний путь»</small></div>'+button("Ввести","jump-buff1")+'</div>'+
     '<small>Время в макете остановлено на 16:30. XP — игровые очки, самочувствие оцениваете вы.</small>'+
     (status==="done"?'<div class="panel"><strong>'+name+' · как стало после?</strong><div class="row">'+["Легче","Так же","Тяжелее"].map((x,i)=>button(x,"feel"+i,"",x===reactions[activity])).join("")+'</div></div>':"")+
@@ -444,20 +516,20 @@ document.addEventListener("click",e=>{
     const target=document.querySelector(selector);
     target.focus({preventScroll:true});target.scrollIntoView({block:"center"});return;
   }
-  if(a==="pause"){
-    pause=!pause;
-    feedback=pause?"✦ +10 XP · Экранное время не изменилось":"Отметка отменена · −10 XP";
-  }
   if(a==="sleep"||a==="drink"){
     for(const key in context)form.elements[key].value=context[key];
     dialog.showModal();form.elements[a==="sleep"?"hours":"yesterday"].focus();return;
   }
   if(a.startsWith("mood")){mood=n;moodTime="16:30";feedback=""}
   if(a.startsWith("energy")){energy=n;energyTime="16:30";feedback=""}
+  if(!surveyed&&(a.startsWith("energy")||a.startsWith("mood"))){
+    document.querySelector("#portrait").innerHTML=sheet();
+    document.querySelector('[data-action="'+a+'"]').focus({preventScroll:true});return;
+  }
   if(a==="blank"){
     mood=energy=0;moodTime=energyTime="—";
     for(const key in context)context[key]="";
-    pause=false;phone=steps=null;limit=60;goal=7000;
+    surveyed=false;phone=phone>limit?phone:null;steps=null;goal=7000;
     before.fill("none");states.fill("none");reactions.fill("");feedback="";section=0;window.scrollTo(0,0);
   }
   if(a.startsWith("nav")){section=n;day=6;feedback="";window.scrollTo(0,0)}
@@ -478,6 +550,11 @@ document.addEventListener("click",e=>{
   document.querySelector("#live").textContent=feedback;
   [...document.querySelectorAll("button")].find(b=>b.dataset.action===a)?.focus({preventScroll:true});
 });
+function checkDate(){
+  if(currentDay!==todayKey())location.reload();
+}
+setInterval(checkDate,15000);
+document.addEventListener("visibilitychange",checkDate);
 render();
 </script>
 </html>
