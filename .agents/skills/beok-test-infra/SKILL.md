@@ -5,6 +5,8 @@ description: Проверки Docker Compose, сборки контейнеро�
 
 # Проверка инфраструктуры
 
+При выборе проверок используй раздел [Инфраструктура](../beok-development/references/principles.md#инфраструктура). Выбирай только применимые сценарии.
+
 Из корня определи изменённые сервисы, зависимости и соответствующие шаги .github/workflows/ci.yml. Выбери проверки по риску.
 
 - Compose — `docker compose config --quiet` и `docker compose config --services`. При ошибке сверь обязательные переменные и пути. Не печатай развёрнутую конфигурацию с секретами. Тестовый override из tests/energy/frontend/e2e зависит от compose.mjs.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "BeOK · Разработка"
+  short_description: "Разработка по OpenSpec от сценария до самопроверки"
+  default_prompt: "Используй $beok-development, чтобы реализовать следующий согласованный пункт активного изменения и проверить результат."
