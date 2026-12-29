@@ -7,7 +7,7 @@
 ## Requirements
 
 ### Requirement: Структура «сервис → слои»
-Репозиторий ДОЛЖЕН хранить исходники сервисов в `src/<service>/frontend` и `src/<service>/api`, а тесты — в `tests/<service>/frontend` и `tests/<service>/api`.
+Репозиторий SHALL хранить исходники сервисов в `src/<service>/frontend` и `src/<service>/api`, а тесты — в `tests/<service>/frontend` и `tests/<service>/api`.
 
 #### Scenario: Существующий сервис energy
 - **WHEN** открывается репозиторий
@@ -18,7 +18,7 @@
 - **THEN** он получает `src/<new>/frontend`, `src/<new>/api` и `tests/<new>/frontend`, `tests/<new>/api` без изменения структуры корня
 
 ### Requirement: Имена .NET-проектов соответствуют сервису
-Проект backend сервиса `energy` ДОЛЖЕН называться `BeOk.Energy.Api` (а тесты — `BeOk.Energy.Api.Tests`), а его namespace — `BeOk.Energy.Api.*`.
+Проект backend сервиса `energy` SHALL называться `BeOk.Energy.Api` (а тесты — `BeOk.Energy.Api.Tests`), а его namespace — `BeOk.Energy.Api.*`.
 
 #### Scenario: Переименование проекта
 - **WHEN** выполняется сборка решения `BeOk.slnx`

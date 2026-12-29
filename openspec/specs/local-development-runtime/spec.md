@@ -7,7 +7,7 @@
 ## Requirements
 
 ### Requirement: Контейнерный запуск локального прототипа
-Проект ДОЛЖЕН предоставлять Docker Compose-сервисы для frontend (Vue 3 SPA, собранная через Vite в `dist/`), ASP.NET Core API и PostgreSQL. Frontend ДОЛЖЕН быть доступен на локальном порту, API — только через loopback-публикацию, а PostgreSQL — только внутри Compose-сети. Всё серверное состояние (журнал, аналитика, план восстановления, check-in) хранится в PostgreSQL.
+Проект SHALL предоставлять Docker Compose-сервисы для frontend (Vue 3 SPA, собранная через Vite в `dist/`), ASP.NET Core API и PostgreSQL. Frontend SHALL быть доступен на локальном порту, API — только через loopback-публикацию, а PostgreSQL — только внутри Compose-сети. Всё серверное состояние (журнал, аналитика, план восстановления, check-in) хранится в PostgreSQL.
 
 #### Scenario: Запуск полного локального окружения
 - **WHEN** разработчик выполняет `docker compose up --build -d` из корня репозитория
@@ -46,7 +46,7 @@
 - **THEN** Vite собирает Vue 3 SFC/TS/Pinia в `dist/` без ошибок типизации
 
 ### Requirement: Отсутствие JavaScript-доменного backend в runtime
-Локальный runtime НЕ ДОЛЖЕН содержать JavaScript-реализацию доменных операций восстановления, check-in и их хранилища.
+Локальный runtime SHALL NOT содержать JavaScript-реализацию доменных операций восстановления, check-in и их хранилища.
 
 #### Scenario: План и check-in не хранятся в браузере
 - **WHEN** разработчик проверяет runtime после миграции восстановления и check-in
@@ -57,7 +57,7 @@
 - **THEN** сценарии плана восстановления и check-in проверяются в C#-тестах (`dotnet test`), а не в JavaScript
 
 ### Requirement: Аналитика энергобаланса вычисляется на сервере
-Локальный runtime НЕ ДОЛЖЕН содержать JavaScript-расчётов периода, агрегации событий, quick wins и приоритезированных действий; они вычисляются ASP.NET Core и отдаются через `/api/energy-insights`.
+Локальный runtime SHALL NOT содержать JavaScript-расчётов периода, агрегации событий, quick wins и приоритезированных действий; они вычисляются ASP.NET Core и отдаются через `/api/energy-insights`.
 
 #### Scenario: Интерфейс получает готовую аналитику
 - **WHEN** интерфейсу нужны сводка, паттерны, quick wins или действия
@@ -72,28 +72,28 @@
 - **THEN** сценарии недельной сводки, quick wins и приоритезированных действий проверяются в C#-тестах (`dotnet test`), а не в JavaScript
 
 ### Requirement: Поддерживаемая структура .NET API
-Проект ДОЛЖЕН использовать структуру ASP.NET Core Web API с контроллерами, отдельным application service и конфигурацией окружений. `Program.cs` ДОЛЖЕН содержать только композицию приложения, middleware и запуск инфраструктуры.
+Проект SHALL использовать структуру ASP.NET Core Web API с контроллерами, отдельным application service и конфигурацией окружений. `Program.cs` SHALL содержать только композицию приложения, middleware и запуск инфраструктуры.
 
 #### Scenario: Добавление нового HTTP endpoint
 - **WHEN** разработчик добавляет endpoint к API
 - **THEN** routing и HTTP behavior размещаются в контроллере, а `Program.cs` не разрастается реализацией обработчика
 
 ### Requirement: Единый стиль C#
-Проект ДОЛЖЕН содержать репозиторное правило `.editorconfig`: параметры и локальные переменные используют `camelCase`, публичные типы и члены — `PascalCase`, приватные поля — `_camelCase`, а namespace declarations используют file-scoped style.
+Проект SHALL содержать репозиторное правило `.editorconfig`: параметры и локальные переменные используют `camelCase`, публичные типы и члены — `PascalCase`, приватные поля — `_camelCase`, а namespace declarations используют file-scoped style.
 
 #### Scenario: Правила C# соблюдаются в исходниках
 - **WHEN** разработчик добавляет или изменяет C#-файл API
 - **THEN** именование параметров, членов и namespace соответствует правилам `.editorconfig`, а форматирование проверяется сборкой
 
 ### Requirement: Поля EnergyEvent документированы
-Публичные свойства доменной сущности `EnergyEvent` ДОЛЖНЫ иметь XML-описания назначения, ограничений и nullable semantics поля.
+Публичные свойства доменной сущности `EnergyEvent` SHALL иметь XML-описания назначения, ограничений и nullable semantics поля.
 
 #### Scenario: Публичные свойства EnergyEvent имеют XML-описания
 - **WHEN** разработчик открывает доменную сущность `EnergyEvent`
 - **THEN** каждое публичное свойство сопровождается XML-комментарием с назначением и ограничениями поля
 
 ### Requirement: Локальный стек наблюдаемости в Compose
-Локальный Docker Compose ДОЛЖЕН дополнительно поднимать сервисы наблюдаемости (OTel Collector, Prometheus, Grafana, Loki) рядом с frontend, API и PostgreSQL, не нарушая основной поток.
+Локальный Docker Compose SHALL дополнительно поднимать сервисы наблюдаемости (OTel Collector, Prometheus, Grafana, Loki) рядом с frontend, API и PostgreSQL, не нарушая основной поток.
 
 #### Scenario: Запуск с наблюдаемостью
 - **WHEN** разработчик выполняет `docker compose up --build -d`
@@ -104,7 +104,7 @@
 - **THEN** frontend и API продолжают обслуживать пользовательские запросы, а сбой экспорта телеметрии не приводит к ошибке запросов API
 
 ### Requirement: Keycloak в локальном окружении
-Локальный Docker Compose ДОЛЖЕН поднимать Keycloak рядом с frontend, API и PostgreSQL и импортировать realm `beok` из версионируемого JSON.
+Локальный Docker Compose SHALL поднимать Keycloak рядом с frontend, API и PostgreSQL и импортировать realm `beok` из версионируемого JSON.
 
 #### Scenario: Запуск с аутентификацией
 - **WHEN** разработчик выполняет `docker compose up --build -d`
@@ -115,7 +115,7 @@
 - **THEN** realm `beok` (клиент `beok-frontend`, роль `user`, тестовый пользователь) импортируется из `keycloak/realm/beok-realm.json`
 
 ### Requirement: Локальные демонстрационные сценарии
-Разработчик ДОЛЖЕН иметь возможность проверять интерфейс на синтетических данных без доступа к основной базе.
+Разработчик SHALL иметь возможность проверять интерфейс на синтетических данных без доступа к основной базе.
 
 #### Scenario: Независимые сценарии
 - **WHEN** разработчик запускает демо и выбирает новый профиль, три дня, месяц, перегрузку, восстановление или пограничные случаи

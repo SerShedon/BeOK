@@ -7,7 +7,7 @@
 ## Requirements
 
 ### Requirement: CI-проверки на каждый push и pull request
-GitHub Actions ДОЛЖЕН на каждый push в `master` и каждый pull request запускать отдельные джобы: сборку frontend, сборку backend, тесты и валидацию конфигурации.
+GitHub Actions SHALL на каждый push в `master` и каждый pull request запускать отдельные джобы: сборку frontend, сборку backend, тесты и валидацию конфигурации.
 
 #### Scenario: Frontend собирается
 - **WHEN** происходит push/PR в `master`
@@ -26,14 +26,14 @@ GitHub Actions ДОЛЖЕН на каждый push в `master` и каждый p
 - **THEN** выполняются `docker compose config --quiet` и `dotnet format BeOk.slnx --verify-no-changes`, джоба `validate` падает при нарушении
 
 ### Requirement: Единые line endings и формат кода
-Репозиторий ДОЛЖЕН использовать LF во всех текстовых файлах (в индексе и рабочей копии) и проходить `dotnet format --verify-no-changes` без изменений.
+Репозиторий SHALL использовать LF во всех текстовых файлах (в индексе и рабочей копии) и проходить `dotnet format --verify-no-changes` без изменений.
 
 #### Scenario: Рабочая копия на Windows
 - **WHEN** разработчик клонирует репозиторий на Windows
 - **THEN** `.gitattributes` (`* text=auto eol=lf`) отдаёт файлы с LF, и `dotnet format --verify-no-changes` проходит локально так же, как в CI
 
 ### Requirement: Автоматические обновления зависимостей
-Dependabot ДОЛЖЕН еженедельно проверять обновления для NuGet, npm, GitHub Actions и Docker-образов и открывать PR.
+Dependabot SHALL еженедельно проверять обновления для NuGet, npm, GitHub Actions и Docker-образов и открывать PR.
 
 #### Scenario: Появилось обновление пакета
 - **WHEN** выходит новая версия пакета NuGet/npm или образа
@@ -44,7 +44,7 @@ Dependabot ДОЛЖЕН еженедельно проверять обновле
 - **THEN** об этом можно узнать в Insights → Dependency graph → Dependabot (и по email-уведомлениям), это описано в README
 
 ### Requirement: Автоматический запуск Playwright
-CI ДОЛЖЕН выполнять браузерные проверки отдельными заданиями на push и pull request в master.
+CI SHALL выполнять браузерные проверки отдельными заданиями на push и pull request в master.
 
 #### Scenario: Рабочие процессы и доступность
 - **WHEN** выполняется задание browser
