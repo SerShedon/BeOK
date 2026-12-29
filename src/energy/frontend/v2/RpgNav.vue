@@ -8,6 +8,7 @@
       </svg>
       BeOK
     </div>
+    <AccountMenu />
     <nav aria-label="Разделы">
       <button v-for="(page,i) in pages" :key="page" :aria-current="active === page ? 'page' : undefined"
         @click="$emit('select',page)">
@@ -18,11 +19,12 @@
         {{ labels[i] }}
       </button>
     </nav>
-    <a :href="classic">← Классика v1</a>
+    <a :href="classic" aria-label="Классика v1">← Классика v1</a>
   </header>
 </template>
 
 <script setup lang="ts">
+import AccountMenu from "../components/AccountMenu.vue";
 import "./expedition.css";
 type Page = "Сегодня" | "Журнал" | "Неделя" | "План" | "Самооценка";
 defineProps<{ pages: readonly Page[]; active: Page; classic: string }>();

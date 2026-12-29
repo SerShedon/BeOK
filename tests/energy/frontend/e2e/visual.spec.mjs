@@ -69,9 +69,12 @@ for (const width of [375, 1280]) {
     await button(view, "Энергия 3 из 5").click();
     await button(view, "15+ тыс.").click();
     await button(view, "3 ч").click();
-    await expect(view).toHaveScreenshot("survey-" + width + ".png");
+    await expect(page.getByRole("navigation")).toHaveScreenshot("navigation-" + width + ".png");
+    // The fixed mobile bar is captured separately so it cannot cover the tall survey.
+    const content = { style: ".rail nav { visibility: hidden }" };
+    await expect(view).toHaveScreenshot("survey-" + width + ".png", content);
     await button(view, "Показать бафы и дебафы").click();
     await expect(view.getByText("Лимит экрана")).toBeVisible();
-    await expect(view).toHaveScreenshot("effects-" + width + ".png");
+    await expect(view).toHaveScreenshot("effects-" + width + ".png", content);
   });
 }

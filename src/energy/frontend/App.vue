@@ -11,21 +11,18 @@
       </select>
     </label>
   </aside>
-  <PreviewNav v-if="preview" :pages="pages" :active="active" :classic="alternate.href" @select="navigate" />
+  <RpgNav v-if="rpg" :pages="pages" :active="active" :classic="alternate.href" @select="navigate" />
   <header v-else>
-    <span class="logo">BeOK<a v-if="isToday" class="version" :href="alternate.href">{{ rpg ? 'Классика v1' : 'RPG v2' }}</a></span>
+    <span class="logo">BeOK<a v-if="isToday" class="version" :href="alternate.href">RPG v2</a></span>
     <nav aria-label="Разделы">
       <button v-for="page in pages" :key="page" :aria-current="page === active ? 'page' : undefined"
         @click="navigate(page)">{{ page }}</button>
     </nav>
-    <details v-if="authEnabled && currentUsername" class="account">
-      <summary :aria-label="'Профиль ' + currentUsername">{{ currentUsername[0]?.toUpperCase() }}</summary>
-      <div>{{ currentUsername }}<button @click="logout">Выйти</button></div>
-    </details>
+    <AccountMenu />
   </header>
   <main>
     <div class="row title">
-      <h1>{{ preview ? headings[active] : active }}</h1>
+      <h1>{{ rpg ? headings[active] : active }}</h1>
       <small v-if="!journalDay">{{ active === 'Неделя' ? period : formatDate(today, { weekday: "short", month: "long" }) }}</small>
     </div>
     <p v-if="authError" role="alert">{{ authError }}</p>
@@ -38,7 +35,7 @@
     <p role="status" class="notice">{{ notice }}</p>
 
     <DailyView v-if="rpg" v-show="isToday" :today="today" />
-    <section v-if="preview && isToday && !loading && !recovery.error" class="camp">
+    <section v-if="rpg && isToday && !loading && !recovery.error" class="camp">
       <div>
         <small>План восстановления</small>
         <h2>{{ recovery.plan?.goal.text ?? "Нужен план на ближайшие дни?" }}</h2>
@@ -87,8 +84,8 @@
         <button v-if="rpg || !isToday || recovery.plan || recovery.error" class="link" @click="open('event')">＋ Добавить событие</button>
       </div>
       <p v-if="loadingEnergy" role="status">Загружаем записи…</p>
-      <JournalList v-else-if="!energy.error || energy.events.length" :key="active" :compact="preview" v-model:local-day="journalDay" @repeat="open('event', $event)" @edit="open('edit', $event)" :today="isToday ? today : undefined" />
-      <button v-if="isToday" class="link more" @click="navigate('Журнал')">{{ preview ? 'Открыть дневник →' : 'Весь журнал →' }}</button>
+      <JournalList v-else-if="!energy.error || energy.events.length" :key="active" :compact="rpg" v-model:local-day="journalDay" @repeat="open('event', $event)" @edit="open('edit', $event)" :today="isToday ? today : undefined" />
+      <button v-if="isToday" class="link more" @click="navigate('Журнал')">{{ rpg ? 'Открыть дневник →' : 'Весь журнал →' }}</button>
     </template>
     <template v-else-if="active === 'Неделя'">
       <p v-if="loadingEnergy" role="status">Загружаем обзор…</p>
@@ -151,7 +148,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watchEffect } from "vue";
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref } from "vue";
 import AssessmentView from "./components/AssessmentView.vue";
 import PlanArchive from "./components/PlanArchive.vue";
 import { finishPlan } from "./api/client";
@@ -168,17 +165,16 @@ import { useEnergyStore } from "./stores/energy";
 import { useRecoveryStore } from "./stores/recovery";
 import { todayAdjustment } from "./lib/day";
 import { formatDate, formatPeriod } from "./lib/format";
-import { authEnabled, authError, currentUsername, logout } from "./auth/keycloak";
+import AccountMenu from "./components/AccountMenu.vue";
+import { authError } from "./auth/keycloak";
 
 const demo = import.meta.env.MODE === "demo";
 const DailyView = defineAsyncComponent(() => import("./v2/DailyView.vue"));
 const ui = new URLSearchParams(location.search).get("ui");
-const preview = demo && ui === "preview";
-const PreviewNav = demo ? defineAsyncComponent(() => import("./preview/PreviewNav.vue")) : undefined;
-const rpg = preview || ui === "v2";
+const RpgNav = defineAsyncComponent(() => import("./v2/RpgNav.vue"));
+const rpg = ui === "v2" || (demo && ui === "preview");
 const alternate = new URL(location.href);
-if (rpg) alternate.searchParams.delete("ui");
-else alternate.searchParams.set("ui", "v2");
+alternate.searchParams.set("ui", rpg ? "v1" : "v2");
 const profile = demo ? new URLSearchParams(location.search).get("profile") || "month" : "";
 function switchProfile(event: Event) {
   const params = new URLSearchParams(location.search);
@@ -191,24 +187,23 @@ const titles = { editPlan: "Изменить план", finish: "Заверши�
 const headings = { Сегодня: "Сегодня", Журнал: "Дневник", Неделя: "Моя неделя", План: "План восстановления", Самооценка: "Опросы" };
 const active = ref<typeof pages[number]>("Сегодня");
 const routes = ["today", "diary", "week", "plan", "surveys"];
-function followPreviewLink() {
+function followRpgLink() {
   const page = pages[routes.indexOf(location.hash.slice(1))] ?? "Сегодня";
   navigate(page, history.state?.day ?? "", false);
 }
-if (preview) {
-  document.body.classList.add("expedition");
+if (rpg) {
+  document.body.classList.add("expedition", "rpg");
   onMounted(() => {
-    followPreviewLink();
-    window.addEventListener("popstate", followPreviewLink);
+    followRpgLink();
+    window.addEventListener("popstate", followRpgLink);
   });
   onUnmounted(() => {
-    document.body.classList.remove("expedition");
-    window.removeEventListener("popstate", followPreviewLink);
+    document.body.classList.remove("expedition", "rpg");
+    window.removeEventListener("popstate", followRpgLink);
   });
   alternate.hash = "";
 }
 const isToday = computed(() => active.value === "Сегодня");
-watchEffect(() => document.body.classList.toggle("rpg", preview || (rpg && isToday.value)));
 const form = ref<keyof typeof titles | null>(null);
 const dialog = ref<HTMLDialogElement>();
 const today = ref(new Date());
@@ -225,7 +220,7 @@ const period = computed(() => {
 
 const journalDay = ref("");
 function navigate(page: typeof active.value, day = "", push = true) {
-  if (preview && push && (page !== active.value || day !== journalDay.value)) {
+  if (rpg && push && (page !== active.value || day !== journalDay.value)) {
     history.pushState({ day }, "", "#" + routes[pages.indexOf(page)]);
   }
   journalDay.value = day;

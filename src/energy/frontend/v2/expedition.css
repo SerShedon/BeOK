@@ -119,7 +119,8 @@ body.expedition {
     .daily .quest .link {padding:9px}
     .daily .fields {padding-right:10px}
     .daily .fields small {font-size:12px}
-    .daily .quick .values button {font-size:clamp(11px,3.2vw,14px)}
+    .daily .quick .values button {font-size:clamp(11px,3vw,14px);padding-inline:0}
+    .daily .quick .values {gap:2px}
     .row {flex-wrap:wrap}
     .camp button {display:inline-block;margin-right:10px}
     .camp {gap:6px}
@@ -144,4 +145,12 @@ body.expedition {
   .expedition .daily > section .tile {padding:12px 4px}
   .expedition .daily > section .tile b {font-size:14px}
   .expedition .daily > .link {justify-self:start}
+}
+
+.expedition .rail .account {align-self:flex-start}
+.expedition .rail .account div {left:0;right:auto;z-index:6;overflow-wrap:anywhere}
+@media(max-width:900px) {
+  .expedition .rail {overflow:visible}
+  .expedition .rail .account {order:4;align-self:center}
+  .expedition .rail .account div {left:auto;right:0}
 }
