@@ -172,7 +172,7 @@ const demo = import.meta.env.MODE === "demo";
 const DailyView = defineAsyncComponent(() => import("./v2/DailyView.vue"));
 const ui = new URLSearchParams(location.search).get("ui");
 const RpgNav = defineAsyncComponent(() => import("./v2/RpgNav.vue"));
-const rpg = ui === "v2" || (demo && ui === "preview");
+const rpg = ui !== "v1";
 const alternate = new URL(location.href);
 alternate.searchParams.set("ui", rpg ? "v1" : "v2");
 const profile = demo ? new URLSearchParams(location.search).get("profile") || "month" : "";

@@ -63,7 +63,7 @@ for (const width of [375, 1280]) {
       return route.fulfill({ json: { day: "2026-12-24", current, recentWalk: null, yesterday: false,
         effects: current ? ["steps", "screen"] : [], history: [] } });
     });
-    await page.goto("/?ui=v2");
+    await page.goto("/");
     const view = page.locator(".daily");
     await button(view, "Хорошо").click();
     await button(view, "Энергия 3 из 5").click();

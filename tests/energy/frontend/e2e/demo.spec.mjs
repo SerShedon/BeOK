@@ -561,7 +561,7 @@ for (const [timezoneId, midnight] of [
 
 test("RPG keeps the survey draft and opens diary actions without changing classic navigation", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/?profile=busy&ui=v2");
+  await page.goto("/?profile=busy");
   await button(page, "Хорошо").click();
   await button(page, "Дневник").click();
   const record = page.locator(".journal-item").first();
@@ -604,7 +604,7 @@ test("RPG can reach the journal and plan when the daily API is unavailable", asy
 for (const width of [375, 1280]) {
   test("RPG navigation and accessibility at " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 });
-    await page.goto("/?profile=recovery&ui=v2#plan");
+    await page.goto("/?profile=recovery#plan");
     await expect(page.getByRole("heading", { name: "План восстановления", level: 1 })).toBeVisible();
     for (const section of ["План", "Опросы", "Неделя", "Дневник", "Сегодня"]) {
       const tab = button(page, section);
@@ -617,3 +617,18 @@ for (const width of [375, 1280]) {
     }
   });
 }
+
+test("default RPG can open a check-in and reach a plan before completing the survey", async ({ page }) => {
+  await page.goto("/?profile=recovery");
+  await expect(page.locator(".daily")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Классика v1" })).toHaveAttribute("href", /ui=v1/);
+  await button(page, "Дневник").click();
+  await expect(page).toHaveURL(/#diary$/);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Дневник" })).toBeVisible();
+  await button(page, "Сегодня").click();
+  await button(page, "К шагам плана →").click();
+  await button(page, "Отметить состояние").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+});
