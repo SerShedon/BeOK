@@ -8,7 +8,7 @@ test("Keycloak login, protected journal and reload", async ({ page }) => {
   await page.locator("#password").fill("demo");
   await page.locator("#kc-login").click();
   await expect(page.getByLabel("Профиль demo")).toBeVisible();
-  await expect(page.getByText("С чего начнём?")).toBeVisible();
+  await expect(page.getByRole("button", { name: "＋ Добавить событие", exact: true })).toBeVisible();
   await journalFlow(page);
   await expect(page.getByRole("alert")).toHaveCount(0);
 });

@@ -36,9 +36,17 @@ try {
   compose("up", cachedApi ? "--no-build" : "--build", "--wait", "--wait-timeout", "180", "beok");
   const discovery = "http://127.0.0.1:18080/realms/beok/.well-known/openid-configuration";
   for (let attempt = 0; ; attempt++) {
-    const response = await fetch(discovery, { signal: AbortSignal.timeout(3000) }).catch(() => null);
-    if (response?.ok) break;
-    if (attempt >= 60) throw Error("Keycloak realm did not start");
+    // Keep Node alive during discovery even if fetch unrefs its socket.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    try {
+      const response = await fetch(discovery, { signal: controller.signal }).catch(() => null);
+      await response?.body?.cancel();
+      if (response?.ok) break;
+      if (attempt >= 60) throw Error("Keycloak realm did not start");
+    } finally {
+      clearTimeout(timer);
+    }
     await sleep(1000);
   }
   execFileSync(process.execPath, ["node_modules/@playwright/test/cli.js", "test"], options);
