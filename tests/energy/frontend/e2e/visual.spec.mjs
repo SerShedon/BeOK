@@ -34,11 +34,13 @@ for (const width of [375, 1280]) {
     await page.route("**/api/**", route => {
       const path = new URL(route.request().url()).pathname;
       if (path === "/api/recovery-plan") return route.fulfill({ status: 204 });
+      if (path === "/api/daily-state") return route.fulfill({ json: { current: null, history: [], effects: [] } });
       return route.fulfill({ json: path === "/api/energy-insights" ? insights : [] });
     });
     await openProfile(page, "month");
     await button(page, "Неделя").click();
     await expect(page.getByText(insights.actions[0].title)).toBeVisible();
+    await page.addStyleTag({ content: ".rail nav { visibility: hidden }" });
     await expect(page.getByRole("main")).toHaveScreenshot("week-" + width + ".png");
     const day = button(page, "пн, 21 декабря · забрали силы 1 · дали силы 2");
     await day.press("Enter");
@@ -71,10 +73,10 @@ for (const width of [375, 1280]) {
     await button(view, "3 ч").click();
     await expect(page.getByRole("navigation")).toHaveScreenshot("navigation-" + width + ".png");
     // The fixed mobile bar is captured separately so it cannot cover the tall survey.
-    const content = { style: ".rail nav { visibility: hidden }" };
-    await expect(view).toHaveScreenshot("survey-" + width + ".png", content);
+    await page.addStyleTag({ content: ".rail nav { visibility: hidden }" });
+    await expect(view).toHaveScreenshot("survey-" + width + ".png");
     await button(view, "Показать бафы и дебафы").click();
     await expect(view.getByText("Лимит экрана")).toBeVisible();
-    await expect(view).toHaveScreenshot("effects-" + width + ".png", content);
+    await expect(view).toHaveScreenshot("effects-" + width + ".png");
   });
 }

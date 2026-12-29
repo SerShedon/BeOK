@@ -16,20 +16,18 @@
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path :d="icons[i]"/>
         </svg>
-        {{ labels[i] }}
+        {{ page }}
       </button>
     </nav>
-    <a :href="classic" aria-label="Классика v1">← Классика v1</a>
   </header>
 </template>
 
 <script setup lang="ts">
 import AccountMenu from "../components/AccountMenu.vue";
 import "./expedition.css";
-type Page = "Сегодня" | "Журнал" | "Неделя" | "План" | "Самооценка";
-defineProps<{ pages: readonly Page[]; active: Page; classic: string }>();
+type Page = "Сегодня" | "Дневник" | "Неделя" | "План" | "Опросы";
+defineProps<{ pages: readonly Page[]; active: Page }>();
 defineEmits<{ select: [page: Page] }>();
-const labels = ["Сегодня","Дневник","Неделя","План","Опросы"];
 const icons = [
   "M2 20h20M2 15h20M6 15a6 6 0 0 1 12 0M12 3v2M3 6l2 2M21 6l-2 2",
   "M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M7 3v18m4-13h5m-5 4h4",

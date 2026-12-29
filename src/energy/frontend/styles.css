@@ -29,7 +29,6 @@ header, nav, .row, .journal-item, .action-item, .range-label, .range-scale, .seg
 }
 header, .row, .range-label, .range-scale { justify-content: space-between; }
 header { display: grid; grid-template-columns: 1fr auto 1fr; height: 86px; border-bottom: 1px solid var(--line); }
-.logo { font: bold 28px var(--serif); letter-spacing: -1.6px; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button, summary { cursor: pointer; }
 button { border: none; background: none; padding: 10px 0; font-weight: 600; }
@@ -72,16 +71,6 @@ small, time, footer, .range-scale, .action-tag {
   font-size: 14px;
   color: var(--muted);
 }
-.hero {
-  background: var(--soft) url("./landscape.svg") right bottom / 58% auto no-repeat;
-  min-height: 256px;
-  border-radius: var(--radius);
-  padding: 38px;
-  margin-bottom: 36px;
-}
-.copy { max-width: 49%; }
-.copy h2 { font: normal 32px var(--serif); margin: 10px 0; }
-.copy p { margin: 12px 0 22px; }
 .primary-button {
   background: var(--accent);
   color: var(--surface);
@@ -149,10 +138,6 @@ textarea { resize: vertical; }
   nav { order: 3; width: 100%; justify-content: space-between; gap: 0; }
   nav button { padding: 10px clamp(3px, 1.7vw, 11px); font-size: 15px; }
   .title { margin: 22px 0 16px; }
-  .hero { padding: 23px 21px 150px; margin-bottom: 22px; background-size: min(100%, 318px) auto; }
-  .copy { max-width: 100%; }
-  .copy h2 { font-size: 27px; }
-  .copy p { margin: 8px 0 15px; }
   h2 { font-size: 20px; }
   .journal-item, .row { gap: 8px; }
   .journal-end { max-width: 88px; }
@@ -190,7 +175,7 @@ textarea { resize: vertical; }
   background: var(--surface);
 }
 .suggestion {
-  background: var(--soft) url("./landscape.svg") right bottom / 45% auto no-repeat;
+  background: var(--soft);
   padding-bottom: 76px;
 }
 .suggestion h2 { margin: 12px 0; font: 30px/1.13 var(--serif); text-wrap: balance; }
@@ -282,17 +267,4 @@ textarea { resize: vertical; }
 }
 @media (max-width: 370px) {
   nav button { font-size: 13px; padding-inline: 2px; }
-}
-
-.logo .version {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 6px 8px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  color: var(--accent);
-  font: 600 13px "Segoe UI", sans-serif;
-  letter-spacing: normal;
-  vertical-align: middle;
-  white-space: nowrap;
 }

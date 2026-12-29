@@ -52,7 +52,7 @@ test("create a plan and reduce load after check-in", async ({ page }) => {
 
 test("history, keyboard and validation after a failed save", async ({ page }) => {
   await openProfile(page, "month");
-  await button(page, "Журнал").click();
+  await button(page, "Дневник").click();
   await expect(page.getByRole("article")).toHaveCount(12);
   await button(page, "Показать ещё").press("Enter");
   await expect(page.getByRole("article")).toHaveCount(24);
@@ -74,9 +74,9 @@ for (const width of [375, 1280]) {
     const expand = button(page, "Читать полностью").first();
     await expand.press("Enter");
     await expect(page.getByText("Я".repeat(500), { exact: true }).first()).toBeVisible();
-    for (const section of ["Сегодня", "Журнал", "Неделя", "План", "Самооценка"]) {
+    for (const section of ["Сегодня", "Дневник", "Неделя", "План", "Опросы"]) {
       await button(page, section).click();
-      await expect(page.getByRole("heading", { name: section, exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: ({ "План": "План восстановления", "Неделя": "Моя неделя" })[section] ?? section, exact: true })).toBeVisible();
       if (section === "Неделя") {
         const days = page.getByRole("group", { name: "Количество записей за день" }).getByRole("button");
         await expect(days).toHaveCount(7);
@@ -95,18 +95,18 @@ for (const [profile, energy] of [["busy", 2], ["recovery", 5]]) {
   test("current state in " + profile, async ({ page }) => {
     await openProfile(page, profile);
     await expect(page.getByText(new RegExp("Энергия " + energy + "/5"))).toBeVisible();
-    await button(page, "Посмотреть план").click();
+    await button(page, "К шагам плана →").click();
     await expect(page.getByText(profile === "busy" ? /Можно упростить/ : /без увеличения нагрузки/)).toBeVisible();
   });
 }
 
 test("context → reassessment → journal → plan", async ({ page }) => {
   await openProfile(page, "month");
-  await button(page, "Самооценка").click();
+  await button(page, "Опросы").click();
   await button(page, "Посмотреть факторы").click();
   await expect(page.getByRole("alert")).toContainText("неполный");
   const select = async values => {
-    const controls = page.locator("main form fieldset");
+    const controls = page.locator("main:visible form:visible fieldset");
     await expect(controls).toHaveCount(values.length);
     for (const [i, value] of values.entries()) await controls.nth(i).getByRole("radio").nth(value).click();
   };
@@ -126,15 +126,15 @@ test("context → reassessment → journal → plan", async ({ page }) => {
     if (values[0]) await button(page, "Пройти ещё раз").click();
   }
   await page.reload();
-  await button(page, "Самооценка").click();
+  await button(page, "Опросы").click();
   await expect(page.locator("p").filter({ hasText: "Эмоции" })).toHaveText("Эмоции · Ни разу · улучшение");
   await expect(page.locator("p").filter({ hasText: "Внимание" })).toHaveText("Внимание · 5–7 дней · ухудшение");
   await page.getByText("История оценок · 2").click();
-  await button(page, "Журнал").click();
+  await button(page, "Дневник").click();
   await expect(page.getByRole("article").first()).toBeVisible();
   await button(page, "План").click();
   await expect(button(page, "Заменить план")).toBeVisible();
-  await button(page, "Самооценка").click();
+  await button(page, "Опросы").click();
   await expect(page.getByText(/Когда обращаться/)).toHaveCount(0);
 });
 
@@ -142,7 +142,7 @@ test("single tap, keyboard, draft isolation and second step resume", async ({ pa
   await page.setViewportSize({ width: 375, height: 812 });
   const open = async profile => {
     await openProfile(page, profile);
-    await button(page, "Самооценка").click();
+    await button(page, "Опросы").click();
     await expect(page.getByRole("progressbar")).toBeVisible();
   };
   await open("edge");
@@ -170,7 +170,7 @@ test("single tap, keyboard, draft isolation and second step resume", async ({ pa
   await expect(radios).toHaveCount(16);
   await radios.first().click();
   await page.reload();
-  await button(page, "Самооценка").click();
+  await button(page, "Опросы").click();
   await expect(page.getByText("Ответы · 6 из 9")).toBeVisible();
   await expect(radios.first()).toBeChecked();
   await expect(page.getByText("Карта факторов")).toBeVisible();
@@ -182,7 +182,7 @@ test("BAT-12 mobile: resume, score and keep separate history", async ({ page }) 
   await page.setViewportSize({ width: 375, height: 812 });
   await openProfile(page, "busy");
   const open = async () => {
-    await button(page, "Самооценка").click();
+    await button(page, "Опросы").click();
     await button(page, "Выгорание · BAT-12").click();
   };
   await open();
@@ -240,7 +240,7 @@ for (const width of [375, 1280]) {
   test("BAT history uses the previous result at " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 });
     await openProfile(page, "month");
-    await button(page, "Самооценка").click();
+    await button(page, "Опросы").click();
     await button(page, "Выгорание · BAT-12").click();
     const card = page.locator(".bat .adjustment");
     await expect(card.getByRole("heading")).toHaveText("2,50 из 5");
@@ -278,7 +278,7 @@ test("recovery history expands without losing older check-ins", async ({ page })
 
 test("journal search combines context, event and kind before pagination", async ({ page }) => {
   await openProfile(page, "month");
-  await button(page, "Журнал").click();
+  await button(page, "Дневник").click();
   const search = page.getByRole("searchbox");
   await button(page, "Показать ещё").click();
   await search.fill("  ПОСЛЕ ОБЕДА ");
@@ -316,9 +316,11 @@ test("weekly graph opens only the selected UTC day in the journal", async ({ pag
 
 test("repeat a journal entry, cancel or edit without changing the source", async ({ page }) => {
   await openProfile(page, "recovery");
-  await button(page, "Журнал").click();
+  await button(page, "Дневник").click();
   const original = page.getByRole("article").first();
   const before = await original.innerText();
+  const actions = original.getByRole("button", { name: /Действия с записью/ });
+  await actions.click();
   const repeat = original.getByRole("button", { name: /Повторить запись/ });
   await repeat.click();
   const form = page.getByRole("dialog", { name: "Повторить событие" });
@@ -329,14 +331,16 @@ test("repeat a journal entry, cancel or edit without changing the source", async
   await form.getByLabel("Что произошло").fill("Отмена");
   await page.keyboard.press("Escape");
   await expect(form).toBeHidden();
+  await actions.click();
   await expect(original).toHaveText(before, { useInnerText: true });
+  await actions.click();
   await repeat.click();
   await expect(form.getByLabel("Что произошло")).toHaveValue("Прогулка");
   await form.getByLabel("Что произошло").fill("Прогулка у реки");
   await button(form, "Сохранить событие").click();
   await expect(form).toBeHidden();
   await page.reload();
-  await button(page, "Журнал").click();
+  await button(page, "Дневник").click();
   await expect(page.getByRole("article").first()).toContainText("Прогулка у реки");
   await expect(page.getByRole("article").nth(1)).toHaveText(before, { useInnerText: true });
   await button(page, "＋ Добавить событие").click();
@@ -345,7 +349,7 @@ test("repeat a journal entry, cancel or edit without changing the source", async
 
 test("edit preserves the original time and updates weekly insights", async ({ page }) => {
   await openProfile(page, "empty");
-  await button(page, "Журнал").click();
+  await button(page, "Дневник").click();
   await button(page, "＋ Добавить событие").click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Что произошло").fill("Работа");
@@ -354,15 +358,16 @@ test("edit preserves the original time and updates weekly insights", async ({ pa
   const entry = page.getByRole("article");
   await expect(entry).toHaveCount(1);
   await page.reload();
-  await button(page, "Журнал").click();
+  await button(page, "Дневник").click();
   const when = await entry.locator("time").getAttribute("datetime");
+  await button(page, "Действия с записью «Работа»").click();
   await button(page, "Изменить запись «Работа»").click();
   await button(dialog, "Даёт силы").click();
   await dialog.getByLabel("Что произошло").fill("Отдых");
   await button(dialog, "Сохранить изменения").click();
   await expect(dialog).toBeHidden();
   await page.reload();
-  await button(page, "Журнал").click();
+  await button(page, "Дневник").click();
   await expect(entry).toHaveCount(1);
   await expect(entry).toContainText("Отдых");
   await expect(entry.locator("time")).toHaveAttribute("datetime", when);
@@ -464,11 +469,9 @@ test("history filters include older entries and reset on mobile", async ({ page 
 });
 
 for (const [width, profile] of [[375, "empty"], [1280, "month"]]) {
-  test("classic and RPG share the journal and isolate daily answers at " + width, async ({ page }) => {
+  test("RPG restores journal and daily answers at " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 });
     await openProfile(page, profile);
-    await page.getByRole("link", { name: "RPG v2" }).click();
-    await expect(page).toHaveURL(/ui=v2/);
     const view = page.locator(".daily");
     const checkAccessibility = async () => {
       const result = await new AxeBuilder({ page }).include(".daily").analyze();
@@ -504,14 +507,9 @@ for (const [width, profile] of [[375, "empty"], [1280, "month"]]) {
     await dialog.getByLabel("Контекст").fill("Общая история");
     await button(dialog, "Сохранить событие").click();
     await expect(dialog).toBeHidden();
-    await button(page, "Сегодня").click();
-    await page.getByRole("link", { name: "Классика v1" }).click();
-    await expect(page).toHaveURL(/ui=v1/);
-    await expect(view).toHaveCount(0);
-    await button(page, "Журнал").click();
+    await page.reload();
     await expect(page.getByText("Запись из RPG", {exact:true})).toBeVisible();
     await button(page, "Сегодня").click();
-    await page.getByRole("link", {name:"RPG v2"}).click();
     await expect(view.getByText("20 / 60 XP")).toBeVisible();
     await button(view, "Изменить данные дня").click();
     await expect(view.getByText("15 000+ шагов")).toBeVisible();
@@ -559,7 +557,7 @@ for (const [timezoneId, midnight] of [
   });
 }
 
-test("RPG keeps the survey draft and opens diary actions without changing classic navigation", async ({ page }) => {
+test("RPG keeps the survey draft and opens diary actions across sections", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/?profile=busy");
   await button(page, "Хорошо").click();
@@ -577,8 +575,8 @@ test("RPG keeps the survey draft and opens diary actions without changing classi
   await expect(button(page, "Выгорание · BAT-12")).toBeVisible();
   await button(page, "Неделя").click();
   await expect(page.getByRole("heading", { name: "Моя неделя" })).toBeVisible();
-  await page.getByRole("link", { name: /Классика v1/ }).click();
-  await expect(button(page, "Журнал")).toBeVisible();
+  await button(page, "Дневник").click();
+  await expect(button(page, "Дневник")).toBeVisible();
 });
 
 test("RPG can reach the journal and plan when the daily API is unavailable", async ({ page }) => {
@@ -587,7 +585,7 @@ test("RPG can reach the journal and plan when the daily API is unavailable", asy
     calls++;
     return route.fulfill({ status: 503 });
   });
-  await page.goto("/?profile=empty&ui=v2");
+  await page.goto("/?profile=empty");
   await expect(page.locator(".daily [role=alert]")).toBeVisible();
   await button(page, "Создать план").click();
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -596,8 +594,8 @@ test("RPG can reach the journal and plan when the daily API is unavailable", asy
   await button(page, "＋ Добавить событие").click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("link", { name: "Классика v1" }).click();
-  await expect(page.getByRole("link", { name: "RPG v2" })).toBeVisible();
+  await button(page, "План").click();
+  await expect(button(page, "Создать план")).toBeVisible();
   expect(calls).toBe(1);
 });
 
@@ -621,7 +619,7 @@ for (const width of [375, 1280]) {
 test("default RPG can open a check-in and reach a plan before completing the survey", async ({ page }) => {
   await page.goto("/?profile=recovery");
   await expect(page.locator(".daily")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Классика v1" })).toHaveAttribute("href", /ui=v1/);
+  await expect(page.getByRole("navigation")).toBeVisible();
   await button(page, "Дневник").click();
   await expect(page).toHaveURL(/#diary$/);
   await page.reload();
@@ -631,4 +629,12 @@ test("default RPG can open a check-in and reach a plan before completing the sur
   await button(page, "Отметить состояние").click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
+});
+
+test("legacy link opens the same RPG without a version switch", async ({ page }) => {
+  await page.goto("/?profile=empty&ui=v1#diary");
+  await expect(page.getByRole("heading", { level: 1, name: "Дневник" })).toBeVisible();
+  await button(page, "Сегодня").click();
+  await expect(page.locator(".daily")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Классика|RPG v2/ })).toHaveCount(0);
 });

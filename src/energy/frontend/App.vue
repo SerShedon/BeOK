@@ -11,22 +11,14 @@
       </select>
     </label>
   </aside>
-  <RpgNav v-if="rpg" :pages="pages" :active="active" :classic="alternate.href" @select="navigate" />
-  <header v-else>
-    <span class="logo">BeOK<a v-if="isToday" class="version" :href="alternate.href">RPG v2</a></span>
-    <nav aria-label="Разделы">
-      <button v-for="page in pages" :key="page" :aria-current="page === active ? 'page' : undefined"
-        @click="navigate(page)">{{ page }}</button>
-    </nav>
-    <AccountMenu />
-  </header>
+  <RpgNav :pages="pages" :active="active" @select="navigate" />
   <main>
     <div class="row title">
-      <h1>{{ rpg ? headings[active] : active }}</h1>
+      <h1>{{ headings[active] }}</h1>
       <small v-if="!journalDay">{{ active === 'Неделя' ? period : formatDate(today, { weekday: "short", month: "long" }) }}</small>
     </div>
     <p v-if="authError" role="alert">{{ authError }}</p>
-    <p v-if="energy.error && active !== 'План' && active !== 'Самооценка'" role="alert">
+    <p v-if="energy.error && active !== 'План' && active !== 'Опросы'" role="alert">
       {{ energy.error }} <button @click="energy.refreshEnergy()">Повторить загрузку</button>
     </p>
     <p v-if="recovery.error && (isToday || active === 'План')" role="alert">
@@ -34,8 +26,8 @@
     </p>
     <p role="status" class="notice">{{ notice }}</p>
 
-    <DailyView v-if="rpg" v-show="isToday" :today="today" />
-    <section v-if="rpg && isToday && !loading && !recovery.error" class="camp">
+    <DailyView v-show="isToday" :today="today" />
+    <section v-if="isToday && !loading && !recovery.error" class="camp">
       <div>
         <small>План восстановления</small>
         <h2>{{ recovery.plan?.goal.text ?? "Нужен план на ближайшие дни?" }}</h2>
@@ -51,47 +43,20 @@
         </template>
       </div>
     </section>
-    <section v-if="!rpg && isToday" class="hero">
-      <div class="copy">
-        <small>{{ recovery.plan ? "План восстановления" : "Журнал энергии" }}</small>
-        <template v-if="loading || recovery.error">
-          <h2>{{ loading ? 'Загружаем план…' : 'План недоступен' }}</h2>
-        </template>
-        <template v-else-if="!recovery.plan">
-          <h2>Что сегодня повлияло на ваши силы?</h2>
-          <p>Запишите, что утомило или помогло восстановиться. За неделю вы увидите, что повторяется.</p>
-          <button class="primary-button" @click="open('event')">＋ Добавить событие</button>
-          <p>Хотите попробовать поменять привычки? План восстановления поможет выбрать цель и отмечать небольшие шаги каждый день.</p>
-          <button class="link" @click="open('plan')">Создать план</button>
-        </template>
-        <template v-else-if="latest">
-          <h2>Состояние отмечено</h2>
-          <p>Энергия {{ latest.energy }}/5 · Стресс {{ latest.stress }}/5</p>
-          <p v-if="latest.suggestSimplification && recovery.plan.loadScore === latest.baselineLoad">В плане можно выбрать, что оставить на сегодня.</p>
-          <button class="primary-button" @click="navigate('План')">Посмотреть план</button>
-        </template>
-        <template v-else>
-          <h2>Как вы себя чувствуете?</h2>
-          <p>Отметьте энергию и стресс, чтобы подобрать нагрузку на сегодня.</p>
-          <button class="primary-button" @click="open('check')">Отметить состояние</button>
-        </template>
-      </div>
-    </section>
-
-    <template v-if="isToday || active === 'Журнал'">
+    <template v-if="isToday || active === 'Дневник'">
       <div class="row">
         <h2>{{ isToday ? "События дня" : journalDay ? "События за день" : "Все события" }}</h2>
-        <button v-if="rpg || !isToday || recovery.plan || recovery.error" class="link" @click="open('event')">＋ Добавить событие</button>
+        <button class="link" @click="open('event')">＋ Добавить событие</button>
       </div>
       <p v-if="loadingEnergy" role="status">Загружаем записи…</p>
-      <JournalList v-else-if="!energy.error || energy.events.length" :key="active" :compact="rpg" v-model:local-day="journalDay" @repeat="open('event', $event)" @edit="open('edit', $event)" :today="isToday ? today : undefined" />
-      <button v-if="isToday" class="link more" @click="navigate('Журнал')">{{ rpg ? 'Открыть дневник →' : 'Весь журнал →' }}</button>
+      <JournalList v-else-if="!energy.error || energy.events.length" :key="active" v-model:local-day="journalDay" @repeat="open('event', $event)" @edit="open('edit', $event)" :today="isToday ? today : undefined" />
+      <button v-if="isToday" class="link more" @click="navigate('Дневник')">Открыть дневник →</button>
     </template>
     <template v-else-if="active === 'Неделя'">
       <p v-if="loadingEnergy" role="status">Загружаем обзор…</p>
       <template v-else-if="energy.insights">
         <template v-if="energy.insights.summary.drainerCount || energy.insights.summary.restorerCount">
-          <InsightsSection :insights="energy.insights" @day="navigate('Журнал', $event)" />
+          <InsightsSection :insights="energy.insights" @day="navigate('Дневник', $event)" />
         </template>
         <section v-else-if="!energy.error" class="adjustment">
           <h2>За эти семь дней записей пока нет</h2>
@@ -101,7 +66,7 @@
         <WeekComparison v-if="energy.insights.comparison" :insights="energy.insights" />
       </template>
     </template>
-    <AssessmentView v-else-if="active === 'Самооценка'" />
+    <AssessmentView v-else-if="active === 'Опросы'" />
     <template v-else-if="!loading && !recovery.error">
       <RecoveryPlanCard :plan="recovery.plan" :check-ins-count="recovery.checkIns.length" />
       <div class="row controls">
@@ -165,16 +130,11 @@ import { useEnergyStore } from "./stores/energy";
 import { useRecoveryStore } from "./stores/recovery";
 import { todayAdjustment } from "./lib/day";
 import { formatDate, formatPeriod } from "./lib/format";
-import AccountMenu from "./components/AccountMenu.vue";
+import RpgNav from "./v2/RpgNav.vue";
 import { authError } from "./auth/keycloak";
 
 const demo = import.meta.env.MODE === "demo";
 const DailyView = defineAsyncComponent(() => import("./v2/DailyView.vue"));
-const ui = new URLSearchParams(location.search).get("ui");
-const RpgNav = defineAsyncComponent(() => import("./v2/RpgNav.vue"));
-const rpg = ui !== "v1";
-const alternate = new URL(location.href);
-alternate.searchParams.set("ui", rpg ? "v1" : "v2");
 const profile = demo ? new URLSearchParams(location.search).get("profile") || "month" : "";
 function switchProfile(event: Event) {
   const params = new URLSearchParams(location.search);
@@ -182,27 +142,20 @@ function switchProfile(event: Event) {
   location.search = params.toString();
 }
 
-const pages = ["Сегодня", "Журнал", "Неделя", "План", "Самооценка"] as const;
+const pages = ["Сегодня", "Дневник", "Неделя", "План", "Опросы"] as const;
 const titles = { editPlan: "Изменить план", finish: "Завершить план?", edit: "Изменить событие", event: "Новое событие", check: "Состояние сегодня", plan: "Новый план" };
-const headings = { Сегодня: "Сегодня", Журнал: "Дневник", Неделя: "Моя неделя", План: "План восстановления", Самооценка: "Опросы" };
+const headings = { Сегодня: "Сегодня", Дневник: "Дневник", Неделя: "Моя неделя", План: "План восстановления", Опросы: "Опросы" };
 const active = ref<typeof pages[number]>("Сегодня");
 const routes = ["today", "diary", "week", "plan", "surveys"];
 function followRpgLink() {
   const page = pages[routes.indexOf(location.hash.slice(1))] ?? "Сегодня";
   navigate(page, history.state?.day ?? "", false);
 }
-if (rpg) {
-  document.body.classList.add("expedition", "rpg");
-  onMounted(() => {
-    followRpgLink();
-    window.addEventListener("popstate", followRpgLink);
-  });
-  onUnmounted(() => {
-    document.body.classList.remove("expedition", "rpg");
-    window.removeEventListener("popstate", followRpgLink);
-  });
-  alternate.hash = "";
-}
+onMounted(() => {
+  followRpgLink();
+  window.addEventListener("popstate", followRpgLink);
+});
+onUnmounted(() => window.removeEventListener("popstate", followRpgLink));
 const isToday = computed(() => active.value === "Сегодня");
 const form = ref<keyof typeof titles | null>(null);
 const dialog = ref<HTMLDialogElement>();
@@ -220,7 +173,7 @@ const period = computed(() => {
 
 const journalDay = ref("");
 function navigate(page: typeof active.value, day = "", push = true) {
-  if (rpg && push && (page !== active.value || day !== journalDay.value)) {
+  if (push && (page !== active.value || day !== journalDay.value)) {
     history.pushState({ day }, "", "#" + routes[pages.indexOf(page)]);
   }
   journalDay.value = day;

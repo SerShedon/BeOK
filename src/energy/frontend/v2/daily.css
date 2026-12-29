@@ -9,7 +9,6 @@ body.rpg {
 .rpg main {max-width:750px}
 .rpg .title {margin:20px 0 14px}
 .rpg .title h1 {font-size:34px}
-.rpg .logo {color:#fff1ba}
 .daily {
   margin-bottom:28px;
   .row {flex-wrap:wrap;gap:6px}

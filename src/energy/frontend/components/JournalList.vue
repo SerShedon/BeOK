@@ -28,12 +28,12 @@
       </div>
       <div class="journal-end">
         <time :datetime="event.createdAt">{{ dateMeta(event.createdAt) }}</time>
-        <button v-if="compact && !today" class="link" :aria-expanded="expandedId === event.id"
+        <button v-if="!today" class="link" :aria-expanded="expandedId === event.id"
           :aria-label="'Действия с записью «' + event.type + '»'"
           @click="expandedId = expandedId === event.id ? null : event.id">
           {{ expandedId === event.id ? "Свернуть" : "Действия" }}
         </button>
-        <template v-if="!today && (!compact || expandedId === event.id)">
+        <template v-if="!today && expandedId === event.id">
           <button class="repeat" :aria-label="'Изменить запись «' + event.type + '»'"
             @click="emit('edit', event)">Изменить</button>
           <button class="repeat" :aria-label="'Повторить запись «' + event.type + '»'"
@@ -59,7 +59,7 @@ import { formatDate } from "../lib/format";
 
 const emit = defineEmits<{ repeat: [event: EnergyEvent]; edit: [event: EnergyEvent] }>();
 const energy = useEnergyStore();
-const props = defineProps<{ today?: Date; compact?: boolean }>();
+const props = defineProps<{ today?: Date }>();
 const limit = ref(12);
 const expandedId = ref<string | null>(null);
 const deletingId = ref<string | null>(null);
