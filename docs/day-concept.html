@@ -170,6 +170,20 @@ nav[hidden]{display:none}
 #survey>label:first-child input{width:60px}
 #survey button.main{width:100%;background:#aff5d7;color:#12312c}
 @media(max-width:420px){#survey span{padding:9px 10px}#survey{padding:12px}#survey>label:first-child{font-size:14px}}
+.quick{width:100%;margin:10px 0}
+.quick .row{gap:6px}
+.quick .values{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.quick .values button{border-radius:7px;padding:0;font-size:14px;background:transparent;color:#c5d5dc}
+.quick .values button::before{content:"";display:block;height:11px;border-radius:3px;margin:4px 1px 6px;background:#38505c;transform:skew(-9deg)}
+.quick .values button.filled::before{background:linear-gradient(#a0ffe5,#3ebfae)}
+.quick .values button[aria-pressed=true]{color:#a0ffe5;font-weight:800;background:#214544}
+.quick details summary{font-size:13px;padding:12px 0;width:52%}
+.quick .row output{color:#a0ffe5;font-weight:600}
+.quick .clear{float:right;padding:0 5px;background:none;font-size:13px;color:#bcd1dc}
+.quick .clear[hidden]{display:none}
+.quick .numbers{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.quick .numbers input{max-width:84px}
+.quick .values button:hover{outline:1px solid #a0ffe5}
 </style>
 <header><strong class="logo">BeOK</strong><nav aria-label="Разделы"></nav><small>Макет · 16:30</small></header>
 <div id="live" role="status" style="position:absolute;clip-path:inset(100%)"></div><main></main>
@@ -311,8 +325,43 @@ function recordScreen(value){
     try { sessionStorage.setItem(storageKey,JSON.stringify({day:currentDay,minutes:phone})); } catch {}
   }
 }
+function quickScale(kind,title,values,labels,fields){
+  return '<div class="quick" data-kind="'+kind+'"><div class="row"><strong>'+title+'</strong><output>Не указано</output></div>'+
+    '<div class="values" role="group" aria-label="'+title+'">'+values.map((v,i)=>
+      '<button type="button" data-preset="'+v+'" aria-pressed="false">'+labels[i]+'</button>').join("")+'</div>'+
+    '<button class="clear" type="button" hidden>Сбросить ответ</button>'+
+    '<details><summary>Ввести точнее</summary><div class="numbers">'+fields+'</div></details></div>';
+}
+function syncScale(group,selected){
+  const fields=[...group.querySelectorAll("input")];
+  const sleep=group.dataset.kind==="sleep";
+  if(selected!==undefined){
+    const numbers=sleep?[Math.floor(selected/60),selected%60]:[selected];
+    fields.forEach((field,i)=>{field.value=selected===null?"":numbers[i];field.setCustomValidity("")});
+  }
+  const value=fields.every(f=>!f.value)?null:sleep?Number(fields[0].value)*60+Number(fields[1].value):Number(fields[0].value);
+  group.querySelector("output").textContent=value===null?"Не указано":group.dataset.kind==="steps"?value.toLocaleString("ru-RU")+" шагов":duration(value).replace(/ 0 мин$/,"").replace(/^0 ч /,"");
+  for(const b of group.querySelectorAll("[data-preset]")){
+    b.classList.toggle("filled",value!==null&&Number(b.dataset.preset)<=value);
+    b.setAttribute("aria-pressed",String(value===Number(b.dataset.preset)));
+  }
+  group.querySelector(".clear").hidden=value===null||group.dataset.kind==="screen"&&phone>limit;
+}
+main.addEventListener("click",e=>{
+  const b=e.target.closest("[data-preset],.quick .clear");
+  if(b)syncScale(b.closest(".quick"),b.dataset.preset?Number(b.dataset.preset):null);
+});
+main.addEventListener("input",e=>{
+  const group=e.target.closest(".quick");
+  if(group)syncScale(group);
+});
+main.addEventListener("invalid",e=>{
+  const details=e.target.closest(".quick details");
+  if(details)details.open=true;
+},true);
 function screenField(){
-  return '<label>Экранное время сегодня, мин <input name="value" type="number" placeholder="—" min="0" max="1440" value="'+(phone??"")+'"></label>'+
+  return quickScale("screen","Экран сегодня",[30,60,120,180,240,360],["30 м","1 ч","2 ч","3 ч","4 ч","6 ч"],
+    '<label>Минут <input name="value" type="number" placeholder="—" min="0" max="1440" value="'+(phone??"")+'"></label>')+
     '<small>Больше 120 минут — дебаф до полуночи. После подтверждения снять его нельзя.</small>';
 }
 function survey(){
@@ -320,11 +369,13 @@ function survey(){
     '<label><input type="radio" name="'+name+'" value="'+answer+'" '+(i===2?'checked':'')+'><span>'+answer+'</span></label>').join("")+'</fieldset>';
   return '<h1>Как вы сегодня?</h1><p class="hint">Отметьте состояние, чтобы увидеть эффекты дня. Любой вопрос можно пропустить.</p>'+
     '<div id="portrait">'+sheet()+'</div><form id="survey" class="rule">'+
-    '<label>Сон прошлой ночью <input type="number" name="hours" aria-label="Часов сна" min="0" max="24" placeholder="—"> ч '+
-    '<input type="number" name="minutes" aria-label="Минут сна" min="0" max="59" placeholder="—"> мин</label>'+
+    quickScale("sleep","Сон прошлой ночью",[300,360,420,480,540,600],["5 ч","6 ч","7 ч","8 ч","9 ч","10 ч"],
+      '<input type="number" name="hours" aria-label="Часов сна" min="0" max="24" placeholder="—"> ч '+
+      '<input type="number" name="minutes" aria-label="Минут сна" min="0" max="59" placeholder="—"> мин')+
     choice("rest","Вы выспались?")+choice("now","Сегодня употребляли алкоголь?")+
     choice("walk","Гуляли за последние 4 часа?")+choice("stretch","Сегодня уже разминались?")+
-    screenField()+'<label>Шаги сегодня <input type="number" name="steps" min="0" max="200000" placeholder="—"></label>'+
+    screenField()+quickScale("steps","Шаги сегодня",[1000,3000,5000,7000,10000,15000],["1 тыс.","3 тыс.","5 тыс.","7 тыс.","10 тыс.","15 тыс."],
+      '<label>Шаги <input type="number" name="steps" min="0" max="200000" placeholder="—"></label>')+
     '<button class="main">Показать бафы и дебафы</button></form>';
 }
 main.addEventListener("input",e=>e.target.setCustomValidity?.(""));
@@ -391,7 +442,7 @@ main.addEventListener("submit",e=>{
   if(rule==="3"){if(!saveScreen(e.target))return}
   else{steps=value;goal=target;states[1]=steps>=goal?"done":"none";reactions[1]="";activity=1}
   feedback="Данные обновлены";render();
-  main.querySelector('[data-rule="'+rule+'"] button').focus({preventScroll:true});
+  main.querySelector('[data-rule="'+rule+'"] button:not([type])').focus({preventScroll:true});
 });
 
 const info=document.querySelector("#effectInfo");
@@ -477,6 +528,7 @@ function render(){
   nav.hidden=!surveyed;
   if(!surveyed){
     main.innerHTML=survey();
+    main.querySelectorAll(".quick").forEach(group=>syncScale(group));
     if(drinkLog[currentDay])main.querySelector('#survey input[name=now][value="'+drinkLog[currentDay]+'"]').checked=true;
     return;
   }
@@ -516,6 +568,7 @@ function render(){
     (status==="done"?'<div class="panel"><strong>'+name+' · как стало после?</strong><div class="row">'+["Легче","Так же","Тяжелее"].map((x,i)=>button(x,"feel"+i,"",x===reactions[activity])).join("")+'</div></div>':"")+
     '<div class="line">'+button("История · "+name,"nav1")+'<small>'+moods[mood]+' · '+(energy||"—")+'/5</small></div>';
   document.querySelector("#facts").open=!!expanded;
+  main.querySelectorAll(".quick").forEach(group=>syncScale(group));
   pop=-1;
 }
 document.addEventListener("change",e=>{
@@ -533,7 +586,7 @@ document.addEventListener("click",e=>{
     const questId=key.startsWith("buff")&&key!=="buff1"?key.slice(-1):null;
     if(questId===null)document.querySelector("#facts").open=true;
     const selector=questId!==null?"#quest"+questId+" button":
-      key==="phone"||key==="buff1"?'[data-rule="'+(key==="phone"?3:1)+'"] input':
+      key==="phone"?'[data-rule="3"] [data-preset]':key==="buff1"?'[data-rule="1"] input':
       '[data-action="'+(key==="walk"?"yes0":key==="stretch"?"yes2":key)+'"]';
     const target=document.querySelector(selector);
     target.focus({preventScroll:true});target.scrollIntoView({block:"center"});return;
