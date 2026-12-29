@@ -184,7 +184,7 @@ nav[hidden]{display:none}
 .quick .numbers{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .quick .numbers input{max-width:84px}
 .quick .values button:hover{outline:1px solid #a0ffe5}
-</style>
+@media(max-width:420px){.quick .values button{font-size:12px}.quick .values{gap:2px}}</style>
 <header><strong class="logo">BeOK</strong><nav aria-label="Разделы"></nav><small>Макет · 16:30</small></header>
 <div id="live" role="status" style="position:absolute;clip-path:inset(100%)"></div><main></main>
 <footer><button data-action="blank">Пройти опрос заново</button><br>Демонстрационные данные · 7–13 декабря<br>В этой вкладке сохраняются дебаф экрана до полуночи и ответы об алкоголе за сегодня и вчера. Остальные ответы сбрасываются при перезагрузке.</footer>
@@ -215,6 +215,7 @@ form.onsubmit=e=>{
     form.elements.minutes.setCustomValidity("Укажите не больше 24 часов.");
     form.reportValidity();return;
   }
+  if(data.hours!==context.hours||data.minutes!==context.minutes)ranges.sleep=false;
   context=data;
   saveDrink();
   dialog.close();render();
@@ -223,7 +224,7 @@ form.onsubmit=e=>{
 form.oninput=()=>form.elements.minutes.setCustomValidity("");
 const moods=["Нет оценки","Тяжело","Грустно","Спокойно","Хорошо","Отлично"];
 function sleep(){
-  const duration=context.hours||context.minutes?(+context.hours)+" ч "+(+context.minutes)+" мин":"Указать сон";
+  const duration=ranges.sleep?"10+ ч":context.hours||context.minutes?(+context.hours)+" ч "+(+context.minutes)+" мин":"Указать сон";
   return duration+(context.rest==="Да"?" · Баф «Отдых»":context.rest==="Нет"?" · Дебаф «Недосып»":"");
 }
 function drink(){
@@ -312,9 +313,12 @@ function saveDrink(){
   try {sessionStorage.setItem(drinkKey,JSON.stringify(drinkLog))} catch {}
 }
 const storageKey="beok-demo-screen-limit";
+const ranges={sleep:false,steps:false,screen:false};
+const stepText=()=>steps===null?"—":ranges.steps?"15 000+":steps.toLocaleString("ru-RU");
 function readLock(){
   try {
     const saved=JSON.parse(sessionStorage.getItem(storageKey));
+    ranges.screen=saved?.day===currentDay&&saved.minutes===360&&saved.range===true;
     return saved?.day===currentDay && Number.isInteger(saved.minutes) && saved.minutes>limit && saved.minutes<=1440?saved.minutes:null;
   } catch {return null}
 }
@@ -322,11 +326,11 @@ let phone=readLock(), steps=null, goal=7000, surveyed=false;
 function recordScreen(value){
   phone=value;
   if(phone>limit){
-    try { sessionStorage.setItem(storageKey,JSON.stringify({day:currentDay,minutes:phone})); } catch {}
+    try { sessionStorage.setItem(storageKey,JSON.stringify({day:currentDay,minutes:phone,range:ranges.screen})); } catch {}
   }
 }
 function quickScale(kind,title,values,labels,fields){
-  return '<div class="quick" data-kind="'+kind+'"><div class="row"><strong>'+title+'</strong><output>Не указано</output></div>'+
+  return '<div class="quick" data-kind="'+kind+'" data-range="'+ranges[kind]+'"><div class="row"><strong>'+title+'</strong><output>Не указано</output></div>'+
     '<div class="values" role="group" aria-label="'+title+'">'+values.map((v,i)=>
       '<button type="button" data-preset="'+v+'" aria-pressed="false">'+labels[i]+'</button>').join("")+'</div>'+
     '<button class="clear" type="button" hidden>Сбросить ответ</button>'+
@@ -335,15 +339,18 @@ function quickScale(kind,title,values,labels,fields){
 function syncScale(group,selected){
   const fields=[...group.querySelectorAll("input")];
   const sleep=group.dataset.kind==="sleep";
+  const last=group.querySelector(".values button:last-child");
   if(selected!==undefined){
+    group.dataset.range=String(selected===Number(last.dataset.preset));
     const numbers=sleep?[Math.floor(selected/60),selected%60]:[selected];
     fields.forEach((field,i)=>{field.value=selected===null?"":numbers[i];field.setCustomValidity("")});
   }
   const value=fields.every(f=>!f.value)?null:sleep?Number(fields[0].value)*60+Number(fields[1].value):Number(fields[0].value);
-  group.querySelector("output").textContent=value===null?"Не указано":group.dataset.kind==="steps"?value.toLocaleString("ru-RU")+" шагов":duration(value).replace(/ 0 мин$/,"").replace(/^0 ч /,"");
+  const range=group.dataset.range==="true";
+  group.querySelector("output").textContent=value===null?"Не указано":range?(sleep?"10+ ч":group.dataset.kind==="steps"?"15 000+ шагов":"6+ ч"):group.dataset.kind==="steps"?value.toLocaleString("ru-RU")+" шагов":duration(value).replace(/ 0 мин$/,"").replace(/^0 ч /,"");
   for(const b of group.querySelectorAll("[data-preset]")){
     b.classList.toggle("filled",value!==null&&Number(b.dataset.preset)<=value);
-    b.setAttribute("aria-pressed",String(value===Number(b.dataset.preset)));
+    b.setAttribute("aria-pressed",String(b===last?range:value===Number(b.dataset.preset)));
   }
   group.querySelector(".clear").hidden=value===null||group.dataset.kind==="screen"&&phone>limit;
 }
@@ -353,14 +360,14 @@ main.addEventListener("click",e=>{
 });
 main.addEventListener("input",e=>{
   const group=e.target.closest(".quick");
-  if(group)syncScale(group);
+  if(group){group.dataset.range="false";syncScale(group)}
 });
 main.addEventListener("invalid",e=>{
   const details=e.target.closest(".quick details");
   if(details)details.open=true;
 },true);
 function screenField(){
-  return quickScale("screen","Экран сегодня",[30,60,120,180,240,360],["30 м","1 ч","2 ч","3 ч","4 ч","6 ч"],
+  return quickScale("screen","Экранное время",[30,60,120,180,240,360],["30 м","1 ч","2 ч","3 ч","4 ч","6+ ч"],
     '<label>Минут <input name="value" type="number" placeholder="—" min="0" max="1440" value="'+(phone??"")+'"></label>')+
     '<small>Больше 120 минут — дебаф до полуночи. После подтверждения снять его нельзя.</small>';
 }
@@ -369,13 +376,14 @@ function survey(){
     '<label><input type="radio" name="'+name+'" value="'+answer+'" '+(i===2?'checked':'')+'><span>'+answer+'</span></label>').join("")+'</fieldset>';
   return '<h1>Как вы сегодня?</h1><p class="hint">Отметьте состояние, чтобы увидеть эффекты дня. Любой вопрос можно пропустить.</p>'+
     '<div id="portrait">'+sheet()+'</div><form id="survey" class="rule">'+
-    quickScale("sleep","Сон прошлой ночью",[300,360,420,480,540,600],["5 ч","6 ч","7 ч","8 ч","9 ч","10 ч"],
+    quickScale("sleep","Сон прошлой ночью",[300,360,420,480,540,600],["5 ч","6 ч","7 ч","8 ч","9 ч","10+ ч"],
       '<input type="number" name="hours" aria-label="Часов сна" min="0" max="24" placeholder="—"> ч '+
       '<input type="number" name="minutes" aria-label="Минут сна" min="0" max="59" placeholder="—"> мин')+
+    quickScale("steps","Шаги сегодня",[1000,3000,5000,7000,10000,15000],["1 тыс.","3 тыс.","5 тыс.","7 тыс.","10 тыс.","15+ тыс."],
+      '<label>Шаги <input type="number" name="steps" min="0" max="200000" placeholder="—"></label>')+
+    screenField()+
     choice("rest","Вы выспались?")+choice("now","Сегодня употребляли алкоголь?")+
     choice("walk","Гуляли за последние 4 часа?")+choice("stretch","Сегодня уже разминались?")+
-    screenField()+quickScale("steps","Шаги сегодня",[1000,3000,5000,7000,10000,15000],["1 тыс.","3 тыс.","5 тыс.","7 тыс.","10 тыс.","15 тыс."],
-      '<label>Шаги <input type="number" name="steps" min="0" max="200000" placeholder="—"></label>')+
     '<button class="main">Показать бафы и дебафы</button></form>';
 }
 main.addEventListener("input",e=>e.target.setCustomValidity?.(""));
@@ -385,6 +393,7 @@ function submitSurvey(f){
     f.elements.minutes.setCustomValidity("Укажите не больше 24 часов.");f.reportValidity();return;
   }
   if(!saveScreen(f))return;
+  for(const key of ["sleep","steps"])ranges[key]=f.querySelector('[data-kind="'+key+'"]').dataset.range==="true";
   for(const key in context)context[key]=fields.get(key)==="Пропустить"?"":fields.get(key);
   saveDrink();
   for(const [key,i] of [["walk",0],["stretch",2]]){
@@ -402,6 +411,7 @@ function saveScreen(f){
     input.setCustomValidity("Лимит уже превышен. Дебаф действует до полуночи.");
     input.reportValidity();return false;
   }
+  ranges.screen=f.querySelector(".quick").dataset.range==="true";
   recordScreen(next);
   return true;
 }
@@ -427,7 +437,7 @@ function question(i){
 function amount(i){
   if(i===3)return '<section class="rule"><form class="row" data-rule="3">'+screenField()+'<button>Подтвердить</button></form>'+why(i)+'</section>';
   const number=steps, target=goal, units="шагов", max=200000;
-  const effect=number===null?"Нет данных · эффекта нет":number>=target?"✦ Баф «Дальний путь»":"До цели ещё "+(target-number)+" шагов";
+  const effect=number===null?"Нет данных · эффекта нет":number>=target?"✦ Баф «Дальний путь»":ranges.steps?"Уточните число шагов для этой цели":"До цели ещё "+(target-number)+" шагов";
   return '<section class="rule"><strong>Сколько шагов прошли сегодня?</strong>'+
     '<form class="row" data-rule="'+i+'"><label>Сегодня <input name="value" type="number" min="0" max="'+max+'" placeholder="—" value="'+(number??"")+'"> '+units+'</label>'+
     '<label>Моя цель <input name="target" type="number" required min="1" max="'+max+'" value="'+target+'"> '+units+'</label><button>Применить</button></form>'+
@@ -440,7 +450,7 @@ main.addEventListener("submit",e=>{
   const values=new FormData(e.target), value=values.get("value")===""?null:Number(values.get("value"));
   const target=Number(values.get("target")), rule=e.target.dataset.rule;
   if(rule==="3"){if(!saveScreen(e.target))return}
-  else{steps=value;goal=target;states[1]=steps>=goal?"done":"none";reactions[1]="";activity=1}
+  else{if(steps!==value)ranges.steps=false;steps=value;goal=target;states[1]=steps>=goal?"done":"none";reactions[1]="";activity=1}
   feedback="Данные обновлены";render();
   main.querySelector('[data-rule="'+rule+'"] button:not([type])').focus({preventScroll:true});
 });
@@ -452,12 +462,12 @@ function activeEffects(){
   function add(key,good,title,detail,reason,until,path,study){
     list.push({key,good,title,detail,reason,until,path,study});
   }
-  if(phone>limit)add("phone",false,"Лимит экрана",duration(phone),
-    "Экранное время сегодня — "+duration(phone)+". Игровой лимит — "+duration(limit)+". Превышение — "+(phone-limit)+" мин.",
+  if(phone>limit)add("phone",false,"Лимит экрана",ranges.screen?"6+ ч":duration(phone),
+    ranges.screen?"Сегодня на экране не менее 6 часов при лимите 2 часа.":"Экранное время сегодня — "+duration(phone)+". Игровой лимит — "+duration(limit)+". Превышение — "+(phone-limit)+" мин.",
     "В местную полночь. Снять этот дебаф раньше нельзя. Квесты и правки ответов его не отменяют.",
     "M19 11H41V49H19Z M26 16H34 M28 43H32",3);
   if(context.rest)add("sleep",context.rest==="Да",context.rest==="Да"?"Отдых":"Не выспался",
-    context.hours||context.minutes?(+context.hours)+" ч "+(+context.minutes)+" мин":"По ответу",
+    ranges.sleep?"10+ ч":context.hours||context.minutes?(+context.hours)+" ч "+(+context.minutes)+" мин":"По ответу",
     "На вопрос «Вы выспались?» вы ответили «"+context.rest+"». Количество часов показано для контекста.",
     "До конца игрового дня. Тренировка и прогулка не меняют запись о сне.",
     "M39 11A20 20 0 1 0 49 40Q23 42 39 11Z M42 17V29 M36 23H48");
@@ -473,9 +483,9 @@ function activeEffects(){
     "Сегодня вы отметили, что ещё не разминались.","До разминки или конца дня. Отметьте разминку в квестах, если уже сделали её.",activities[2][4],2);
   for(const [i,item] of activities.entries()){
     if(states[i]!=="done")continue;
-    const detail=i===1?steps+" шагов":item[0];
+    const detail=i===1?stepText()+" шагов":item[0];
     add("buff"+i,true,item[1],detail,
-      i===1?"Вы прошли "+steps+" шагов при цели "+goal+".":"Вы отметили действие «"+detail+"». Баф отражает выполненное действие. Самочувствие вы оцениваете сами.",
+      i===1?"Вы прошли "+stepText()+" шагов при цели "+goal+".":"Вы отметили действие «"+detail+"». Баф отражает выполненное действие. Самочувствие вы оцениваете сами.",
       i===0?"На четыре игровых часа после прогулки. Остальные эффекты не меняются.":"До конца игрового дня. Можно исправить отметку в любой момент.",
       item[4]||"M15 30L26 41 45 19",i<3?i:undefined);
   }
@@ -542,7 +552,7 @@ function render(){
       '<div class="week">'+days.map((d,i)=>button(d+" "+(7+i)+"<b>"+icons[week[i]]+"</b>","day"+i,"",day===i)).join("")+'</div>'+
       '<small>✓ Выполнено　– Пропущено　· Нет записи　○ Ответ «Нет»</small>'+
       '<div class="panel"><h2>'+(day===6?"Сегодня":day===5?"Вчера":days[day])+", "+(7+day)+' декабря</h2>'+
-      '<div class="line"><strong>'+name+'</strong><span>'+(day===6&&activity===1&&steps!==null?steps+" / "+goal:labels[week[day]])+'</span></div>'+
+      '<div class="line"><strong>'+name+'</strong><span>'+(day===6&&activity===1&&steps!==null?stepText()+" / "+goal:labels[week[day]])+'</span></div>'+
       (week[day]==="done"?'<p>'+ (day===6?'Сегодня · ':'В тот день · ')+buff+'</p><small>'+(day===6?reactions[activity]||"Ощущения не отмечены":"После стало легче")+'</small>':"")+
       (day===6?'<p>'+moods[mood]+' · Энергия '+(energy||"—")+'</p><p>'+sleep()+'</p><p>'+drink()+'</p>':"")+(day===5?'<p>Алкоголь вчера · '+(drinkLog[previousKey]||'нет ответа')+'</p><p>18:10 · Разговор с другом</p>':"")+'</div>'+
       '<details><summary>За семь дней</summary>Дней с отметкой выполнения · '+week.filter(x=>x==="done").length+' из 7. Дни без записи не считаются пропусками.</details>';
@@ -563,7 +573,7 @@ function render(){
     '<div class="meter">'+Array.from({length:6},(_,i)=>'<i class="'+(i<total?'lit':'')+'"></i>').join("")+'</div>'+
     '<div class="feedback">'+feedback+'</div>'+
     [0,2,3,4,5].map(quest).join("")+
-    '<div class="quest"><div><strong>Шаги · '+(steps??"—")+' / '+goal+'</strong><small>+10 XP · баф «Дальний путь»</small></div>'+button("Ввести","jump-buff1")+'</div>'+
+    '<div class="quest"><div><strong>Шаги · '+stepText()+' / '+goal+'</strong><small>+10 XP · баф «Дальний путь»</small></div>'+button("Ввести","jump-buff1")+'</div>'+
     '<small>Время в макете остановлено на 16:30. XP — игровые очки, самочувствие оцениваете вы.</small>'+
     (status==="done"?'<div class="panel"><strong>'+name+' · как стало после?</strong><div class="row">'+["Легче","Так же","Тяжелее"].map((x,i)=>button(x,"feel"+i,"",x===reactions[activity])).join("")+'</div></div>':"")+
     '<div class="line">'+button("История · "+name,"nav1")+'<small>'+moods[mood]+' · '+(energy||"—")+'/5</small></div>';
@@ -604,6 +614,7 @@ document.addEventListener("click",e=>{
   if(a==="blank"){
     mood=energy=0;moodTime=energyTime="—";
     for(const key in context)context[key]="";
+    ranges.sleep=ranges.steps=false;
     surveyed=false;phone=phone>limit?phone:null;steps=null;goal=7000;
     before.fill("none");states.fill("none");reactions.fill("");feedback="";section=0;window.scrollTo(0,0);
   }
