@@ -28,12 +28,19 @@
       </div>
       <div class="journal-end">
         <time :datetime="event.createdAt">{{ dateMeta(event.createdAt) }}</time>
-        <button v-if="!today" class="repeat" :aria-label="'Изменить запись «' + event.type + '»'"
-          @click="emit('edit', event)">Изменить</button>
-        <button v-if="!today" class="repeat" :aria-label="'Повторить запись «' + event.type + '»'"
-          @click="emit('repeat', event)">Повторить</button>
-        <button v-if="!today" :disabled="deletingId !== null" :aria-label="'Удалить запись «' + event.type + '»'"
-          @click="remove(event)">Удалить</button>
+        <button v-if="compact && !today" class="link" :aria-expanded="expandedId === event.id"
+          :aria-label="'Действия с записью «' + event.type + '»'"
+          @click="expandedId = expandedId === event.id ? null : event.id">
+          {{ expandedId === event.id ? "Свернуть" : "Действия" }}
+        </button>
+        <template v-if="!today && (!compact || expandedId === event.id)">
+          <button class="repeat" :aria-label="'Изменить запись «' + event.type + '»'"
+            @click="emit('edit', event)">Изменить</button>
+          <button class="repeat" :aria-label="'Повторить запись «' + event.type + '»'"
+            @click="emit('repeat', event)">Повторить</button>
+          <button :disabled="deletingId !== null" :aria-label="'Удалить запись «' + event.type + '»'"
+            @click="remove(event)">Удалить</button>
+        </template>
       </div>
     </article>
     <button v-if="!today && sortedEvents.length > limit" class="link" @click="limit += 12">Показать ещё</button>
@@ -52,8 +59,9 @@ import { formatDate } from "../lib/format";
 
 const emit = defineEmits<{ repeat: [event: EnergyEvent]; edit: [event: EnergyEvent] }>();
 const energy = useEnergyStore();
-const props = defineProps<{ today?: Date }>();
+const props = defineProps<{ today?: Date; compact?: boolean }>();
 const limit = ref(12);
+const expandedId = ref<string | null>(null);
 const deletingId = ref<string | null>(null);
 const status = ref("");
 

@@ -558,3 +558,25 @@ for (const [timezoneId, midnight] of [
     });
   });
 }
+
+test("preview keeps the survey draft and opens diary actions without changing classic navigation", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/?profile=busy&ui=preview");
+  await button(page, "Хорошо").click();
+  await button(page, "Дневник").click();
+  const record = page.locator(".journal-item").first();
+  await record.getByRole("button", { name: /Действия с записью/ }).click();
+  await record.getByRole("button", { name: /Изменить запись/ }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.goBack();
+  await expect(button(page, "Хорошо")).toHaveAttribute("aria-pressed", "true");
+  await button(page, "План").click();
+  await expect(page.getByRole("heading", { name: "План восстановления", level: 1 })).toBeVisible();
+  await button(page, "Опросы").click();
+  await expect(button(page, "Выгорание · BAT-12")).toBeVisible();
+  await button(page, "Неделя").click();
+  await expect(page.getByRole("heading", { name: "Моя неделя" })).toBeVisible();
+  await page.getByRole("link", { name: /Классика v1/ }).click();
+  await expect(button(page, "Журнал")).toBeVisible();
+});

@@ -1,0 +1,147 @@
+body.expedition {
+  --paper:#0a1923; --surface:#142b38; --ink:#f6f3e8; --muted:#b3cbd4; --line:#315061;
+  --accent:#8de8ce; --soft:#1e4147; --loss:#ffba94; --peach:#462e31;
+  --gold:#ffdb8c; --veil:#04121cca; --radius:19px;
+  color-scheme:dark;
+  background:radial-gradient(ellipse at 65% -20%,#1c4152,transparent 64%),var(--paper);
+  min-height:100vh; padding-left:clamp(218px,20vw,286px);
+}
+.expedition {
+  .rail {
+    position:fixed; inset:0 auto 0 0; margin:0; height:100dvh; overflow:auto;
+    width:clamp(218px,20vw,286px); display:flex; align-items:stretch; flex-direction:column;
+    padding:35px 20px 20px; gap:30px; border-right:1px solid var(--line); border-bottom:0;
+    background:url("./valley.svg") center bottom / 100% auto no-repeat,#102736;
+  }
+  .crest {display:flex;gap:12px;align-items:center;margin-left:14px;font:700 32px Georgia;color:var(--gold)}
+  nav {display:grid;gap:8px;margin:0 0 auto}
+  nav button {display:flex;align-items:center;gap:14px;text-align:left;padding:14px 16px;border-radius:13px}
+  nav button:hover {background:#234252;text-decoration:none}
+  nav [aria-current] {background:#254956;color:var(--gold);box-shadow:inset 3px 0 var(--gold)}
+  .rail a {text-align:center;color:var(--ink);font-size:14px;text-decoration:none;background:#071b2cba;padding:10px;border-radius:14px}
+  .rail a:hover {text-decoration:underline}
+  &.rpg main {max-width:910px}
+  .demo,main,footer {width:min(92%,910px);margin-inline:auto}
+  .demo {background:none;padding:18px 0 0;color:var(--muted)}
+  .demo label {justify-content:end;font-size:12px;font-weight:400;gap:9px}
+  .demo select {border-color:var(--line);font-size:13px;background:var(--surface);padding:6px 10px;color:var(--ink)}
+  .title {margin:12px 0 22px;align-items:center;flex-wrap:wrap}
+  .title h1 {font:normal clamp(32px,4vw,46px)/1.15 Georgia,serif;letter-spacing:-1px}
+  .title small {color:var(--gold)}
+  .primary-button {color:#092729;background:var(--accent);border-radius:13px}
+  .primary-button:hover {background:#baf9df;text-decoration:none}
+  .camp,.plan,.timeline,.insight-panel,.suggestion,.assessment,.journal-list,.daily .survey {
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:clamp(16px,2vw,26px);
+  }
+  .daily {margin-bottom:18px}
+  .daily .sheet {background:radial-gradient(ellipse at 21% 100%,#336460,transparent 58%),linear-gradient(118deg,#284e5b,#132a38 85%);border-color:#4b6870}
+  .daily .fields {max-width:465px}
+  .daily .spirit {max-height:230px}
+  .daily .choice {display:flex;align-items:center;flex-wrap:wrap;gap:6px;border-top:1px solid var(--line);padding-top:12px}
+  .daily .choice p {flex:1 1 220px}
+  .daily .choice button {margin:0}
+  .daily .quick {margin:15px 0}
+  .daily .quick + .quick {padding-top:14px;border-top:1px solid var(--line)}
+  .daily .quick .values button {background-color:#0d202d;border-radius:10px;padding:6px 2px}
+  .daily .quick .values button[aria-pressed=true] {background:#275356}
+  .daily .quick .values {margin:5px 0}
+  .daily > section {margin:22px 0 10px}
+  .daily > section > h2 {font-size:18px;margin-bottom:10px}
+  .daily .quest {padding:12px 18px;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:8px 0}
+  .daily .quest .link {border-radius:12px;padding:10px 16px;background:var(--soft)}
+  .daily progress {height:9px;margin:9px 0}
+  .daily > .row {margin-top:18px;color:var(--gold)}
+  .camp {display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:20px 0;background:linear-gradient(115deg,#1b4247,#142b38)}
+  .camp small,.plan > small {color:var(--gold)}
+  .camp h2 {margin:5px 0}
+  .camp p {color:var(--muted);font-size:14px}
+  .camp button {display:block}
+  .journal-list {margin-top:12px;padding-block:8px}
+  .journal-item:last-child {border-bottom:0}
+  .journal-end {display:flex;align-items:end;flex-wrap:wrap;justify-content:end;gap:0 14px}
+  .journal-end time {width:100%}
+  .journal-end .link {color:var(--accent)}
+  .journal-end .link[aria-expanded="true"] {color:var(--gold)}
+  .journal-end button {min-height:40px}
+  .journal-end:has([aria-expanded="true"]) {max-width:132px;display:grid;gap:0;justify-items:end}
+  .suggestion {background:linear-gradient(135deg,#1d4849,#132936)}
+  .suggestion h2,.plan h2 {color:#ffedbf}
+  .plan .adjustment {margin:16px 0;padding:16px}
+  .controls {margin:16px 0 28px}
+  .assessment .choices input:checked + span, .assessment .is-active {color:#092729;background:var(--accent)}
+  .assessment .segmented-control {margin:16px 0 24px}
+  .assessment .segment {border:1px solid var(--line);border-radius:12px}
+  footer {margin:32px auto;padding-bottom:26px}
+  dialog {border:1px solid #466374}
+  input:not([type="checkbox"],[type="range"]),select,textarea {border-color:#557585}
+}
+@media(min-width:1100px){
+  .expedition .daily .survey fieldset {display:grid;grid-template-columns:1fr 1fr;gap:10px 28px}
+  .expedition .daily .survey fieldset > :not(.quick,.choice) {grid-column:1/-1}
+  .expedition .daily .quick {grid-column:1;margin:5px 0}
+  .expedition .daily .choice {grid-column:2;grid-row:var(--pos);margin:4px 0;align-content:center;padding-top:8px}
+  .expedition .daily .choice p {flex-basis:100%}
+  .expedition .daily .choice:nth-of-type(1){--pos:2;border:0}
+  .expedition .daily .choice:nth-of-type(2){--pos:3}
+  .expedition .daily .choice:nth-of-type(3){--pos:4}
+  .expedition .daily .choice:nth-of-type(4){--pos:5}
+  .expedition .daily .survey fieldset > details {grid-column:1;grid-row:5;align-self:center}
+  .expedition .daily .survey fieldset > .choice {padding:0;margin:0}
+  .expedition .daily .survey fieldset > .choice button {min-width:56px}
+  .expedition .daily .quick .row button {padding:5px 0}
+  .expedition .daily .quick .values button {white-space:nowrap}
+  .expedition .daily .quick .values button {font-size:13px}
+}
+@media(max-width:900px){
+  body.expedition {padding:0 0 78px}
+  .expedition {
+    .rail {position:static;height:auto;width:92%;flex-direction:row;align-items:center;flex-wrap:nowrap;gap:8px;background:none;margin:auto;padding:12px 0;border:0}
+    .crest {font-size:24px;gap:7px;margin:0}
+    .crest svg {width:28px}
+    .rail a {padding:8px;font-size:13px}
+    .demo {padding:9px 0 0}
+    .demo label {justify-content:space-between}
+    .demo select {max-width:49%}
+    .title {margin:4px 0 14px}
+    .title small {text-align:left}
+    nav {position:fixed;inset:auto 0 0;z-index:5;grid-template-columns:repeat(5,1fr);width:100%;gap:0;background:#102736;border-top:1px solid #446172;padding:6px 3px max(6px,env(safe-area-inset-bottom));box-shadow:0 -7px 22px #03131b66}
+    nav button {flex-direction:column;padding:6px 0;gap:3px;font-size:clamp(11px,3vw,13px);border-radius:10px}
+    nav [aria-current] {box-shadow:none}
+    .journal-end {display:block}
+    .journal-end:has([aria-expanded="true"]) {max-width:90px}
+    .journal-end time {font-size:12px}
+    .journal-item {padding:10px 0}
+    .symbol {width:30px;height:30px;font-size:17px}
+    .daily .choice p {flex-basis:100%}
+    .daily .choice button {flex:1;padding:8px 4px}
+    .daily .quest {padding:10px}
+    .daily .quest .link {padding:9px}
+    .daily .fields {padding-right:10px}
+    .daily .fields small {font-size:12px}
+    .daily .quick .values button {font-size:clamp(11px,3.2vw,14px)}
+    .row {flex-wrap:wrap}
+    .camp button {display:inline-block;margin-right:10px}
+    .camp {gap:6px}
+    .title h1 {font-size:30px}
+    .title small {font-size:13px}
+    footer {margin:18px auto}
+    main * {scroll-margin-bottom:88px}
+  }
+}
+@media(max-height:700px) and (min-width:901px){
+  .expedition .rail {background:#102736;padding-top:14px;gap:12px}
+}
+
+@media(min-width:1040px) {
+  .expedition .daily:has(> section) {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    column-gap:18px;
+    align-items:start;
+  }
+  .expedition .daily > :not(section) {grid-column:1/-1}
+  .expedition .daily > section .tile {padding:12px 4px}
+  .expedition .daily > section .tile b {font-size:14px}
+  .expedition .daily > .link {justify-self:start}
+}
