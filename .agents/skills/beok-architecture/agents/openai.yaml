@@ -1,0 +1,4 @@
+interface:
+  display_name: "BeOK · Архитектурное ревью"
+  short_description: "Ревью Vue, ASP.NET Core, инфраструктуры и их границ"
+  default_prompt: "Используй $beok-architecture, чтобы проверить архитектуру текущих изменений без правок."

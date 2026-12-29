@@ -1,0 +1,4 @@
+interface:
+  display_name: "BeOK · Тесты фронтенда"
+  short_description: "Тестирование Pinia и API-клиента через node:test"
+  default_prompt: "Используй $beok-test-frontend, чтобы проверить изменения клиентской логики и выполнить модульные тесты."

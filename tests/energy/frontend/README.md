@@ -1,4 +1,7 @@
 # tests/energy/frontend
 
-Будущие тесты frontend сервиса `energy`. Пока frontend — тонкий клиент без отдельного
-тестового набора; при добавлении тестов (Vitest) сюда же кладётся их конфигурация.
+Модульные тесты Pinia и API-клиента используют `node:test`, Vite и зависимости SPA.
+Из `src/energy/frontend` после `npm ci` запусти `npm test`. Пример — [stores.test.mjs](stores.test.mjs).
+
+Для [браузерных проверок](../../../docs/browser-tests.md) перейди в `tests/energy/frontend/e2e`.
+В этом каталоге отдельный `package.json`, а `npm test` запускает Playwright.

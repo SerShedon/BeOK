@@ -1,0 +1,4 @@
+interface:
+  display_name: "BeOK · Проверка инфраструктуры"
+  short_description: "Проверка Compose, контейнеров и сценариев CI"
+  default_prompt: "Используй $beok-test-infra, чтобы проверить изменения инфраструктуры и указать непроверенные интеграции."

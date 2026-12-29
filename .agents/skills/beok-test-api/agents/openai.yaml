@@ -1,0 +1,4 @@
+interface:
+  display_name: "BeOK · Тесты API"
+  short_description: "xUnit, Fluent Assertions, EF Core и Testcontainers"
+  default_prompt: "Используй $beok-test-api, чтобы проверить покрытие изменённого API и запустить релевантные тесты."
