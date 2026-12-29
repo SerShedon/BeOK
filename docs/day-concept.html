@@ -129,6 +129,22 @@ dialog select{width:100%;margin-top:4px}
 .hint{font-size:13px;margin-bottom:6px}
 .tile svg{width:38px;height:38px}
 }
+.rule{padding:12px 14px;border-radius:16px;background:#142732;border:1px solid #385264;margin:8px 0}
+.rule strong{font-size:16px}
+.rule .answer{display:flex;gap:6px;align-items:center}
+.rule button{background:#253e49;padding:8px 14px}
+.rule button[aria-pressed=true]{background:#9ff1ce;color:#12312c}
+.rule small{display:block;margin-top:5px}
+.rule .badText{color:#ffb592}
+.rule .goodText,.rule a{color:#9cf1cf}
+.rule summary{font-size:14px;padding:8px 0 2px}
+.rule p{font-size:14px;margin:8px 0}
+.rule input{width:90px;height:44px;background:#0e1c26;border:1px solid #68828d;color:#fff;font:inherit;border-radius:10px;padding:6px}
+.rule label{display:inline-flex;align-items:center;gap:6px}
+.rule form{margin-top:8px}
+.rule .answer button:last-child{font-size:13px}
+.rule .why{color:#bfd4dd}
+.rule progress{width:100%;accent-color:#92ebcb;height:10px}
 </style>
 <header><strong class="logo">BeOK</strong><nav aria-label="Разделы"></nav><small>Макет · 16:30</small></header>
 <div id="live" role="status" style="position:absolute;clip-path:inset(100%)"></div><main></main>
@@ -221,21 +237,62 @@ function effects(){
 const main=document.querySelector("main"), nav=document.querySelector("nav");
 const activities=[
   ["Прогулка","Лёгкий шаг","Засиделся","5 мин","M16 41 30 13 44 41 30 35Z M30 26V48 M20 48H40"],
-  ["Без экрана","Ясный взгляд","Шум экрана","1 мин","M10 30Q30 4 50 30Q30 56 10 30Z M37 30A7 7 0 1 1 23 30A7 7 0 1 1 37 30"],
+  ["Шаги","Дальний путь","","",""],
   ["Разминка","Второй ветер","Без разминки","2 мин","M26 17a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M16 20L30 27 44 20M30 27V35L20 45M30 35L40 45"],
   ["Тренировка","Сила","Сила","20 мин","M11 22V38 M17 17V43 M23 30H37 M43 17V43 M49 22V38 M10 30H17 M43 30H50"],
   ["Музыка","Ритм","Ритм","3 мин","M22 40V18L44 12V35 M22 25 44 19 M22 40A6 5 0 1 1 10 40A6 5 0 1 1 22 40 M44 35A6 5 0 1 1 32 35A6 5 0 1 1 44 35"],
   ["Разговор","Поддержка","Поддержка","10 мин","M30 49C25 44 10 34 10 24C10 12 24 10 30 21C36 10 50 12 50 24C50 34 35 44 30 49Z M12 32H23L27 26 33 37 37 32H48"]
 ];
 const past=["done","skip","none","done","none","done"];
-const states=["wait","wait","wait","done","done","done"], reactions=activities.map(()=>"");
+const states=["wait","none","wait","done","done","done"], reactions=activities.map(()=>"");
 const before=activities.map(()=>"wait");
 const days=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
-const labels={done:"Выполнено",skip:"Пропущено",none:"Нет записи",wait:"Ещё не отмечено"};
+const labels={done:"Выполнено",skip:"Пропущено",none:"Нет записи",wait:"Ответ «Нет»"};
 const icons={done:"✓",skip:"–",none:"·",wait:"○"};
 let section=0, day=6, activity=0, feedback="", pop=-1;
 
 
+let phone=85, limit=60, steps=4200, goal=7000;
+const studies=[
+  ["Почему 4 часа?", "Четыре часа — интервал игрового вопроса. ВОЗ рекомендует взрослым меньше сидеть и заменять сидение движением. Обязательного интервала между прогулками нет. Можно было быть активным и без прогулки.", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/", "Рекомендации ВОЗ, 2020"],
+  ["Почему 7 000 шагов?", "В обзоре исследований у взрослых 7 000 шагов в день связаны с более благоприятными показателями здоровья по сравнению с 2 000. Это ориентир для выбора цели. Польза возможна и при меньшем числе шагов. 10 000 — тоже вариант. По шагам нельзя определить время с повышенным пульсом.", "https://pubmed.ncbi.nlm.nih.gov/40713949/", "Ding и соавт., 2025 · метаанализ"],
+  ["Зачем прерывать сидение?", "В краткосрочных экспериментах перерывы с движением уменьшали подъём глюкозы после еды по сравнению с непрерывным сидением. Здесь мы спрашиваем про любую разминку за день. Это игровое упрощение, по нему нельзя оценить ваше здоровье.", "https://pubmed.ncbi.nlm.nih.gov/30078066/", "Обзор и метаанализ, 2018"],
+  ["Откуда взялся лимит?", "60 минут — пример личной цели. В эксперименте со 111 студентами изучали ограничение времени смартфона до двух часов в день на три недели. Такой эксперимент не устанавливает безопасный предел для всех. В BeOK превышение цели даёт значок до конца дня, без потери XP.", "https://pubmed.ncbi.nlm.nih.gov/39985031/", "Рандомизированное исследование, 2025"]
+];
+function why(i){
+  const [title,text,url,source]=studies[i];
+  return '<details class="why"><summary>'+title+'</summary><p>'+text+'</p><a target="_blank" rel="noopener noreferrer" href="'+url+'">'+source+' ↗</a></details>';
+}
+function question(i){
+  const yes=states[i]==="done", no=states[i]==="wait";
+  const prompt=i===0?"Гуляли за последние 4 часа?":"Сегодня уже разминались?";
+  const hint=i===0?"Выйдите на короткую прогулку, если удобно.":"Попробуйте немного размяться, если удобно.";
+  const effect=yes?"✦ Баф «"+activities[i][1]+"»":no?"↓ Дебаф «"+(i===0?"Без прогулки":"Без разминки")+"». "+hint:"Без ответа · эффекта нет";
+  return '<section class="rule"><div class="row"><strong>'+prompt+'</strong><div class="answer" role="group" aria-label="'+prompt+'">'+
+    button("Да","yes"+i,"",yes)+button("Нет","no"+i,"",no)+button("Пропустить","pass"+i)+'</div></div>'+
+    '<small class="'+(yes?"goodText":no?"badText":"")+'">'+effect+'</small>'+why(i)+'</section>';
+}
+function amount(i){
+  const screen=i===3, number=screen?phone:steps, target=screen?limit:goal;
+  const units=screen?"мин":"шагов", max=screen?1440:200000;
+  const effect=number===null?"Нет данных · эффекта нет":screen?
+    (number>target?"↓ Дебаф «Лимит превышен» · на "+(number-target)+" мин":"В пределах лимита"):
+    (number>=target?"✦ Баф «Дальний путь»":"До цели ещё "+(target-number)+" шагов");
+  return '<section class="rule"><strong>'+(screen?"Сколько минут сегодня провели в телефоне?":"Сколько шагов прошли сегодня?")+'</strong>'+
+    '<form class="row" data-rule="'+i+'"><label>Сегодня <input name="value" type="number" min="0" max="'+max+'" placeholder="—" value="'+(number??"")+'"> '+units+'</label>'+
+    '<label>'+(screen?"Мой лимит":"Моя цель")+' <input name="target" type="number" required min="1" max="'+max+'" value="'+target+'"> '+units+'</label><button>Применить</button></form>'+
+    '<small class="'+(screen&&number>target?"badText":!screen&&number>=target?"goodText":"")+'">'+effect+'</small>'+
+    (!screen&&number!==null?'<progress aria-label="Дневная цель" max="'+target+'" value="'+Math.min(number,target)+'"></progress>':"")+why(i)+'</section>';
+}
+main.addEventListener("submit",e=>{
+  e.preventDefault();
+  const values=new FormData(e.target), value=values.get("value")===""?null:Number(values.get("value"));
+  const target=Number(values.get("target")), rule=e.target.dataset.rule;
+  if(rule==="3"){phone=value;limit=target}
+  else{steps=value;goal=target;states[1]=steps>=goal?"done":"none";reactions[1]="";activity=1}
+  feedback="Данные обновлены";render();
+  main.querySelector('[data-rule="'+rule+'"] button').focus({preventScroll:true});
+});
 function tile(i){
   const [name,buff,loss,time,path]=activities[i], done=states[i]==="done", bad=i<3&&!done&&states[i]==="wait";
   const color=bad?"#ffb07a":done?"#80ffca":"#b9cede";
@@ -267,9 +324,9 @@ function render(){
   if(section===1){
     main.innerHTML=heading("Журнал")+'<div class="row"><h2>'+name+'</h2>'+'<select id="activity" aria-label="Активность">'+activities.map(([title],i)=>'<option value="'+i+'" '+(i===activity?"selected":"")+'>'+title+'</option>').join("")+'</select>'+'</div>'+
       '<div class="week">'+days.map((d,i)=>button(d+" "+(7+i)+"<b>"+icons[week[i]]+"</b>","day"+i,"",day===i)).join("")+'</div>'+
-      '<small>✓ Выполнено　– Пропущено　· Нет записи　○ Ожидает</small>'+
+      '<small>✓ Выполнено　– Пропущено　· Нет записи　○ Ответ «Нет»</small>'+
       '<div class="panel"><h2>'+(day===6?"Сегодня":day===5?"Вчера":days[day])+", "+(7+day)+' декабря</h2>'+
-      '<div class="line"><strong>'+name+'</strong><span>'+labels[week[day]]+'</span></div>'+
+      '<div class="line"><strong>'+name+'</strong><span>'+(day===6&&activity===1&&steps!==null?steps+" / "+goal:labels[week[day]])+'</span></div>'+
       (week[day]==="done"?'<p>'+ (day===6?'Сегодня · ':'В тот день · ')+buff+'</p><small>'+(day===6?reactions[activity]||"Ощущения не отмечены":"После стало легче")+'</small>':"")+
       (day===6?'<p>'+moods[mood]+' · Энергия '+(energy||"—")+'</p><p>'+sleep()+'</p><p>Алкоголь сегодня · '+(context.now||"нет ответа")+'</p>':"")+(day===5?'<p>Алкоголь вчера · '+(context.yesterday||'нет ответа')+'</p><p>18:10 · Разговор с другом</p>':"")+'</div>'+
       '<details><summary>За семь дней</summary>Дней с отметкой выполнения · '+week.filter(x=>x==="done").length+' из 7. Дни без записи не считаются пропусками.</details>';
@@ -283,22 +340,20 @@ function render(){
     return;
   }
   const total=states.filter(s=>s==="done").length;
-  const pending=states.slice(0,3).filter(s=>s==="wait").length;
+  const pending=states.slice(0,3).filter(s=>s==="wait").length+Number(phone>limit);
   main.innerHTML=heading("Сегодня")+
     sheet()+effects()+
-    '<div class="caption"><b style="color:#ffb592">Задания дня</b><small>Дебафов · '+pending+'</small></div>'+
-    '<p class="hint">Нажмите «Готово» после выполнения задания.</p>'+
-    '<div class="grid">'+[0,1,2].map(tile).join("")+'</div>'+
+    '<div class="caption"><b style="color:#ffb592">Движение и экран</b><small>Дебафов · '+pending+'</small></div>'+
+    '<p class="hint">Если что-то изменилось, обновите ответ. Пропуск не даёт дебафа.</p>'+
+    question(0)+question(2)+amount(3)+amount(1)+
     '<div class="caption"><b style="color:#93f4c8">Бонусные задания</b><small>Без штрафов</small></div>'+
     '<div class="grid">'+[3,4,5].map(tile).join("")+'</div>'+
     '<div class="stats"><div class="medal"><b>✦</b></div><div class="track"><div class="row"><strong>Опыт за день</strong><b>'+total*10+' / 60 XP</b></div>'+
     '<div class="meter">'+states.map((_,i)=>'<i class="'+(i<total?'lit':'')+'"></i>').join("")+'</div><small>За действия · '+total+' из 6</small></div></div>'+
     '<div class="feedback">'+(total===6?"✦ Все шесть активностей выполнены!":feedback||"Каждое действие даёт 10 XP")+'</div>'+
-    '<small>Бафы за действия действуют до полуночи. XP — игровые очки, самочувствие оцениваете вы.</small>'+
+    '<small>Время в макете остановлено на 16:30. XP — игровые очки, самочувствие оцениваете вы.</small>'+
     (status==="done"?'<div class="panel"><strong>'+name+' · как стало после?</strong><div class="row">'+["Легче","Так же","Тяжелее"].map((x,i)=>button(x,"feel"+i,"",x===reactions[activity])).join("")+'</div></div>':"")+
-    '<div class="line">'+button("История · "+name,"nav1")+'<small>'+moods[mood]+' · '+(energy||"—")+'/5</small></div>'+
-    '<details><summary>Что сегодня пропустить?</summary>'+[0,1,2].filter(i=>states[i]!=="done").map(i=>button(activities[i][0]+(states[i]==="skip"?" · вернуть":" · пропустить"),"skip"+i)).join("")+
-    '<p>Пропуск гасит дебаф до завтра. Штрафов нет.</p></details>';
+    '<div class="line">'+button("История · "+name,"nav1")+'<small>'+moods[mood]+' · '+(energy||"—")+'/5</small></div>';
   pop=-1;
 }
 document.addEventListener("change",e=>{
@@ -317,12 +372,21 @@ document.addEventListener("click",e=>{
   if(a==="blank"){
     mood=energy=0;moodTime=energyTime="—";
     for(const key in context)context[key]="";
+    phone=steps=null;limit=60;goal=7000;
     before.fill("none");states.fill("none");reactions.fill("");feedback="";section=0;window.scrollTo(0,0);
   }
   if(a.startsWith("nav")){section=n;day=6;feedback="";window.scrollTo(0,0)}
   if(a.startsWith("day"))day=n;
   if(a.startsWith("mark"))mark(n);
   if(a==="walk")mark(0);
+  if(a.startsWith("yes")||a.startsWith("no")||a.startsWith("pass")){
+    activity=n;
+    const next=a.startsWith("yes")?"done":a.startsWith("no")?"wait":"none";
+    if(states[n]!==next){
+      before[n]=states[n];states[n]=next;reactions[n]="";
+      feedback=next==="done"?"✦ +10 XP · "+activities[n][1]:"Ответ обновлён";
+    }
+  }
   if(a.startsWith("skip")){states[n]=states[n]==="skip"?"wait":"skip";feedback=activities[n][0]+" · "+labels[states[n]]}
   if(a.startsWith("feel"))reactions[activity]=["Легче","Так же","Тяжелее"][n];
   render();
