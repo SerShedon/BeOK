@@ -93,6 +93,7 @@ public sealed class RecoveryApiTests(PostgresApiFixture fixture)
 
         var response = await fixture.Client.PostAsJsonAsync("/api/recovery-checkins", new
         {
+            planId = baseline!.Id,
             energy = 1,
             stress = 5,
             progress = "off-track",
@@ -111,6 +112,7 @@ public sealed class RecoveryApiTests(PostgresApiFixture fixture)
         submission.CheckIn.LoadScore.Should().Be(baseline.LoadScore);
         var next = await fixture.Client.PostAsJsonAsync("/api/recovery-checkins", new
         {
+            planId = baseline.Id,
             energy = 5,
             stress = 1,
             progress = "on-track",
@@ -120,6 +122,9 @@ public sealed class RecoveryApiTests(PostgresApiFixture fixture)
         var both = await fixture.Client.GetFromJsonAsync<List<CheckInDto>>("/api/recovery-checkins", JsonOptions);
         both!.Select(item => item.LoadScore).Should().Equal(baseline.LoadScore, submission.CheckIn.LoadScore);
         (await CreatePlanAsync("Новый план", 7, ["Дело"], ["Пауза"])).EnsureSuccessStatusCode();
+        var stale = await fixture.Client.PostAsJsonAsync("/api/recovery-checkins",
+            new { planId = baseline.Id, energy = 2, stress = 2, progress = "on-track", overload = false });
+        stale.StatusCode.Should().Be(HttpStatusCode.Conflict);
         var empty = await fixture.Client.GetFromJsonAsync<List<CheckInDto>>("/api/recovery-checkins", JsonOptions);
         empty.Should().BeEmpty();
     }
@@ -140,7 +145,7 @@ public sealed class RecoveryApiTests(PostgresApiFixture fixture)
         });
     }
 
-    private sealed record PlanDto(GoalDto Goal, List<string> Priorities, List<string> Practices, int LoadScore, DailyAdjustmentDto? DailyAdjustment);
+    private sealed record PlanDto(Guid Id, GoalDto Goal, List<string> Priorities, List<string> Practices, int LoadScore, DailyAdjustmentDto? DailyAdjustment);
 
     private sealed record GoalDto(string Text, int HorizonDays, string Criteria, DateTimeOffset CreatedAt);
 

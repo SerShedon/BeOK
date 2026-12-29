@@ -78,8 +78,8 @@ test("replacement clears prior history and check-in applies server plan", async 
   globalThis.fetch = async () => Response.json({ id: "plan" });
   await store.savePlan({});
   assert.equal(store.checkIns.length, 0);
-  globalThis.fetch = async () => Response.json({ plan: { loadScore: 3 }, checkIn: { id: "new" } });
-  await store.submitCheckIn({});
+  globalThis.fetch = async () => Response.json({ plan: { id: "plan", loadScore: 3 }, checkIn: { id: "new" } });
+  await store.submitCheckIn({ planId: "plan" });
   assert.equal(store.plan.loadScore, 3);
   assert.equal(store.checkIns[0].id, "new");
 });

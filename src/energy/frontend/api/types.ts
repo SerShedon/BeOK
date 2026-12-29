@@ -131,6 +131,7 @@ export interface RecoveryCheckIn {
 }
 
 export interface CreateCheckInPayload {
+  planId: string;
   energy: number;
   stress: number;
   progress: CheckInProgress;

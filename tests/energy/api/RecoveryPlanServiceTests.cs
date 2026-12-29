@@ -79,7 +79,7 @@ public sealed class RecoveryPlanServiceTests
         var service = new RecoveryPlanService(dbContext, new FixedCurrentUser(OwnerId));
 
         var outcome = await service.SubmitCheckInAsync(
-            new CreateRecoveryCheckInRequest(3, 3, "on-track", false),
+            new CreateRecoveryCheckInRequest(3, 3, "on-track", false, Guid.Empty),
             CancellationToken.None);
 
         outcome.IsValid.Should().BeFalse();
@@ -96,7 +96,7 @@ public sealed class RecoveryPlanServiceTests
         var baselineLoad = created.Plan!.LoadScore;
 
         var outcome = await service.SubmitCheckInAsync(
-            new CreateRecoveryCheckInRequest(1, 5, "off-track", true),
+            new CreateRecoveryCheckInRequest(1, 5, "off-track", true, dbContext.RecoveryPlans.Single().Id),
             CancellationToken.None);
 
         outcome.IsValid.Should().BeTrue();
@@ -115,7 +115,7 @@ public sealed class RecoveryPlanServiceTests
         await service.CreateAsync(ValidPlan("План"), CancellationToken.None);
 
         var outcome = await service.SubmitCheckInAsync(
-            new CreateRecoveryCheckInRequest(0, 6, "unknown", false),
+            new CreateRecoveryCheckInRequest(0, 6, "unknown", false, dbContext.RecoveryPlans.Single().Id),
             CancellationToken.None);
 
         outcome.IsValid.Should().BeFalse();
@@ -128,8 +128,8 @@ public sealed class RecoveryPlanServiceTests
         await using var dbContext = CreateDbContext();
         var service = new RecoveryPlanService(dbContext, new FixedCurrentUser(OwnerId));
         await service.CreateAsync(ValidPlan("План"), CancellationToken.None);
-        await service.SubmitCheckInAsync(new CreateRecoveryCheckInRequest(3, 3, "on-track", false), CancellationToken.None);
-        await service.SubmitCheckInAsync(new CreateRecoveryCheckInRequest(2, 4, "partial", true), CancellationToken.None);
+        await service.SubmitCheckInAsync(new CreateRecoveryCheckInRequest(3, 3, "on-track", false, dbContext.RecoveryPlans.Single().Id), CancellationToken.None);
+        await service.SubmitCheckInAsync(new CreateRecoveryCheckInRequest(2, 4, "partial", true, dbContext.RecoveryPlans.Single().Id), CancellationToken.None);
 
         var history = await service.GetCheckInsAsync(CancellationToken.None);
 
@@ -175,7 +175,7 @@ public sealed class RecoveryPlanServiceTests
         var other = new RecoveryPlanService(db, new FixedCurrentUser(Guid.NewGuid()), clock);
         var request = ValidPlan("Цель") with { TimeZoneId = "Europe/Moscow" };
         var plan = (await service.CreateAsync(request, default)).Plan!;
-        await service.SubmitCheckInAsync(new(3, 3, "partial", false), default);
+        await service.SubmitCheckInAsync(new(3, 3, "partial", false, plan.Id), default);
         clock.Now = clock.Now.AddDays(6);
         (await service.GetActiveAsync(default))!.DailyAdjustment.Should().BeNull();
         clock.Now = clock.Now.AddMinutes(1);

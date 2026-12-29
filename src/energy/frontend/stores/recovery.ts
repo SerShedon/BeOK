@@ -40,7 +40,9 @@ export const useRecoveryStore = defineStore("recovery", () => {
 
   async function submitCheckIn(payload: CreateCheckInPayload): Promise<void> {
     const submission = await createCheckIn(payload);
-    if (!submission) return;
+    if (!submission || plan.value?.id !== payload.planId || submission.plan.id !== payload.planId) {
+      throw new Error("План изменился. Обновите страницу.");
+    }
     revision++;
     plan.value = submission.plan;
     checkIns.value = [submission.checkIn, ...checkIns.value];

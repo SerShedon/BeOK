@@ -31,6 +31,11 @@ public sealed class RecoveryCheckInsController : ControllerBase
         CancellationToken cancellationToken)
     {
         var outcome = await _recoveryPlanService.SubmitCheckInAsync(request, cancellationToken);
+        if (outcome.Conflict)
+        {
+            return Conflict(new ValidationProblemDetails(outcome.Errors.ToDictionary()) { Status = 409 });
+        }
+
         if (!outcome.IsValid)
         {
             return BadRequest(BuildProblem(outcome.Errors));

@@ -44,6 +44,7 @@ import { useRecoveryStore } from "../stores/recovery";
 
 const emit = defineEmits<{ saved: [] }>();
 const recovery = useRecoveryStore();
+const planId = recovery.plan?.id;
 
 const energy = ref(3);
 const stress = ref(3);
@@ -56,14 +57,15 @@ const busy = ref(false);
 async function submit() {
   if (busy.value) return;
   status.value = "";
-  if (!recovery.plan) {
-    status.value = "Сначала создайте план.";
+  if (!planId || planId !== recovery.plan?.id) {
+    status.value = "План изменился. Откройте форму заново.";
     return;
   }
 
   busy.value = true;
   try {
     await recovery.submitCheckIn({
+      planId,
       energy: Number(energy.value),
       stress: Number(stress.value),
       progress: progress.value,

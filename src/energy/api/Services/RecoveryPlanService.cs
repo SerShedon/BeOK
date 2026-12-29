@@ -109,12 +109,26 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
         CreateRecoveryCheckInRequest request,
         CancellationToken cancellationToken)
     {
+        await using var transaction = _dbContext.Database.IsNpgsql()
+            ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+        if (transaction is not null)
+        {
+            await _dbContext.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT 1 FROM recovery_plans WHERE \"OwnerId\" = {_currentUser.UserId} AND \"Id\" = {request.PlanId} FOR UPDATE", cancellationToken);
+        }
+
         var plan = await GetActivePlanAsync(cancellationToken);
-        if (plan is null)
+        if (request.PlanId != Guid.Empty && plan?.Id != request.PlanId)
+        {
+            return new(null, new Dictionary<string, string[]> { ["plan"] = ["План изменился. Обновите страницу."] }) { Conflict = true };
+        }
+
+        if (plan is null || request.PlanId == Guid.Empty)
         {
             return new RecoveryCheckInOutcome(
                 null,
-                new Dictionary<string, string[]> { ["plan"] = ["Сначала сохраните цель восстановления и фокус-план."] });
+                new Dictionary<string, string[]> { ["plan"] = ["Укажите активный план восстановления."] });
         }
 
         var errors = new Dictionary<string, string[]>();
@@ -153,6 +167,11 @@ public sealed class RecoveryPlanService : IRecoveryPlanService
         checkIn.LoadAtCheckIn = PlanLoadAdapter.LoadForDay(plan, plan.LocalDay(checkIn.CreatedAt));
         _dbContext.RecoveryCheckIns.Add(checkIn);
         await _dbContext.SaveChangesAsync(cancellationToken);
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
 
         var adjusted = BuildResponse(plan, checkIn);
         var submission = new RecoveryCheckInSubmissionResponse(

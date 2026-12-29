@@ -51,6 +51,8 @@ public sealed record RecoveryCheckInOutcome
         Errors = errors;
     }
 
+    public bool Conflict { get; init; }
+
     public RecoveryCheckInSubmissionResponse? Submission { get; }
 
     public IReadOnlyDictionary<string, string[]> Errors { get; }
