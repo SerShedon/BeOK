@@ -1,7 +1,6 @@
 .git
 .gitignore
 .vscode
-.kilo
 **/bin
 **/obj
 **/TestResults
