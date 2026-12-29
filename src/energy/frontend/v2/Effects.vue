@@ -1,6 +1,6 @@
 <template>
   <section v-for="group in groups" :key="group.label">
-    <h3>{{ group.label }} · {{ group.items.length }}</h3>
+    <h2>{{ group.label }} · {{ group.items.length }}</h2>
     <small v-if="!group.items.length">Нет активных эффектов</small>
     <div class="cards">
       <button v-for="item in group.items" :key="item.title" class="tile" :class="group.style"

@@ -125,3 +125,24 @@ test("weekly dates display the inclusive UTC boundaries across month and year ch
   const newYear = formatPeriod(new Date("2026-12-29T00:00:00Z"), new Date("2027-01-04T23:59:59.999Z"));
   assert.match(newYear, /^29 .*2026.* – 4 .*2027.*UTC$/);
 });
+
+test("a rejected walk change cannot renew a walk through the next energy update", async () => {
+  const { useDailyStore } = await server.ssrLoadModule("/stores/daily.ts");
+  const store = useDailyStore(createPinia());
+  const current = { walk: true, revision: 1, energy: 2, goal: 7000 };
+  const day = { current, day: "2026-12-29", recentWalk: true };
+  const posts = [];
+  globalThis.fetch = async (_, { body }) => {
+    if (!body) return Response.json(day);
+    posts.push(JSON.parse(body));
+    return posts.length === 1 ? new Response(null, { status: 503 }) :
+      Response.json({ ...day, current: { ...current, energy: 3 } });
+  };
+  await store.load();
+  await store.toggle("walk");
+  assert.ok(store.error);
+  assert.equal(store.current.walk, true);
+  await store.rate("energy", 3);
+  assert.equal(store.current.energy, 3);
+  assert.deepEqual(posts.map(p => [p.walk, p.renewWalk]), [[false, true], [true, false]]);
+});

@@ -23,6 +23,8 @@ export interface Answers {
 export interface Entry extends Answers {
   day: string;
   updatedAt: string;
+  moodAt: string | null;
+  energyAt: string | null;
   walkAt: string | null;
   experience: number;
   revision: number;
