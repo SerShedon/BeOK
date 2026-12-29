@@ -114,6 +114,21 @@ dialog select{width:100%;margin-top:4px}
 .tile{padding:8px 3px}
 .caption{margin:8px 0}
 }
+.tile .effect{font-size:13px;font-weight:600;line-height:1.2}
+.tile .task{font-size:16px;line-height:1.25;color:white}
+.tile .cta{border-radius:10px;background:#ffca97;color:#331f14;padding:7px 10px;font-weight:700;font-size:14px}
+.tile.good .cta{background:#133930;color:#adf9d9;text-decoration:underline;text-underline-offset:3px}
+.tile.off .cta{background:#daedf4}
+.hint{font-size:14px;margin:4px 0 10px;color:#d4e3eb}
+@media(max-width:620px){
+.tile .task{font-size:14px;min-height:2.5em}
+.tile .effect{font-size:12px;min-height:2.4em}
+.context button{white-space:normal;padding:4px 6px;font-size:12px}
+.tile .cta{font-size:13px;padding:5px 9px}
+.tile{padding:6px 3px;gap:3px}
+.hint{font-size:13px;margin-bottom:6px}
+.tile svg{width:38px;height:38px}
+}
 </style>
 <header><strong class="logo">BeOK</strong><nav aria-label="Разделы"></nav><small>Макет · 16:30</small></header>
 <div id="live" role="status" style="position:absolute;clip-path:inset(100%)"></div><main></main>
@@ -157,7 +172,7 @@ function sleep(){
 }
 function drink(){
   const when=[context.yesterday==="Да"?"вчера":"",context.now==="Да"?"сегодня":""].filter(Boolean);
-  return when.length?"Дебаф · Алкоголь "+when.join(" и "):context.now==="Нет"&&context.yesterday==="Нет"?"Алкоголь · нет":"Алкоголь · уточнить";
+  return when.length?"Дебаф · Алкоголь "+when.join(" и "):context.now==="Нет"&&context.yesterday==="Нет"?"Алкоголь · нет":"Алкоголь · нет полного ответа";
 }
 function scale(type,value){
   return '<div class="scale '+type+'" role="group" aria-label="'+(type==="mood"?"Настроение":"Энергия")+'">'+[1,2,3,4,5].map(i=>{
@@ -200,14 +215,14 @@ function sheet(){
     '<div class="time">Настроение · '+moodTime+'　Силы · '+energyTime+'</div></div></div>';
 }
 function effects(){
-  return '<div class="context">'+button("☾ "+sleep(),"sleep",context.rest==="Нет"?"negative":context.rest?"positive":"")+
-    button(drink(),"drink",drink().startsWith("Дебаф")?"negative":"")+'</div>';
+  return '<div class="context">'+button("☾ "+sleep()+(context.hours||context.minutes||context.rest?" · Изменить":""),"sleep",context.rest==="Нет"?"negative":context.rest?"positive":"")+
+    button(!context.now&&!context.yesterday?"Алкоголь · Ответить":drink()+" · Изменить","drink",drink().startsWith("Дебаф")?"negative":"")+'</div>';
 }
 const main=document.querySelector("main"), nav=document.querySelector("nav");
 const activities=[
   ["Прогулка","Лёгкий шаг","Засиделся","5 мин","M16 41 30 13 44 41 30 35Z M30 26V48 M20 48H40"],
   ["Без экрана","Ясный взгляд","Шум экрана","1 мин","M10 30Q30 4 50 30Q30 56 10 30Z M37 30A7 7 0 1 1 23 30A7 7 0 1 1 37 30"],
-  ["Перерыв","Второй ветер","Без паузы","2 мин","M13 25H41V34Q41 45 27 45Q13 45 13 34Z M41 26H45Q54 31 41 37 M23 19Q18 16 23 11 M32 19Q27 16 32 11 M12 49H44"],
+  ["Разминка","Второй ветер","Без разминки","2 мин","M26 17a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M16 20L30 27 44 20M30 27V35L20 45M30 35L40 45"],
   ["Тренировка","Сила","Сила","20 мин","M11 22V38 M17 17V43 M23 30H37 M43 17V43 M49 22V38 M10 30H17 M43 30H50"],
   ["Музыка","Ритм","Ритм","3 мин","M22 40V18L44 12V35 M22 25 44 19 M22 40A6 5 0 1 1 10 40A6 5 0 1 1 22 40 M44 35A6 5 0 1 1 32 35A6 5 0 1 1 44 35"],
   ["Разговор","Поддержка","Поддержка","10 мин","M30 49C25 44 10 34 10 24C10 12 24 10 30 21C36 10 50 12 50 24C50 34 35 44 30 49Z M12 32H23L27 26 33 37 37 32H48"]
@@ -219,14 +234,18 @@ const days=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
 const labels={done:"Выполнено",skip:"Пропущено",none:"Нет записи",wait:"Ещё не отмечено"};
 const icons={done:"✓",skip:"–",none:"·",wait:"○"};
 let section=0, day=6, activity=0, feedback="", pop=-1;
+
+
 function tile(i){
   const [name,buff,loss,time,path]=activities[i], done=states[i]==="done", bad=i<3&&!done&&states[i]==="wait";
   const color=bad?"#ffb07a":done?"#80ffca":"#b9cede";
   const icon='<svg viewBox="0 0 60 60" aria-hidden="true" stroke="'+color+'" fill="none" stroke-linejoin="round" stroke-linecap="round">'+
     '<path d="M30 2 54 15V45L30 58 6 45V15Z" opacity=".55" fill="#091c23" stroke-width="1.4"/>'+
     '<path d="'+path+'" stroke-width="3.4"/><path d="M30 1 33 5 30 9 27 5Z" fill="'+color+'"/></svg>';
-  return button(icon+'<b>'+(done?buff:loss)+'</b><span>'+(done?"✓ ":"＋ ")+name+'</span><em>'+
-    (done?"Баф · до 00:00":states[i]==="skip"?"Пропущено":time+" · отметить")+'</em>',"mark"+i,
+  const effect=done?"✓ Баф «"+buff+"»":bad?"↓ "+loss:states[i]==="skip"?"Пропущено":"Получите «"+buff+"»";
+  const action=done?"Отменить":states[i]==="skip"?"Вернуть":"Готово";
+  return button(icon+'<b class="task">'+name+'<br>'+time+'</b><em class="effect">'+effect+
+    '</em><span class="cta">'+action+'</span>',states[i]==="skip"?"skip"+i:"mark"+i,
     "tile "+(done?"good":bad?"bad":"off")+(i===pop?" pop":""),done);
 }
 function mark(i){
@@ -267,14 +286,15 @@ function render(){
   const pending=states.slice(0,3).filter(s=>s==="wait").length;
   main.innerHTML=heading("Сегодня")+
     sheet()+effects()+
-    '<div class="caption"><b style="color:#ffb592">'+(pending?"Дебафы · "+pending:"Действия")+'</b><small>Нажмите, что сделали</small></div>'+
+    '<div class="caption"><b style="color:#ffb592">Задания дня</b><small>Дебафов · '+pending+'</small></div>'+
+    '<p class="hint">Нажмите «Готово» после выполнения задания.</p>'+
     '<div class="grid">'+[0,1,2].map(tile).join("")+'</div>'+
-    '<div class="caption"><b style="color:#93f4c8">Бафы</b><small>'+(states.slice(3).every(s=>s==="done")?"Активны до полуночи":"Отметьте сделанное")+'</small></div>'+
+    '<div class="caption"><b style="color:#93f4c8">Бонусные задания</b><small>Без штрафов</small></div>'+
     '<div class="grid">'+[3,4,5].map(tile).join("")+'</div>'+
     '<div class="stats"><div class="medal"><b>✦</b></div><div class="track"><div class="row"><strong>Опыт за день</strong><b>'+total*10+' / 60 XP</b></div>'+
     '<div class="meter">'+states.map((_,i)=>'<i class="'+(i<total?'lit':'')+'"></i>').join("")+'</div><small>За действия · '+total+' из 6</small></div></div>'+
     '<div class="feedback">'+(total===6?"✦ Все шесть активностей выполнены!":feedback||"Каждое действие даёт 10 XP")+'</div>'+
-    '<small>Повторное нажатие отменяет отметку. XP — игровые очки, самочувствие оцениваете вы.</small>'+
+    '<small>Бафы за действия действуют до полуночи. XP — игровые очки, самочувствие оцениваете вы.</small>'+
     (status==="done"?'<div class="panel"><strong>'+name+' · как стало после?</strong><div class="row">'+["Легче","Так же","Тяжелее"].map((x,i)=>button(x,"feel"+i,"",x===reactions[activity])).join("")+'</div></div>':"")+
     '<div class="line">'+button("История · "+name,"nav1")+'<small>'+moods[mood]+' · '+(energy||"—")+'/5</small></div>'+
     '<details><summary>Что сегодня пропустить?</summary>'+[0,1,2].filter(i=>states[i]!=="done").map(i=>button(activities[i][0]+(states[i]==="skip"?" · вернуть":" · пропустить"),"skip"+i)).join("")+
