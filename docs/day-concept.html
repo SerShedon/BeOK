@@ -173,7 +173,7 @@ nav[hidden]{display:none}
 </style>
 <header><strong class="logo">BeOK</strong><nav aria-label="Разделы"></nav><small>Макет · 16:30</small></header>
 <div id="live" role="status" style="position:absolute;clip-path:inset(100%)"></div><main></main>
-<footer><button data-action="blank">Пройти опрос заново</button><br>Демонстрационные данные · 7–13 декабря<br>Дебаф экрана сохраняется в этой вкладке до полуночи. Прочие ответы сбрасываются при перезагрузке.</footer>
+<footer><button data-action="blank">Пройти опрос заново</button><br>Демонстрационные данные · 7–13 декабря<br>В этой вкладке сохраняются дебаф экрана до полуночи и ответы об алкоголе за сегодня и вчера. Остальные ответы сбрасываются при перезагрузке.</footer>
 <dialog id="effectInfo" aria-labelledby="effectTitle"></dialog>
 <dialog id="editor" aria-labelledby="editorTitle">
 <form>
@@ -182,16 +182,15 @@ nav[hidden]{display:none}
 <input aria-label="Часов сна" name="hours" type="number" min="0" max="24"> ч
 <input aria-label="Минут сна" name="minutes" type="number" min="0" max="59"> мин
 <label style="margin-top:16px">Вы выспались?<select name="rest"></select></label>
-<label>Алкоголь вчера<select name="yesterday"></select></label>
-<label>Алкоголь сегодня<select name="now"></select></label>
+<label>Сегодня употребляли алкоголь?<select name="now"></select></label>
 <p><small>В этом макете эффект сна зависит от вашего ответа. Отметка об алкоголе видна только в личном контексте. Обе отметки не меняют XP и энергию.</small></p>
 <div class="row"><button type="button" id="cancel">Отмена</button><button class="main">Сохранить</button></div>
 </form></dialog>
 <script>
 let mood=0, energy=0, moodTime="—", energyTime="—";
-let context={hours:"",minutes:"",rest:"",yesterday:"",now:""};
+let context={hours:"",minutes:"",rest:"",now:""};
 const dialog=document.querySelector("#editor"), form=dialog.querySelector("form");
-for(const key of ["rest","yesterday","now"]){
+for(const key of ["rest","now"]){
   for(const answer of ["","Да","Нет"]) form.elements[key].add(new Option(answer||"Нет ответа",answer));
 }
 document.querySelector("#cancel").onclick=()=>dialog.close();
@@ -203,6 +202,7 @@ form.onsubmit=e=>{
     form.reportValidity();return;
   }
   context=data;
+  saveDrink();
   dialog.close();render();
   document.querySelector('[data-action="sleep"]')?.focus({preventScroll:true});
 };
@@ -213,8 +213,7 @@ function sleep(){
   return duration+(context.rest==="Да"?" · Баф «Отдых»":context.rest==="Нет"?" · Дебаф «Недосып»":"");
 }
 function drink(){
-  const when=[context.yesterday==="Да"?"вчера":"",context.now==="Да"?"сегодня":""].filter(Boolean);
-  return when.length?"Дебаф · Алкоголь "+when.join(" и "):context.now==="Нет"&&context.yesterday==="Нет"?"Алкоголь · нет":"Алкоголь · нет полного ответа";
+  return "Алкоголь сегодня · "+(context.now||"нет ответа");
 }
 function scale(type,value){
   return '<div class="scale '+type+'" role="group" aria-label="'+(type==="mood"?"Настроение":"Энергия")+'">'+[1,2,3,4,5].map(i=>{
@@ -258,7 +257,7 @@ function sheet(){
 }
 function effects(){
   return '<div class="context">'+button("☾ "+sleep()+(context.hours||context.minutes||context.rest?" · Изменить":""),"sleep",context.rest==="Нет"?"negative":context.rest?"positive":"")+
-    button(!context.now&&!context.yesterday?"Алкоголь · Ответить":drink()+" · Изменить","drink",drink().startsWith("Дебаф")?"negative":"")+'</div>';
+    button(!context.now?"Алкоголь сегодня · Ответить":drink()+" · Изменить","drink",context.now==="Да"?"negative":"")+'</div>';
 }
 const main=document.querySelector("main"), nav=document.querySelector("nav");
 const activities=[
@@ -281,6 +280,23 @@ let section=0, day=6, activity=0, feedback="", pop=-1;
 const limit=120;
 const todayKey=()=>new Date().toLocaleDateString("sv-SE");
 let currentDay=todayKey();
+const previousDate=new Date();
+previousDate.setDate(previousDate.getDate()-1);
+const previousKey=previousDate.toLocaleDateString("sv-SE");
+const drinkKey="beok-demo-alcohol";
+const drinkLog={};
+try {
+  const saved=JSON.parse(sessionStorage.getItem(drinkKey));
+  for(const key of [previousKey,currentDay]){
+    if(["Да","Нет"].includes(saved?.[key]))drinkLog[key]=saved[key];
+  }
+} catch {}
+const priorDrink=drinkLog[previousKey]==="Да";
+function saveDrink(){
+  if(context.now)drinkLog[currentDay]=context.now;
+  else delete drinkLog[currentDay];
+  try {sessionStorage.setItem(drinkKey,JSON.stringify(drinkLog))} catch {}
+}
 const storageKey="beok-demo-screen-limit";
 function readLock(){
   try {
@@ -306,7 +322,7 @@ function survey(){
     '<div id="portrait">'+sheet()+'</div><form id="survey" class="rule">'+
     '<label>Сон прошлой ночью <input type="number" name="hours" aria-label="Часов сна" min="0" max="24" placeholder="—"> ч '+
     '<input type="number" name="minutes" aria-label="Минут сна" min="0" max="59" placeholder="—"> мин</label>'+
-    choice("rest","Вы выспались?")+choice("yesterday","Вчера употребляли алкоголь?")+choice("now","Сегодня употребляли алкоголь?")+
+    choice("rest","Вы выспались?")+choice("now","Сегодня употребляли алкоголь?")+
     choice("walk","Гуляли за последние 4 часа?")+choice("stretch","Сегодня уже разминались?")+
     screenField()+'<label>Шаги сегодня <input type="number" name="steps" min="0" max="200000" placeholder="—"></label>'+
     '<button class="main">Показать бафы и дебафы</button></form>';
@@ -319,6 +335,7 @@ function submitSurvey(f){
   }
   if(!saveScreen(f))return;
   for(const key in context)context[key]=fields.get(key)==="Пропустить"?"":fields.get(key);
+  saveDrink();
   for(const [key,i] of [["walk",0],["stretch",2]]){
     const answer=fields.get(key);
     states[i]=answer==="Да"?"done":answer==="Нет"?"wait":"none";
@@ -393,9 +410,9 @@ function activeEffects(){
     "На вопрос «Вы выспались?» вы ответили «"+context.rest+"». Количество часов показано для контекста.",
     "До конца игрового дня. Тренировка и прогулка не меняют запись о сне.",
     "M39 11A20 20 0 1 0 49 40Q23 42 39 11Z M42 17V29 M36 23H48");
-  if(context.yesterday==="Да"||context.now==="Да")add("drink",false,"Алкоголь",context.now==="Да"?"Сегодня":"Вчера",
-    drink()+". Источник — ваш ответ.",
-    "Значок виден, пока отмечено употребление сегодня или вчера. Это период показа в игре, а не оценка времени действия алкоголя.",
+  if(priorDrink||context.now==="Да")add("drink",false,"Алкоголь",context.now==="Да"?(priorDrink?"Вчера и сегодня":"Сегодня"):"Вчера",
+    (priorDrink?"Вчера отмечен алкоголь. ":"")+drink()+".",
+    "В конце следующего дня после последнего «Да». Это игровое правило. По нему нельзя судить о трезвости или продолжительности симптомов.",
     "M18 12H42L40 24Q30 39 20 24Z M30 32V47 M20 47H40 M20 21H40");
   if(states[0]==="wait")add("walk",false,"Без прогулки","За 4 часа",
     "В 16:30 вы ответили, что с 12:30 не гуляли. Это не означает, что вы всё это время сидели.",
@@ -426,7 +443,8 @@ function showEffect(key){
   info.innerHTML='<div class="row"><small>'+(item.good?"✦ Баф":"↓ Дебаф")+'</small><button data-action="dismiss" aria-label="Закрыть">✕</button></div>'+
     '<h2 id="effectTitle">'+item.title+'</h2><p>'+item.reason+'</p><strong>Когда исчезнет</strong><p>'+item.until+'</p>'+
     (item.study===undefined?"":why(item.study))+
-    (key==="phone"?button("Понятно","dismiss","main"):button("Перейти к отметке","jump-"+item.key,"main"));
+    (key==="drink"?'<details class="why"><summary>Почему значок остаётся?</summary><p>В дневниковом исследовании большее количество выпитого было связано с более сильными симптомами на следующее утро. Точную длительность для отдельного человека исследование не определяет.</p><a target="_blank" rel="noopener noreferrer" href="https://pubmed.ncbi.nlm.nih.gov/26280593/">Huntley и соавт., 2015 ↗</a></details>':"")+
+    (key==="phone"||key==="drink"&&context.now!=="Да"?button("Понятно","dismiss","main"):button("Перейти к отметке","jump-"+item.key,"main"));
   info.showModal();
 }
 function board(){
@@ -457,7 +475,11 @@ function button(label,action,cls="",pressed){
 }
 function render(){
   nav.hidden=!surveyed;
-  if(!surveyed){main.innerHTML=survey();return}
+  if(!surveyed){
+    main.innerHTML=survey();
+    if(drinkLog[currentDay])main.querySelector('#survey input[name=now][value="'+drinkLog[currentDay]+'"]').checked=true;
+    return;
+  }
   const expanded=document.querySelector("#facts")?.open;
   nav.innerHTML=["Сегодня","Журнал","План"].map((t,i)=>button(t,"nav"+i,"",section===i)).join("");
   const [name,buff]=activities[activity], status=states[activity];
@@ -470,7 +492,7 @@ function render(){
       '<div class="panel"><h2>'+(day===6?"Сегодня":day===5?"Вчера":days[day])+", "+(7+day)+' декабря</h2>'+
       '<div class="line"><strong>'+name+'</strong><span>'+(day===6&&activity===1&&steps!==null?steps+" / "+goal:labels[week[day]])+'</span></div>'+
       (week[day]==="done"?'<p>'+ (day===6?'Сегодня · ':'В тот день · ')+buff+'</p><small>'+(day===6?reactions[activity]||"Ощущения не отмечены":"После стало легче")+'</small>':"")+
-      (day===6?'<p>'+moods[mood]+' · Энергия '+(energy||"—")+'</p><p>'+sleep()+'</p><p>Алкоголь сегодня · '+(context.now||"нет ответа")+'</p>':"")+(day===5?'<p>Алкоголь вчера · '+(context.yesterday||'нет ответа')+'</p><p>18:10 · Разговор с другом</p>':"")+'</div>'+
+      (day===6?'<p>'+moods[mood]+' · Энергия '+(energy||"—")+'</p><p>'+sleep()+'</p><p>'+drink()+'</p>':"")+(day===5?'<p>Алкоголь вчера · '+(drinkLog[previousKey]||'нет ответа')+'</p><p>18:10 · Разговор с другом</p>':"")+'</div>'+
       '<details><summary>За семь дней</summary>Дней с отметкой выполнения · '+week.filter(x=>x==="done").length+' из 7. Дни без записи не считаются пропусками.</details>';
     return;
   }
@@ -518,7 +540,7 @@ document.addEventListener("click",e=>{
   }
   if(a==="sleep"||a==="drink"){
     for(const key in context)form.elements[key].value=context[key];
-    dialog.showModal();form.elements[a==="sleep"?"hours":"yesterday"].focus();return;
+    dialog.showModal();form.elements[a==="sleep"?"hours":"now"].focus();return;
   }
   if(a.startsWith("mood")){mood=n;moodTime="16:30";feedback=""}
   if(a.startsWith("energy")){energy=n;energyTime="16:30";feedback=""}
