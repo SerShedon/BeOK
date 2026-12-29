@@ -470,6 +470,11 @@ for (const [width, profile] of [[375, "empty"], [1280, "month"]]) {
     await page.getByRole("link", { name: "RPG v2" }).click();
     await expect(page).toHaveURL(/ui=v2/);
     const view = page.locator(".daily");
+    const checkAccessibility = async () => {
+      const result = await new AxeBuilder({ page }).include(".daily").analyze();
+      expect(result.violations.map(v => v.id)).toEqual([]);
+    };
+    await checkAccessibility();
     await button(view, "Хорошо").click();
     await button(view, "Энергия 3 из 5").click();
     await button(view, "10+ ч").click();
@@ -480,6 +485,7 @@ for (const [width, profile] of [[375, "empty"], [1280, "month"]]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await button(view, "Показать бафы и дебафы").click();
     await expect(view.getByText("Лимит экрана")).toBeInViewport();
+    await checkAccessibility();
     await expect(view.getByText("Без прогулки")).toBeVisible();
     await button(view.locator(".quest").first(), "Готово").click();
     await expect(view.getByText("Лёгкий шаг")).toBeVisible();

@@ -50,3 +50,28 @@ for (const width of [375, 1280]) {
     await expect(page.getByText(insights.actions[1].title)).toBeVisible();
   });
 }
+
+for (const width of [375, 1280]) {
+  test("RPG survey and effects at " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 812 });
+    await page.route("**/api/**", route => {
+      const req = route.request();
+      const path = new URL(req.url()).pathname;
+      if (path === "/api/recovery-plan") return route.fulfill({ status: 204 });
+      if (path !== "/api/daily-state") return route.fulfill({ json: path === "/api/energy-insights" ? insights : [] });
+      const current = req.method() === "POST" ? { ...req.postDataJSON(), revision: 1, experience: 10 } : null;
+      return route.fulfill({ json: { day: "2026-12-24", current, recentWalk: null, yesterday: false,
+        effects: current ? ["steps", "screen"] : [], history: [] } });
+    });
+    await page.goto("/?ui=v2");
+    const view = page.locator(".daily");
+    await button(view, "Хорошо").click();
+    await button(view, "Энергия 3 из 5").click();
+    await button(view, "15+ тыс.").click();
+    await button(view, "3 ч").click();
+    await expect(view).toHaveScreenshot("survey-" + width + ".png");
+    await button(view, "Показать бафы и дебафы").click();
+    await expect(view.getByText("Лимит экрана")).toBeVisible();
+    await expect(view).toHaveScreenshot("effects-" + width + ".png");
+  });
+}
