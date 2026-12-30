@@ -107,15 +107,18 @@ function giftCard(parent,t) {
 }
 function render() {
   const xp = done.size*10, total = past+xp;
-  rank = Math.max(rank,thresholds.findLastIndex(n=>total>=n));
-  $("date").textContent = day.toLocaleDateString("ru",{weekday:"short",day:"numeric",month:"long"});
-  $("level").textContent = "Уровень "+(rank+1)+" · "+names[rank]+" ›";
-  $("score").textContent = "Сегодня +"+xp+" XP · Всего "+total+" XP";
-  $("bar").hidden = rank===2;
-  $("bar").max = thresholds[rank+1] || 60;
-  $("bar").value = total;
-  $("next").textContent = rank===2 ? "Открыты повторы с подарком" :
-    "Ещё "+(thresholds[rank+1]-total)+" XP — "+(rank ? "повторы с подарком" : "закрепление квеста");
+  if (journey) renderPath(xp,total);
+  else {
+    rank = Math.max(rank,thresholds.findLastIndex(n=>total>=n));
+    $("date").textContent = day.toLocaleDateString("ru",{weekday:"short",day:"numeric",month:"long"});
+    $("level").textContent = "Уровень "+(rank+1)+" · "+names[rank]+" ›";
+    $("score").textContent = "Сегодня +"+xp+" XP · Всего "+total+" XP";
+    $("bar").hidden = rank===2;
+    $("bar").max = thresholds[rank+1] || 60;
+    $("bar").value = total;
+    $("next").textContent = rank===2 ? "Открыты повторы с подарком" :
+      "Ещё "+(thresholds[rank+1]-total)+" XP — "+(rank ? "повторы с подарком" : "закрепление квеста");
+  }
   $("daily").replaceChildren();
   for (const name of actions) {
     const active = done.has(name);
@@ -144,8 +147,8 @@ function render() {
       if (!t.received) giftCard(modal("Получилось!"),t);
     },"primary");
     button(row,"Изменить",()=>edit(t));
-    if (rank) button(row,pinned===t?"Открепить":"Закрепить",()=>{pinned=pinned===t?undefined:t;render()},"link");
-    if (rank===2) button(row,t.repeat?.length?"Дни повтора":"Повторять",()=>repeat(t),"link");
+    if (journey ? rank>=3 : rank) button(row,pinned===t?"Открепить":"Закрепить",()=>{pinned=pinned===t?undefined:t;render()},"link");
+    if (journey ? rank>=3 : rank===2) button(row,t.repeat?.length?"Дни повтора":"Повторять",()=>repeat(t),"link");
   }
   const waiting = tasks.filter(t=>t.finished&&!t.received);
   $("all").textContent = "Мои награды · "+waiting.length;
@@ -157,6 +160,7 @@ function render() {
 $("add").onclick = ()=>edit();
 $("close").onclick = ()=>dialog.close();
 $("level").onclick = ()=>{
+  if (journey) return showMap();
   const body = modal("Карта возможностей");
   ["Свои квесты и подарки","Закрепить главное дело","Повторять квест с подарком"].forEach((text,i)=>{
     const row=node(body,"div","","item");
@@ -183,6 +187,7 @@ $("history").onclick = ()=>{
   if (!body.children.length) node(body,"p","Здесь появятся завершённые квесты.");
 };
 $("tomorrow").onclick = ()=>{
+  if (journey) advanceDay();
   past+=done.size*10;
   done.clear();
   day.setDate(day.getDate()+1);

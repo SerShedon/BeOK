@@ -1,0 +1,172 @@
+const journey = new URLSearchParams(location.search).get("path")==="1";
+const stages = [
+  ["Пробуждение", "Настроение и энергия", 0],
+  ["Первые шаги", "Эффекты и квесты дня", 0],
+  ["Инициатива", "Свои квесты и подарки", 20],
+  ["Фокус", "Закрепление и повторы", 60],
+  ["Наблюдатель", "Дневник и неделя", 150]
+];
+const days = [];
+const journal = [];
+let mood, energy, assessed = false, surveyed = false;
+const moods = ["Тяжело","Грустно","Спокойно","Хорошо","Отлично"];
+const factors = ["Выспался","Гулял","Больше 2 ч у экрана"];
+const answers = new Map();
+
+if (journey) {
+  document.title = "BeOK · Путь героя";
+  document.head.insertAdjacentHTML("beforeend",'<link rel="stylesheet" href="path.css">');
+  document.querySelector("h1").textContent="Сегодня";
+  document.querySelector(".grid").insertAdjacentHTML("beforebegin",`
+    <nav hidden><button id="diary">Дневник</button><button id="week">Неделя</button></nav>
+    <article id="start">
+      <h2>Как ты сейчас?</h2>
+      <div class="row">Настроение <small id="feeling"></small></div>
+      <div class="scale" id="mood" role="group" aria-label="Настроение"></div>
+      <div class="row">Энергия <small id="power"></small></div>
+      <div class="scale" id="energy" role="group" aria-label="Энергия"></div>
+      <button id="begin" class="primary" disabled>Сохранить состояние</button>
+    </article>
+    <article id="survey" hidden><h2>Что было сегодня?</h2><div id="questions"></div>
+      <button id="reveal" class="primary">Посмотреть эффекты</button></article>
+    <article id="effects" hidden><div class="row"><h2>Эффекты дня</h2><button id="change" class="link">Изменить ответы</button></div><div id="chips"></div></article>`);
+  document.querySelector("footer small").textContent="Макет · Прогресс хранится до перезагрузки";
+  document.querySelector("footer .row").insertAdjacentHTML("afterbegin",'<button id="fast">До следующего уровня ↗</button>');
+  document.querySelector(".hero").insertAdjacentHTML("afterend",'<div id="trail" aria-label="Этапы пути"></div>');
+}
+function initPath() {
+  for (const [id,labels] of [["mood",moods],["energy",[1,2,3,4,5]]]) {
+    labels.forEach((label,i)=>{
+      const b=button($(id),label,()=>{
+        if (id==="mood") {
+          mood=i;
+          $("feeling").textContent=label;
+        } else {
+          energy=i+1;
+          $("power").textContent=energy+" из 5";
+          document.querySelector(".spirit").style.filter="brightness("+(0.65+energy*.1)+")";
+        }
+        for (const el of $(id).children) el.setAttribute("aria-pressed",el===b);
+        $("begin").disabled=mood===undefined||!energy;
+      });
+      if (id==="mood") {
+        b.setAttribute("aria-label",label);
+        b.innerHTML=`<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><path d="M13 14v2 M23 14v2 M12 23 Q18 ${15+i*4} 24 23"/></svg>`;
+      }
+    });
+  }
+  $("begin").onclick=()=>{assessed=true;render()};
+  factors.forEach((name,i)=>{
+    const row=node($("questions"),"div","","row");
+    node(row,"span",name+"?");
+    const group=node(row,"div","");
+    group.setAttribute("role","group");
+    group.setAttribute("aria-label",name);
+    for (const value of ["Да","Нет","Пропуск"]) {
+      const b=button(group,value,()=>{
+        answers.set(i,value);
+        for (const el of group.children) el.setAttribute("aria-pressed",el===b);
+      });
+    }
+  });
+  $("reveal").onclick=()=>{surveyed=true;render()};
+  $("change").onclick=()=>{surveyed=false;render()};
+  $("fast").onclick=()=>{
+    // Simulate earlier days without changing the user's current quest marks.
+    while (past+done.size*10<stages[rank+1][2]) {
+      const xp=Math.min(30,stages[rank+1][2]-past-done.size*10);
+      const d=new Date(day);
+      d.setDate(d.getDate()-days.length-1);
+      days.unshift({date:iso(d),xp,example:true});
+      past+=xp;
+    }
+    render();
+  };
+  $("diary").onclick=showDiary;
+  $("week").onclick=()=>{
+    const body=modal("Неделя");
+    const rows=[...days,{date:iso(day),xp:done.size*10}].slice(-7);
+    node(body,"p","За показанные дни · "+rows.reduce((sum,r)=>sum+r.xp,0)+" XP","gold");
+    for (const r of rows) {
+      node(body,"small",r.date+" · "+r.xp+" XP"+(r.example?" · пример":""));
+      const bar=node(body,"progress","");
+      bar.max=60;bar.value=r.xp;bar.setAttribute("aria-label",r.date);
+    }
+  };
+}
+function showDiary() {
+  const body=modal("Дневник");
+  const input=field(body,"Что повлияло на твою энергию?","");
+  button(body,"Записать",()=>{
+    if (!input.reportValidity()) return;
+    journal.unshift([iso(day),input.value.trim()]);
+    showDiary();
+  },"primary");
+  for (const [date,text] of journal) node(body,"p",date+" · "+text,"item");
+}
+function showMap() {
+  const body=modal("Путь героя");
+  stages.forEach(([title,description,xp],i)=>{
+    const row=node(body,"div","","item");
+    node(row,"b",(i+1)+" · "+title+(i<=rank?" ✓":""),i<=rank?"gold":"");
+    node(row,"small",description+(i>1?" · "+xp+" XP":i===1?" · после первой оценки":""));
+  });
+}
+function advanceDay() {
+  days.push({date:iso(day),xp:done.size*10});
+  assessed=surveyed=false;
+  mood=energy=undefined;
+  answers.clear();
+  $("begin").disabled=true;
+  $("feeling").textContent=$("power").textContent="";
+  document.querySelectorAll("#start button,#questions button").forEach(b=>b.removeAttribute("aria-pressed"));
+  document.querySelector(".spirit").style.filter="";
+  scrollTo(0,0);
+}
+function renderPath(xp,total) {
+  if (!$("mood").children.length) initPath();
+  const old=rank;
+  if (assessed) rank=Math.max(rank,stages.findLastIndex(s=>total>=s[2]));
+  $("date").textContent=day.toLocaleDateString("ru",{day:"numeric",month:"long"});
+  $("level").textContent=(rank+1)+" · "+stages[rank][0]+" ›";
+  $("score").textContent=assessed?moods[mood]+" · Энергия "+energy+"/5":"";
+  $("bar").hidden=!rank||rank===4;
+  $("bar").max=stages[rank+1]?.[2]||150;
+  $("bar").value=total;
+  $("next").textContent=rank ? "Сегодня +"+xp+" XP · Всего "+total+" XP" : "Оцени состояние, чтобы открыть квесты";
+  if (rank>0&&rank<4) $("next").textContent+="\nЕщё "+(stages[rank+1][2]-total)+" XP · "+stages[rank+1][1];
+  $("trail").replaceChildren();
+  stages.forEach(([title],i)=>{
+    const b=button($("trail"),i<rank?"✓":i+1,showMap,i<=rank?"lit":"");
+    b.setAttribute("aria-label","Уровень "+(i+1)+" · "+title);
+    if (i===rank) b.setAttribute("aria-current","step");
+  });
+  $("start").hidden=assessed;
+  $("survey").hidden=!assessed||surveyed;
+  $("effects").hidden=!surveyed;
+  $("chips").replaceChildren();
+  [["Выспался","Недосып"],["Прогулка",null],["Долгое экранное время",null]].forEach((pair,i)=>{
+    const value=answers.get(i);
+    const text=pair[value==="Да"?0:value==="Нет"?1:2];
+    if (text) {
+      const good=i!==2&&value==="Да";
+      node($("chips"),"span",(good?"＋ ":"− ")+text,good?"buff":"debuff");
+    }
+  });
+  if (!$("chips").children.length) node($("chips"),"small","Пока нет активных эффектов");
+  const grid=document.querySelector(".grid");
+  grid.hidden=!surveyed;
+  grid.firstElementChild.hidden=rank<2;
+  grid.classList.toggle("single",rank<2);
+  document.querySelector("nav").hidden=rank<4;
+  $("fast").hidden=!surveyed||rank>=4;
+  $("tomorrow").hidden=!surveyed;
+  if (rank>old) {
+    const body=modal("Уровень "+(rank+1)+" · "+stages[rank][0]);
+    node(body,"p","✦ "+stages[rank][1],"gold");
+    node(body,"p",["","Ответь на вопросы или пропусти их, чтобы перейти к квестам.","Создай своё дело и выбери подарок за него.","Закрепи главное дело или выбери дни повтора.","Записывай события и сравнивай опыт за семь дней."][rank]);
+    $("close").textContent="Продолжить";
+    dialog.onclose=()=>{$("close").textContent="Закрыть";dialog.onclose=null};
+    scrollTo(0,0);
+  }
+}
