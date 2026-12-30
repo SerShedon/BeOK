@@ -105,6 +105,79 @@ public sealed class DailyStateTests(PostgresApiFixture fixture)
     }
 
     [Fact]
+    public async Task Activity_creates_one_goal_today_and_only_repeats_on_selected_days_until_stopped()
+    {
+        await fixture.ResetAsync();
+        var clock = new Clock();
+        using var api = fixture.WithClock(clock);
+        const string path = "/api/daily-state?zone=UTC";
+        const string commands = "/api/daily-state/quests?zone=UTC";
+        var day = new DateOnly(2026, 12, 20); // Sunday
+        await api.GetAsync(path);
+        await using var db = fixture.OpenDatabase();
+        db.Users.Single().HighestLevel = 5;
+        await db.SaveChangesAsync();
+        var activity = new
+        {
+            action = "activity",
+            day,
+            due = day,
+            period = 0,
+            title = "Гитара",
+            gift = "Кино",
+            repeatMask = 12,
+            revision = 1 // Tuesday and Wednesday
+        };
+        async Task Reject(object command) =>
+            (await api.PostAsJsonAsync(commands, command)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        await Reject(activity with { revision = 0 });
+        async Task<JsonElement> Survey(int revision = 0)
+        {
+            var response = await api.PostAsJsonAsync(path, new { day, goal = 7000, revision });
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("progress");
+        }
+        await Survey();
+        db.ChangeTracker.Clear();
+        db.Users.Single().HighestLevel = 4;
+        await db.SaveChangesAsync();
+        await Reject(activity);
+        db.Users.Single().HighestLevel = 5;
+        await db.SaveChangesAsync();
+        await Reject(activity with { repeatMask = 0 });
+        await Reject(activity with { repeatMask = 128 });
+        await Reject(activity with { period = 1 });
+        await Reject(activity with { due = day.AddDays(1) });
+        var created = await api.PostAsJsonAsync(commands, activity);
+        created.EnsureSuccessStatusCode();
+        (await api.PostAsJsonAsync(commands, activity)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var initial = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("progress");
+        initial.GetProperty("total").GetInt32().Should().Be(0);
+        var id = initial.GetProperty("quests").EnumerateArray().Single().GetProperty("id").GetGuid();
+        (await api.PostAsJsonAsync(commands, new { day, action = "complete", id, revision = 2 })).EnsureSuccessStatusCode();
+        void NextDay()
+        {
+            day = day.AddDays(1);
+            clock.Now = clock.Now.AddDays(1);
+        }
+        NextDay();
+        (await Survey()).GetProperty("quests").GetArrayLength().Should().Be(1);
+        NextDay();
+        (await Survey()).GetProperty("quests").GetArrayLength().Should().Be(2);
+        var tuesday = await Survey(1);
+        var quests = tuesday.GetProperty("quests").EnumerateArray().ToArray();
+        quests.Should().HaveCount(2);
+        quests[1].GetProperty("gift").GetString().Should().Be("Кино");
+        quests[1].GetProperty("repeatMask").GetInt32().Should().Be(0);
+        var stop = new { day, id, action = "repeat", repeatMask = 0, revision = tuesday.GetProperty("revision").GetInt32() };
+        (await api.PostAsJsonAsync(commands, stop)).EnsureSuccessStatusCode();
+        NextDay();
+        var wednesday = await Survey();
+        wednesday.GetProperty("quests").GetArrayLength().Should().Be(2);
+        wednesday.GetProperty("total").GetInt32().Should().Be(10);
+    }
+
+    [Fact]
     public async Task Personal_rewards_survive_reload_and_never_duplicate()
     {
         await fixture.ResetAsync();

@@ -71,7 +71,14 @@ public sealed partial class DailyStateService
             return new(null, "Личные цели доступны с третьего уровня.");
         }
 
-        var create = cmd.Action == "create";
+        var activity = cmd.Action == "activity";
+        if (activity && (before.Level < 5 || cmd.Period != 0 || cmd.Due != day ||
+            cmd.RepeatMask is < 1 or > 127 || !await Mine().AnyAsync(x => x.Day == day, token)))
+        {
+            return new(null, "С пятого уровня после опроса можно создать дело на сегодня и выбрать дни повтора.");
+        }
+
+        var create = cmd.Action == "create" || activity;
         var q = create ? new PersonalQuest { OwnerId = user.UserId, Zone = tz.Id }
             : await Quests().SingleOrDefaultAsync(x => x.Id == cmd.Id, token);
         if (q == null || q.Cancelled)
@@ -83,6 +90,7 @@ public sealed partial class DailyStateService
         var delta = 0;
         switch (cmd.Action)
         {
+            case "activity":
             case "create":
             case "edit" when active:
                 if (string.IsNullOrWhiteSpace(cmd.Title) || string.IsNullOrWhiteSpace(cmd.Gift) ||
@@ -98,6 +106,7 @@ public sealed partial class DailyStateService
                 }
                 if (create)
                 {
+                    q.RepeatMask = activity ? cmd.RepeatMask : 0;
                     db.Add(q);
                 }
 
