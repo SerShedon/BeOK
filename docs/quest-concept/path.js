@@ -41,6 +41,32 @@ if (journey) {
   document.querySelector("footer .row").insertAdjacentHTML("afterbegin",'<button id="fast">До следующего уровня ↗</button>');
   document.querySelector(".hero").insertAdjacentHTML("afterend",'<div id="trail" aria-label="Этапы пути"></div>');
 }
+// The same expression appears on the scale and inside the hood.
+const faces = [
+  ["#a6baff","M10 13l5 3-5 2 M26 13l-5 3 5 2","M11 26Q18 17 25 26"],
+  ["#8ad7fa","M12 14v3 M24 14v3","M12 25Q18 20 24 25"],
+  ["#8aebd6","M12 14v3 M24 14v3","M13 23h10"],
+  ["#d3f895","M12 13v3 M24 13v3","M11 21Q18 30 25 21"],
+  ["#ffda71","M9 16q3-6 6 0 M21 16q3-6 6 0","M10 20H26Q18 35 10 20Z"]
+];
+function expression(i) {
+  const [,eyes,mouth]=faces[i];
+  return `<path d="${eyes}"/><path d="${mouth}" fill="${i===4?"currentColor":"none"}"/>`;
+}
+const spirit=document.querySelector(".spirit");
+const originalEyes=document.getElementById("spirit-eyes").innerHTML;
+function setFace(i) {
+  const eyes=$("spirit-eyes");
+  if (i===undefined) {
+    eyes.innerHTML=originalEyes;
+    eyes.removeAttribute("color");
+    return;
+  }
+  eyes.setAttribute("color",faces[i][0]);
+  eyes.innerHTML=`<g transform="translate(70 76) scale(2.44 2.05)" fill="none"
+    stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+    ${expression(i)}</g>`;
+}
 function initPath() {
   $("variant").onclick=()=>{
     const gems=$("energy").classList.toggle("gems");
@@ -51,12 +77,14 @@ function initPath() {
       const b=button($(id),label,()=>{
         if (id==="mood") {
           mood=i;
+          setFace(i);
           $("feeling").textContent=label;
         } else {
           energy=i+1;
+          $("energy").style.setProperty("--charge",energy/5);
           Array.from($("energy").children).forEach((el,j)=>el.classList.toggle("filled",j<=i));
           $("power").textContent=energy+" из 5";
-          document.querySelector(".spirit").style.filter="brightness("+(0.65+energy*.1)+")";
+          spirit.style.filter="brightness("+(0.65+energy*.1)+")";
         }
         for (const el of $(id).children) el.setAttribute("aria-pressed",el===b);
         $("begin").disabled=mood===undefined||!energy;
@@ -67,7 +95,8 @@ function initPath() {
       }
       if (id==="mood") {
         b.setAttribute("aria-label",label);
-        b.innerHTML=`<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><path d="M13 14v2 M23 14v2 M12 23 Q18 ${15+i*4} 24 23"/></svg>`;
+        b.style.setProperty("--tone",faces[i][0]);
+        b.innerHTML=`<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16"/>${expression(i)}</svg>`;
       }
     });
   }
@@ -139,7 +168,9 @@ function advanceDay() {
   $("begin").disabled=true;
   $("feeling").textContent=$("power").textContent="";
   document.querySelectorAll("#start button,#questions button").forEach(b=>b.removeAttribute("aria-pressed"));
-  document.querySelector(".spirit").style.filter="";
+  spirit.style.filter="";
+  setFace(undefined);
+  $("energy").style.removeProperty("--charge");
   scrollTo(0,0);
 }
 function renderPath(xp,total) {
