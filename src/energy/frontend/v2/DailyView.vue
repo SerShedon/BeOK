@@ -28,15 +28,25 @@
       </div>
       <section v-if="progress" class="level">
         <strong>Уровень {{ level }} · {{ names[level] }}</strong>
-        <small>Сегодня +{{ progress.today }} XP · Всего {{ progress.total }} XP</small>
+        <div class="row"><span>Сегодня +{{ progress.today }} XP</span><b>Всего {{ progress.total }} XP</b></div>
+        <div class="xp-track" role="progressbar" aria-label="Общий опыт" aria-valuemin="0"
+          :aria-valuemax="target" :aria-valuenow="Math.min(progress.total,target)"
+          :aria-valuetext="level===5 ? 'Все уровни открыты' : progress.total+' из '+target+' XP'">
+          <div :style="{width:(level===5?100:Math.min(100,progress.total*100/target))+'%'}"></div>
+        </div>
         <small v-if="level===1">Оцените настроение и энергию, чтобы открыть опрос и квесты.</small>
-        <small v-else-if="level<5">Ещё {{ progress.thresholds[level]! - progress.total }} XP · {{ unlocks[level+1] }}</small>
+        <small v-else-if="level<5">До уровня {{ level+1 }} ещё {{ target - progress.total }} XP · {{ unlocks[level+1] }}</small>
         <small v-else>За последние 7 дней · {{ progress.week }} XP</small>
         <p v-if="pinned">★ {{ pinned.title }}</p>
-        <div v-if="opened" :key="opened" class="unlock" role="status">✦ Уровень {{ opened }}! {{ unlocks[opened] }}</div>
+        <Teleport to="body">
+          <div v-if="opened" :key="opened" class="unlock" role="status">
+            <div class="medal" aria-hidden="true">{{ opened }}</div>
+            <b>Уровень {{ opened }} · {{ names[opened] }}</b>
+            <span>Открыто · {{ reward }}</span>
+          </div>
+        </Teleport>
       </section>
-      <button v-if="level===1 && !skip && !current" class="link" @click="skip=true">Перейти к опросу без оценки</button>
-      <form v-if="editing && (level>1 || skip || current)" class="survey" @submit.prevent="submit">
+      <form v-if="editing && level>1" class="survey" @submit.prevent="submit">
         <fieldset :disabled="busy">
           <legend>{{ current ? "Изменить данные дня" : "Как вы сегодня?" }}</legend>
           <small>Можно пропустить любой вопрос. Опрос не меняет нагрузку в плане.</small>
@@ -55,7 +65,7 @@
           <button v-if="current" type="button" @click="reset">Отмена</button>
         </fieldset>
       </form>
-      <template v-else-if="current">
+      <template v-else-if="current && level>1">
         <Effects :data="data" />
         <button class="link" :disabled="busy" @click="edit">Изменить данные дня</button>
         <PersonalQuests v-if="progress && level>=3" :key="data.day" :progress="progress" :day="data.day" :busy="busy"/>
@@ -68,7 +78,7 @@
         <div class="quest"><div><b>{{ measurement("steps",current.steps,current.stepsPlus) }} / {{ current.goal }}</b>
           <small>Дальний путь · +10 XP</small></div><button class="link" :disabled="busy" @click="edit">Ввести шаги</button></div>
       </template>
-      <DailyHistory :history="data.history" :moods="moods" />
+      <DailyHistory v-if="level>1" :history="data.history" :moods="moods" />
     </template>
     <div v-if="error" role="alert">{{ error }} <button class="link" :disabled="busy" @click="load">Загрузить заново</button></div>
   </section>
@@ -105,16 +115,19 @@ const faces = [
 ];
 const charges=["#ff9989","#ffbb75","#ffda79","#a8eb99","#6df4d6"];
 const names=["","Пробуждение","Первые шаги","Инициатива","Фокус","Наблюдатель"];
-const unlocks=["","","Опрос и квесты дня","Личные цели и подарки","Закрепление и повторы","Сводка за неделю"];
+const unlocks=["","","Опрос и квесты дня","Личные цели и подарки","Закрепление и повторы","Дневник, Неделя, План и Опросы"];
 const progress=computed(()=>data.value?.progress);
 const pinned=computed(()=>progress.value?.quests.find(q=>q.pinned));
-const skip=ref(false);
+const reward=ref("");
 const opened=ref(0);
-const level=computed(()=>Math.max(progress.value?.level??2, draft.value.energy && draft.value.mood ? 2 : 1));
+const level=computed(()=>Math.max(progress.value?.level??1, draft.value.energy && draft.value.mood ? 2 : 1));
+const target=computed(()=>progress.value?.thresholds[Math.min(Math.max(level.value,2),4)] ?? 20);
+let ready=false;
 watch(level,(n,prev,onCleanup)=>{
-  if(!progress.value || n<=prev)return;
+  if(!progress.value || n<=prev || !ready)return;
+  reward.value=unlocks.slice(prev+1,n+1).join(" · ");
   opened.value=n;
-  const timer=setTimeout(()=>opened.value=0,3500);
+  const timer=setTimeout(()=>opened.value=0,3000);
   onCleanup(()=>{clearTimeout(timer);opened.value=0});
 });
 
@@ -135,5 +148,5 @@ watch(()=>props.today, (now,prior)=>{
   else if(!editing.value && data.value?.recentWalk!=null && current.value?.walkAt &&
     now.getTime()-Date.parse(current.value.walkAt)>=14400000) void load();
 });
-onMounted(load);
+onMounted(async()=>{await load(); ready=true});
 </script>

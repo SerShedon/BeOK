@@ -3,6 +3,7 @@
     <label>Демо · временные данные
       <select :value="profile" @change="switchProfile">
         <option value="empty">Новый пользователь</option>
+        <option value="unlocked">Все разделы · без записей</option>
         <option value="start">Первые три дня</option>
         <option value="month">Месяц</option>
         <option value="busy">Высокая нагрузка</option>
@@ -11,7 +12,7 @@
       </select>
     </label>
   </aside>
-  <RpgNav :pages="pages" :active="active" @select="navigate" />
+  <RpgNav :pages="fullAccess ? pages : ['Сегодня']" :active="active" @select="navigate" />
   <main>
     <div class="row title">
       <h1>{{ headings[active] }}</h1>
@@ -27,7 +28,7 @@
     <p role="status" class="notice">{{ notice }}</p>
 
     <DailyView v-show="isToday" :today="today" />
-    <section v-if="isToday && !loading && !recovery.error" class="camp">
+    <section v-if="fullAccess && isToday && !loading && !recovery.error" class="camp">
       <div>
         <small>План восстановления</small>
         <h2>{{ recovery.plan?.goal.text ?? "Нужен план на ближайшие дни?" }}</h2>
@@ -43,7 +44,7 @@
         </template>
       </div>
     </section>
-    <template v-if="isToday || active === 'Дневник'">
+    <template v-if="fullAccess && isToday || active === 'Дневник'">
       <div class="row">
         <h2>{{ isToday ? "События дня" : journalDay ? "События за день" : "Все события" }}</h2>
         <button class="link" @click="open('event')">＋ Добавить событие</button>
@@ -67,7 +68,7 @@
       </template>
     </template>
     <AssessmentView v-else-if="active === 'Опросы'" />
-    <template v-else-if="!loading && !recovery.error">
+    <template v-else-if="active === 'План' && !loading && !recovery.error">
       <RecoveryPlanCard :plan="recovery.plan" :check-ins-count="recovery.checkIns.length" />
       <div class="row controls">
         <button v-if="recovery.plan" class="primary-button" @click="open('check')">Отметить состояние</button>
@@ -113,7 +114,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref } from "vue";
+import { useDailyStore } from "./stores/daily";
+import { computed, watch, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref } from "vue";
 import AssessmentView from "./components/AssessmentView.vue";
 import PlanArchive from "./components/PlanArchive.vue";
 import { finishPlan } from "./api/client";
@@ -135,7 +137,7 @@ import { authError } from "./auth/keycloak";
 
 const demo = import.meta.env.MODE === "demo";
 const DailyView = defineAsyncComponent(() => import("./v2/DailyView.vue"));
-const profile = demo ? new URLSearchParams(location.search).get("profile") || "month" : "";
+const profile = demo ? new URLSearchParams(location.search).get("profile") || "empty" : "";
 function switchProfile(event: Event) {
   const params = new URLSearchParams(location.search);
   params.set("profile", (event.target as HTMLSelectElement).value);
@@ -147,7 +149,13 @@ const titles = { editPlan: "Изменить план", finish: "Заверши�
 const headings = { Сегодня: "Сегодня", Дневник: "Дневник", Неделя: "Моя неделя", План: "План восстановления", Опросы: "Опросы" };
 const active = ref<typeof pages[number]>("Сегодня");
 const routes = ["today", "diary", "week", "plan", "surveys"];
+const daily = useDailyStore();
+const fullAccess = computed(() => (daily.data?.progress?.level ?? 0) >= 5);
+watch(() => daily.data?.progress?.level, (level, previous) => {
+  if (level !== undefined && previous === undefined) followRpgLink();
+});
 function followRpgLink() {
+  if (!daily.data?.progress) return;
   const page = pages[routes.indexOf(location.hash.slice(1))] ?? "Сегодня";
   navigate(page, history.state?.day ?? "", false);
 }
@@ -173,6 +181,11 @@ const period = computed(() => {
 
 const journalDay = ref("");
 function navigate(page: typeof active.value, day = "", push = true) {
+  if (page !== "Сегодня" && !fullAccess.value) {
+    history.replaceState({}, "", "#today");
+    page = "Сегодня";
+    day = "";
+  }
   if (push && (page !== active.value || day !== journalDay.value)) {
     history.pushState({ day }, "", "#" + routes[pages.indexOf(page)]);
   }

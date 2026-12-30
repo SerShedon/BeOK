@@ -32,7 +32,7 @@ export async function send<T>(path: string, options: RequestInit = {}): Promise<
         ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...options.headers,
         ...(import.meta.env.MODE === "demo"
-          ? { "X-Test-User": new URLSearchParams(location.search).get("profile") || "month" }
+          ? { "X-Test-User": new URLSearchParams(location.search).get("profile") || "empty" }
           : {}),
         ...(await authorizationHeader(forceRefresh)),
       },

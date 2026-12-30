@@ -69,7 +69,7 @@ export async function getAccessToken(forceRefresh = false): Promise<string | nul
 export function assessmentDraftKey(): string | null {
   const prefix = "beok:assessment:v1:";
   if (import.meta.env.MODE === "demo") {
-    return prefix + "demo:" + (new URLSearchParams(location.search).get("profile") || "month");
+    return prefix + "demo:" + (new URLSearchParams(location.search).get("profile") || "empty");
   }
   if (!enabled) return prefix + "local";
   const claims = keycloak.tokenParsed;

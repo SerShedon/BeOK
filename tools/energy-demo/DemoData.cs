@@ -3,7 +3,7 @@ using BeOk.Energy.Api.Domain;
 
 internal static class DemoData
 {
-    public static readonly string[] Profiles = ["empty", "start", "month", "busy", "recovery", "edge"];
+    public static readonly string[] Profiles = ["empty", "unlocked", "start", "month", "busy", "recovery", "edge"];
     private static readonly string[] Drainers = ["Встречи подряд", "Срочная задача", "Долгая дорога"];
     private static readonly string[] Restorers = ["Прогулка", "Чтение", "Пауза без экрана"];
 
@@ -17,9 +17,10 @@ internal static class DemoData
                 Id = owner,
                 ExternalId = profile,
                 Username = profile,
+                HighestLevel = profile == "empty" ? 1 : 5,
                 CreatedAt = now.AddDays(-30),
             });
-            if (profile == "empty")
+            if (profile is "empty" or "unlocked")
             {
                 continue;
             }

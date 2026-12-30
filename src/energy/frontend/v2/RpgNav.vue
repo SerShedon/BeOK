@@ -9,7 +9,7 @@
       BeOK
     </div>
     <AccountMenu />
-    <nav aria-label="Разделы">
+    <nav v-if="pages.length > 1" aria-label="Разделы">
       <button v-for="(page,i) in pages" :key="page" :aria-current="active === page ? 'page' : undefined"
         @click="$emit('select',page)">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"
