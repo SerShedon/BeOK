@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { journalFlow } from "./helpers.mjs";
+import { button, journalFlow } from "./helpers.mjs";
 
 test("Keycloak login, protected journal and reload", async ({ page }) => {
   await page.goto("/");
@@ -9,6 +9,18 @@ test("Keycloak login, protected journal and reload", async ({ page }) => {
   await page.locator("#password").fill("demo");
   await page.locator("#kc-login").click();
   await expect(page.getByLabel("Профиль demo")).toBeVisible();
+  const view = page.locator(".daily");
+  await button(view,"Хорошо").click();
+  await button(view,"Энергия 4 из 5").click();
+  await button(view,"15+ тыс.").click();
+  await button(view,"Показать бафы и дебафы").click();
+  await button(view.locator(".quest").first(),"Готово").click();
+  await button(view,"＋ Добавить цель").click();
+  await view.getByLabel("Что сделать?").fill("Завершить проект");
+  await view.getByLabel("Подарок себе").fill("Кино");
+  await view.getByLabel("Срок").selectOption("3");
+  await button(view,"Сохранить цель · +200 XP").click();
+  await button(view,"✓ Выполнить · +200 XP").click();
   await expect(page.getByRole("button", { name: "＋ Добавить событие", exact: true })).toBeVisible();
   await expect(page.locator(".daily")).toBeVisible();
   await journalFlow(page);

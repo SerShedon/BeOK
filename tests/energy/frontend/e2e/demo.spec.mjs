@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { button, openProfile, journalFlow } from "./helpers.mjs";
 
 test("empty week → journal → reload → delete", async ({ page }) => {
-  await openProfile(page, "empty");
+  await openProfile(page, "unlocked");
   await button(page, "Неделя").click();
   await expect(page.getByText("За эти семь дней записей пока нет")).toBeVisible();
   await journalFlow(page);
@@ -158,7 +158,7 @@ test("single tap, keyboard, draft isolation and second step resume", async ({ pa
   await radios.first().press("ArrowRight");
   await expect(radios.nth(1)).toBeChecked();
   await expect(page.getByText("Ответы · 1 из 9")).toBeVisible();
-  await open("empty");
+  await open("unlocked");
   await expect(page.getByText("Ответы · 0 из 9")).toBeVisible();
   await open("edge");
   await expect(radios.nth(1)).toBeChecked();
@@ -348,7 +348,7 @@ test("repeat a journal entry, cancel or edit without changing the source", async
 });
 
 test("edit preserves the original time and updates weekly insights", async ({ page }) => {
-  await openProfile(page, "empty");
+  await openProfile(page, "unlocked");
   await button(page, "Дневник").click();
   await button(page, "＋ Добавить событие").click();
   const dialog = page.getByRole("dialog");
@@ -477,9 +477,18 @@ for (const [width, profile] of [[375, "empty"], [1280, "month"]]) {
       const result = await new AxeBuilder({ page }).include(".daily").analyze();
       expect(result.violations.map(v => v.id)).toEqual([]);
     };
+    if (profile === "empty") {
+      await page.goto("/#diary");
+      await expect(view.locator(".level")).toContainText("Пробуждение");
+      await expect(page).toHaveURL(/#today$/);
+      await expect(page.locator("nav,.camp,.survey,.personal,.journal-item")).toHaveCount(0);
+      await expect(button(page,"＋ Добавить событие")).toHaveCount(0);
+      await expect(view.getByRole("progressbar",{name:"Общий опыт"})).toHaveAttribute("aria-valuenow","0");
+    }
     await checkAccessibility();
     await button(view, "Хорошо").click();
     await button(view, "Энергия 3 из 5").click();
+    if (profile === "empty") await expect(page.locator(".medal")).toHaveText("2");
     await button(view, "10+ ч").click();
     await button(view, "15+ тыс.").click();
     await button(view, "3 ч").click();
@@ -491,6 +500,11 @@ for (const [width, profile] of [[375, "empty"], [1280, "month"]]) {
     await checkAccessibility();
     await expect(view.getByText("Без прогулки")).toBeVisible();
     await button(view.locator(".quest").first(), "Готово").click();
+    if (profile === "empty") {
+      await expect(page.locator(".medal")).toHaveText("3");
+      await expect(view.locator(".xp-track")).toHaveAttribute("aria-valuenow","20");
+      await expect(page.locator("nav,.camp")).toHaveCount(0);
+    }
     await expect(view.getByText("Лёгкий шаг")).toBeVisible();
     await expect(view.getByText("20 / 60 XP")).toBeVisible();
     const personal = view.locator(".personal");
@@ -561,7 +575,7 @@ for (const [timezoneId, midnight] of [
         json.summary.drainerCount = 1;
         await route.fulfill({ response, json });
       });
-      await openProfile(page, "empty");
+      await openProfile(page, "unlocked");
       await expect(page.getByText("До полуночи", { exact: true })).toBeVisible();
       await page.clock.fastForward(31000);
       await expect(page.getByText("После полуночи", { exact: true })).toBeVisible();
@@ -597,24 +611,14 @@ test("RPG keeps the survey draft and opens diary actions across sections", async
   await expect(button(page, "Дневник")).toBeVisible();
 });
 
-test("RPG can reach the journal and plan when the daily API is unavailable", async ({ page }) => {
-  let calls = 0;
-  await page.route("**/api/daily-state?*", route => {
-    calls++;
-    return route.fulfill({ status: 503 });
-  });
-  await page.goto("/?profile=empty");
+test("RPG hides locked routes until progress is available", async ({ page }) => {
+  await page.route("**/api/daily-state?*", route => route.fulfill({ status: 503 }));
+  await page.goto("/?profile=unlocked#plan");
   await expect(page.locator(".daily [role=alert]")).toBeVisible();
-  await button(page, "Создать план").click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await button(page, "Дневник").press("Enter");
-  await button(page, "＋ Добавить событие").click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await button(page, "План").click();
-  await expect(button(page, "Создать план")).toBeVisible();
-  expect(calls).toBe(1);
+  await expect(button(page, "Создать план")).toHaveCount(0);
+  await page.unroute("**/api/daily-state?*");
+  await button(page,"Загрузить заново").click();
+  await expect(button(page,"Создать план")).toBeVisible();
 });
 
 for (const width of [375, 1280]) {
@@ -650,7 +654,7 @@ test("default RPG can open a check-in and reach a plan before completing the sur
 });
 
 test("legacy link opens the same RPG without a version switch", async ({ page }) => {
-  await page.goto("/?profile=empty&ui=v1#diary");
+  await page.goto("/?profile=unlocked&ui=v1#diary");
   await expect(page.getByRole("heading", { level: 1, name: "Дневник" })).toBeVisible();
   await button(page, "Сегодня").click();
   await expect(page.locator(".daily")).toBeVisible();

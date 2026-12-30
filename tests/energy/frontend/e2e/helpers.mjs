@@ -27,7 +27,7 @@ export async function journalFlow(page) {
   await expect(page.getByText(title, { exact: true })).toBeVisible();
   await button(page, "Действия с записью «" + title + "»").click();
   await button(page, "Удалить запись «" + title + "»").click();
-  await expect(page.getByRole("article")).toHaveCount(0);
+  await expect(page.locator(".journal-item")).toHaveCount(0);
   await button(page, "Неделя").click();
   await expect(page.getByText("За эти семь дней записей пока нет")).toBeVisible();
 }
