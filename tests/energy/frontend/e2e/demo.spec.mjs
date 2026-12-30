@@ -10,6 +10,40 @@ test("empty week → journal → reload → delete", async ({ page }) => {
   await journalFlow(page);
 });
 
+test("mobile journal keeps a rejected deletion and blocks duplicate requests", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openProfile(page, "start");
+  await button(page, "Дневник").click();
+  const row = page.locator(".journal-item").first();
+  const title = await row.locator("strong").innerText();
+  await row.getByRole("button", { name: /Действия с записью/ }).click();
+  await row.getByRole("button", { name: /Удалить запись/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText(title);
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const requests = [];
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  await page.route("**/api/energy-events/*", async route => {
+    requests.push(route.request().url());
+    await pending;
+    await route.fulfill({ status: 503 });
+  });
+  const confirm = button(dialog, "Удалить запись");
+  await confirm.click();
+  await expect(button(dialog, "Удаляем…")).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  release();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  expect(requests).toHaveLength(1);
+  await confirm.click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  expect(requests).toEqual([requests[0], requests[0]]);
+  await button(dialog, "Отмена").click();
+  await expect(row).toContainText(title);
+});
+
 for (const width of [375, 1280]) {
   test("weekly effects at " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 });

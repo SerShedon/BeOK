@@ -39,18 +39,31 @@
           <button class="repeat" :aria-label="'Повторить запись «' + event.type + '»'"
             @click="emit('repeat', event)">Повторить</button>
           <button :disabled="deletingId !== null" :aria-label="'Удалить запись «' + event.type + '»'"
-            @click="remove(event)">Удалить</button>
+            @click="askRemoval(event)">Удалить</button>
         </template>
       </div>
     </article>
     <button v-if="!today && sortedEvents.length > limit" class="link" @click="limit += 12">Показать ещё</button>
-    <p role="status" class="form-status">{{ status }}</p>
+    <dialog ref="confirmation" aria-labelledby="delete-title" aria-describedby="delete-event"
+      @cancel="deletingId && $event.preventDefault()">
+      <h2 id="delete-title">Удалить запись?</h2>
+      <p v-if="selected" id="delete-event">«{{ selected.type }}» · {{ formatDate(new Date(selected.createdAt),
+        { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }}</p>
+      <p>Восстановить её будет нельзя.</p>
+      <p v-if="status" role="alert">{{ status }}</p>
+      <div class="delete-actions">
+        <button autofocus :disabled="!!deletingId" @click="confirmation?.close()">Отмена</button>
+        <button class="confirm-delete" :disabled="!!deletingId" @click="remove">
+          {{ deletingId ? "Удаляем…" : "Удалить запись" }}
+        </button>
+      </div>
+    </dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import ExpandableText from "./ExpandableText.vue";
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import EmptyState from "./EmptyState.vue";
 import type { EnergyEvent, EnergyEventKind } from "../api/types";
 import { useEnergyStore } from "../stores/energy";
@@ -63,6 +76,8 @@ const props = defineProps<{ today?: Date }>();
 const limit = ref(12);
 const expandedId = ref<string | null>(null);
 const deletingId = ref<string | null>(null);
+const confirmation = ref<HTMLDialogElement>();
+const selected = ref<EnergyEvent | null>(null);
 const status = ref("");
 
 const kindLabels: Record<EnergyEventKind, string> = {
@@ -105,21 +120,34 @@ function dateMeta(createdAt: string): string {
     : formatDate(date, { hour: "2-digit", minute: "2-digit" });
 }
 
-async function remove(event: EnergyEvent) {
+async function askRemoval(event: EnergyEvent) {
+  selected.value = event;
+  status.value = "";
+  await nextTick();
+  confirmation.value?.showModal();
+}
+
+async function remove() {
+  if (!selected.value || deletingId.value) return;
+  const id = selected.value.id;
+  status.value = "";
+  deletingId.value = id;
   try {
-    deletingId.value = event.id;
-    await energy.removeEvent(event.id);
+    await energy.removeEvent(id);
+    confirmation.value?.close();
+    expandedId.value = null;
   } catch (error) {
     status.value = (error as Error)?.message || "Не удалось удалить запись.";
-    window.setTimeout(() => {
-      if (status.value) status.value = "";
-    }, 3500);
   } finally {
     deletingId.value = null;
   }
 }
 </script>
 <style scoped>
+dialog p { overflow-wrap: anywhere; }
+.delete-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.delete-actions button { min-height: 44px; padding: 8px 14px; border: 1px solid currentColor; border-radius: 12px; }
+.confirm-delete { background: #ffb3a8; color: #411522; }
 .journal-end button.repeat { color: var(--accent); display: block; margin-left: auto; }
 .filters { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 4px 12px; margin: 12px 0; }
 .filters input, .filters select { min-width: 0; }

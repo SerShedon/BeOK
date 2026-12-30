@@ -26,7 +26,24 @@ export async function journalFlow(page) {
   await button(page, "Дневник").click();
   await expect(page.getByText(title, { exact: true })).toBeVisible();
   await button(page, "Действия с записью «" + title + "»").click();
-  await button(page, "Удалить запись «" + title + "»").click();
+  const remove = button(page, "Удалить запись «" + title + "»");
+  const deletes = [];
+  page.on("request", request => {
+    if (request.method() === "DELETE") deletes.push(request.url());
+  });
+  await remove.click();
+  await expect(dialog).toContainText(title);
+  await expect(button(dialog, "Отмена")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(remove).toBeFocused();
+  await remove.click();
+  await button(dialog, "Отмена").click();
+  await expect(dialog).toBeHidden();
+  expect(deletes).toHaveLength(0);
+  await remove.click();
+  await button(dialog, "Удалить запись").click();
+  await expect(dialog).toBeHidden();
+  expect(deletes).toHaveLength(1);
   await expect(page.locator(".journal-item")).toHaveCount(0);
   await button(page, "Неделя").click();
   await expect(page.getByText("За эти семь дней записей пока нет")).toBeVisible();
