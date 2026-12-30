@@ -49,10 +49,60 @@ public sealed class DailyStateTests(PostgresApiFixture fixture)
     [InlineData(20, true, 3)]
     [InlineData(59, true, 3)]
     [InlineData(60, true, 4)]
-    [InlineData(149, true, 4)]
-    [InlineData(150, true, 5)]
+    [InlineData(119, true, 4)]
+    [InlineData(120, true, 5)]
+    [InlineData(199, true, 5)]
+    [InlineData(200, true, 6)]
+    [InlineData(299, true, 6)]
+    [InlineData(300, true, 7)]
+    [InlineData(449, true, 7)]
+    [InlineData(450, true, 8)]
+    [InlineData(599, true, 8)]
+    [InlineData(600, true, 9)]
+    [InlineData(799, true, 9)]
+    [InlineData(800, true, 10)]
+    [InlineData(999, true, 10)]
+    [InlineData(1000, true, 11)]
+    [InlineData(1299, true, 11)]
+    [InlineData(1300, true, 12)]
+    [InlineData(1599, true, 12)]
+    [InlineData(1600, true, 13)]
+    [InlineData(1999, true, 13)]
+    [InlineData(2000, true, 14)]
+    [InlineData(2499, true, 14)]
+    [InlineData(2500, true, 15)]
     public void Progression_unlocks(int xp, bool rated, int level) =>
         Progression.Level(xp, rated, 0).Should().Be(level);
+
+    [Theory]
+    [InlineData(1, 7)]
+    [InlineData(2, 12)]
+    [InlineData(3, 15)]
+    public async Task New_horizons_require_their_level_but_old_goals_remain_editable(int period, int required)
+    {
+        await fixture.ResetAsync();
+        var api = fixture.Client;
+        var state = await api.GetFromJsonAsync<JsonElement>("/api/daily-state?zone=UTC");
+        var day = state.GetProperty("day").GetString();
+        await using var db = fixture.OpenDatabase();
+        var owner = db.Users.Single();
+        owner.HighestLevel = required - 1;
+        await db.SaveChangesAsync();
+        const string path = "/api/daily-state/quests?zone=UTC";
+        var cmd = new { day, action = "create", title = "Goal", gift = "Gift", period, due = day };
+        (await api.PostAsJsonAsync(path, cmd)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        owner.HighestLevel = required;
+        await db.SaveChangesAsync();
+        (await api.PostAsJsonAsync(path, cmd)).EnsureSuccessStatusCode();
+        db.ChangeTracker.Clear();
+        db.Users.Single().HighestLevel = 3;
+        await db.SaveChangesAsync();
+        var id = db.Set<PersonalQuest>().Single().Id;
+        var change = new { day, action = "edit", title = "Updated", gift = "Gift", period, due = day, id, revision = 1 };
+        (await api.PostAsJsonAsync(path, change)).EnsureSuccessStatusCode();
+        var repeat = new { day, action = "repeat", id, revision = 2, repeatMask = 2 };
+        (await api.PostAsJsonAsync(path, repeat)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
 
     [Fact]
     public async Task Personal_rewards_survive_reload_and_never_duplicate()
@@ -65,6 +115,11 @@ public sealed class DailyStateTests(PostgresApiFixture fixture)
         var day = new DateOnly(2026, 12, 20);
         var survey = new { day, mood = 3, energy = 4, goal = 7000, walk = true, talk = true };
         (await api.PostAsJsonAsync(path, survey)).EnsureSuccessStatusCode();
+        await using (var db = fixture.OpenDatabase())
+        {
+            db.Users.Single().HighestLevel = 15;
+            await db.SaveChangesAsync();
+        }
         var revision = 1;
         async Task<JsonElement> Change(string action, int period, Guid? id = null, DateOnly? reminder = null)
         {
@@ -108,7 +163,7 @@ public sealed class DailyStateTests(PostgresApiFixture fixture)
             await Change("receive", i, id);
             var undone = await Change("undo", i, id);
             undone.GetProperty("total").GetInt32().Should().Be(140);
-            undone.GetProperty("level").GetInt32().Should().Be(5);
+            undone.GetProperty("level").GetInt32().Should().Be(15);
             var restored = await Change("complete", i, id);
             restored.GetProperty("total").GetInt32().Should().Be(340);
             restored.GetProperty("quests").EnumerateArray().Count(q => q.GetProperty("receivedAt").ValueKind == JsonValueKind.String).Should().Be(1);

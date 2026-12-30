@@ -22,8 +22,13 @@ public sealed partial class DailyStateService
             + completed.Where(x => x.CompletedDay >= start).Sum(x => x.Reward);
         var total = Since(DateOnly.MinValue);
         var level = Progression.Level(total, days.Any(x => x.Rated), owner.HighestLevel);
+        var saved = await db.Users.Where(u => u.Id == owner.Id).Select(u => new SavedSections(
+            db.EnergyEvents.Any(x => x.OwnerId == u.Id),
+            db.RecoveryPlans.Any(x => x.OwnerId == u.Id),
+            db.Set<Assessment>().Any(x => x.OwnerId == u.Id),
+            db.Set<Bat12Assessment>().Any(x => x.OwnerId == u.Id))).SingleAsync(token);
         return new(owner.ProgressRevision, level, Since(day), total, Since(day.AddDays(-6)),
-            Progression.Thresholds, Progression.Rewards,
+            Progression.Thresholds, Progression.Rewards, Progression.PeriodLevels, saved,
             quests.Select(x => new QuestView(x.Id, x.Title, x.Gift, x.Period, x.Due, x.Pinned,
                 x.RepeatMask, x.Cancelled, x.CompletedAt, x.ReceivedAt, x.Reminder, x.CompletedDay, x.Reward)).ToArray(),
             completed.Any(x => x.CompletedDay == day.AddDays(-1)),
@@ -86,6 +91,10 @@ public sealed partial class DailyStateService
                     return new(null, "Проверьте цель, подарок и дату.");
                 }
 
+                if ((create || cmd.Period != q.Period) && before.Level < Progression.PeriodLevels[cmd.Period])
+                {
+                    return new(null, "Этот срок пока не открыт.");
+                }
                 if (create)
                 {
                     db.Add(q);
@@ -135,7 +144,7 @@ public sealed partial class DailyStateService
 
                 q.Pinned = !q.Pinned;
                 break;
-            case "repeat" when before.Level >= 4 && cmd.RepeatMask is >= 0 and <= 127:
+            case "repeat" when (before.Level >= 5 || cmd.RepeatMask == 0) && cmd.RepeatMask is >= 0 and <= 127:
                 q.RepeatMask = cmd.RepeatMask;
                 break;
             default:

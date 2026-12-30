@@ -110,7 +110,7 @@ public sealed partial class DailyStateService(BeOkDbContext db, ICurrentUserAcce
         owner.HighestLevel = Progression.Level(before.Total - previous + state.Experience,
             state.Mood != null && state.Energy != null, before.Level);
         owner.ProgressRevision++;
-        if (state.Revision == 1 && owner.HighestLevel >= 4)
+        if (state.Revision == 1)
         {
             await RepeatToday(day, tz, token);
         }

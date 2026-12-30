@@ -23,4 +23,6 @@ public sealed record QuestView(Guid Id, string Title, string Gift, int Period, D
     DateTimeOffset? ReceivedAt, DateOnly? Reminder, DateOnly? CompletedDay, int Reward);
 
 public sealed record ProgressView(int Revision, int Level, int Today, int Total, int Week,
-    int[] Thresholds, int[] Rewards, QuestView[] Quests, bool PersonalYesterday, bool DailyYesterday);
+    int[] Thresholds, int[] Rewards, int[] PeriodLevels, SavedSections Saved, QuestView[] Quests, bool PersonalYesterday, bool DailyYesterday);
+
+public sealed record SavedSections(bool Diary, bool Plans, bool Weekly, bool Bat);

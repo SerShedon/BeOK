@@ -24,7 +24,8 @@ public sealed class PersonalQuest
 public static class Progression
 {
     public static readonly int[] Rewards = [10, 30, 80, 200];
-    public static readonly int[] Thresholds = [0, 0, 20, 60, 150];
+    public static readonly int[] Thresholds = [0, 0, 20, 60, 120, 200, 300, 450, 600, 800, 1000, 1300, 1600, 2000, 2500];
+    public static readonly int[] PeriodLevels = [3, 7, 12, 15];
 
     public static int Level(int total, bool assessed, int previous) =>
         Math.Max(previous, total == 0 && !assessed ? 1 : Array.FindLastIndex(Thresholds, n => total >= n) + 1);
