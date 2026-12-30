@@ -148,3 +148,26 @@ test("a rejected walk change cannot renew a walk through the next energy update"
   assert.equal(store.current.energy, 3);
   assert.deepEqual(posts.map(p => [p.walk, p.renewWalk]), [[false, true], [true, false]]);
 });
+
+test("a stale personal quest cannot change XP and reload uses the new revision", async () => {
+  const { useDailyStore } = await server.ssrLoadModule("/stores/daily.ts");
+  const store = useDailyStore(createPinia());
+  const day = { day:"2026-12-30", current:{revision:1}, progress:{revision:7,total:20} };
+  const revisions = [];
+  globalThis.fetch = async (url,{body})=>{
+    if(!body) return Response.json(day);
+    assert.match(url,/daily-state\/quests/);
+    revisions.push(JSON.parse(body).revision);
+    return revisions.length===1 ? new Response(null,{status:409}) :
+      Response.json({...day,progress:{revision:9,total:50}});
+  };
+  await store.load();
+  await store.change({action:"complete",id:"test"});
+  assert.ok(store.error);
+  assert.equal(store.data.progress.total,20);
+  day.progress.revision++;
+  await store.load();
+  await store.change({action:"complete",id:"test"});
+  assert.deepEqual(revisions,[7,8]);
+  assert.equal(store.data.progress.total,50);
+});

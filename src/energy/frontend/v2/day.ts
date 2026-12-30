@@ -29,7 +29,20 @@ export interface Entry extends Answers {
   experience: number;
   revision: number;
 }
+export interface PersonalQuest {
+  id:string; title:string; gift:string; period:number; due:string; pinned:boolean; repeatMask:number;
+  cancelled:boolean; completedAt:string|null; receivedAt:string|null; reminder:string|null; reward:number;
+}
+export interface Progress {
+  level:number; today:number; total:number; week:number; revision:number;
+  rewards:number[]; thresholds:number[]; quests:PersonalQuest[];
+}
+export interface Command {
+  action:"create"|"edit"|"complete"|"cancel"|"undo"|"pin"|"repeat"|"receive"|"remind";
+  id?:string; title?:string; gift?:string; period?:number; due?:string; reminder?:string|null; repeatMask?:number;
+}
 export interface Daily {
+  progress:Progress;
   day: string;
   current: Entry | null;
   recentWalk: boolean | null;
@@ -57,4 +70,11 @@ export function requestDay(day?: Daily, draft?: Answers, renewWalk = false) {
     ...draft, day: day.day, revision: day.current?.revision ?? 0, renewWalk,
   }, [...Object.keys(empty()), "day", "revision", "renewWalk"]) : undefined;
   return send<Daily>("/api/daily-state?zone=" + zone, { method: body ? "POST" : "GET", body });
+}
+
+export function requestQuest(data:Daily, command:Command) {
+  const zone=encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  return send<Daily>("/api/daily-state/quests?zone="+zone, {
+    method:"POST", body:JSON.stringify({...command, day:data.day, revision:data.progress.revision}),
+  });
 }

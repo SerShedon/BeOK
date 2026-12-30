@@ -1,6 +1,6 @@
 import { computed, ref } from "vue";
 import { defineStore } from "pinia";
-import { empty, requestDay, type Answers, type Daily, type Quest } from "../v2/day";
+import { empty, requestDay, requestQuest, type Command, type Answers, type Daily, type Quest } from "../v2/day";
 
 export const useDailyStore = defineStore("daily", () => {
   let reloadPending = false;
@@ -17,7 +17,7 @@ export const useDailyStore = defineStore("daily", () => {
     walkEdited.value = false;
     draft.value = current.value ? { ...current.value, walk: data.value!.recentWalk } : empty();
   }
-  async function sync(input?: Answers, renew = false) {
+  async function sync(input?: Answers, renew = false, command?: Command) {
     if (busy.value) {
       if (!input) reloadPending = true;
       return;
@@ -25,7 +25,7 @@ export const useDailyStore = defineStore("daily", () => {
     busy.value = true;
     error.value = "";
     try {
-      const fresh = await requestDay(data.value, input, renew);
+      const fresh = command ? await requestQuest(data.value!,command) : await requestDay(data.value, input, renew);
       if (!fresh) throw new Error("Нет ответа сервера.");
       data.value = fresh;
       reset();
@@ -54,5 +54,6 @@ export const useDailyStore = defineStore("daily", () => {
     return save({...current.value,[key]:!completed(key)},key==="walk");
   }
 
-  return { data, current, draft, editing, walkEdited, busy, error, reset, load, save, rate, completed, toggle };
+  function change(command:Command){ return sync(undefined,false,command); }
+  return { change, data, current, draft, editing, walkEdited, busy, error, reset, load, save, rate, completed, toggle };
 });

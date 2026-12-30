@@ -63,6 +63,7 @@ for (const width of [375, 1280]) {
       if (path !== "/api/daily-state") return route.fulfill({ json: path === "/api/energy-insights" ? insights : [] });
       const current = req.method() === "POST" ? { ...req.postDataJSON(), revision: 1, experience: 10 } : null;
       return route.fulfill({ json: { day: "2026-12-24", current, recentWalk: null, yesterday: false,
+        progress: { level: 2, total: current ? 10 : 0, today: current ? 10 : 0, thresholds:[0,0,20,60,150], quests:[] },
         effects: current ? ["steps", "screen"] : [], history: [] } });
     });
     await page.goto("/");

@@ -1,3 +1,4 @@
+@keyframes levelup{from{opacity:0;transform:translateY(-24px) scale(.65)}65%{transform:scale(1.08)}}
 @keyframes pulse{to{opacity:.45;box-shadow:0 0 5px #ff5829}}
 body.rpg {
   --paper:#0d1821; --surface:#152733; --ink:#f6f4e9; --muted:#bfd2db; --line:#405461;
@@ -36,10 +37,13 @@ body.rpg {
 .scale{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 .scale button{padding:0;color:#a1bdc9;background:#0c1c2866;border-radius:12px;display:grid;place-items:center}
 .scale svg{width:30px}
-.scale button[aria-pressed=true]{background:#ffda81;color:#202b36;box-shadow:0 0 16px #ffc04a35}
-.scale.energy button{background:none}
-.scale.energy button[aria-pressed=true]{box-shadow:none}.energy i{height:14px;border-radius:4px;width:100%;background:#38505c;transform:skewX(-10deg)}
-.energy .charged i{background:linear-gradient(#a0ffe5,#3ebfae);box-shadow:0 0 10px #69fddb40}
+.scale button{color:var(--tone);min-width:0}
+.scale button[aria-pressed=true]{background:var(--tone);color:#102734;box-shadow:0 0 var(--glow,12px) color-mix(in srgb,var(--tone) 44%,transparent)}
+.level{padding:12px 4px;overflow-wrap:anywhere}
+.level strong{color:#ffda81;font:22px Georgia}
+.level small{display:block;margin-top:4px}
+.unlock{position:fixed;z-index:20;top:12px;left:50%;translate:-50% 0;width:min(92%,380px);background:#ffdf98;color:#152735;border-radius:18px;text-align:center;padding:18px;box-shadow:0 0 32px #ffc86466;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.unlock{animation:levelup .65s ease-out}}
 .scale button:hover{outline:1px solid #ffeeaf}
 .fields .row{font-size:17px;gap:3px;margin:2px 0 9px}
 .fields .row:nth-child(3){margin:16px 0 0}

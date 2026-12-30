@@ -493,6 +493,24 @@ for (const [width, profile] of [[375, "empty"], [1280, "month"]]) {
     await button(view.locator(".quest").first(), "Готово").click();
     await expect(view.getByText("Лёгкий шаг")).toBeVisible();
     await expect(view.getByText("20 / 60 XP")).toBeVisible();
+    const personal = view.locator(".personal");
+    await button(personal,"＋ Добавить цель").click();
+    await personal.getByLabel("Что сделать?").fill("Собрать альбом");
+    await personal.getByLabel("Срок").selectOption("3");
+    await personal.getByLabel("Подарок себе").fill("Поездка");
+    await button(personal,"Сохранить цель · +200 XP").click();
+    await button(personal,"✓ Выполнить · +200 XP").click();
+    await expect(view.getByText(/Всего 220 XP/)).toBeVisible();
+    await button(personal,"Подарил себе").click();
+    await button(personal,"История целей").click();
+    await button(personal,"Вернуть в работу").click();
+    await expect(view.getByText(/Всего 20 XP/)).toBeVisible();
+    await button(personal,"Закрепить").click();
+    await expect(view.locator(".level")).toContainText("Собрать альбом");
+    await personal.locator("summary").click();
+    await button(personal,"Пн").click();
+    await expect(button(personal,"Пн")).toHaveAttribute("aria-pressed","true");
+    await checkAccessibility();
     await view.getByText("Лимит экрана").click();
     await expect(page.getByRole("dialog")).toContainText("полуночи");
     await page.keyboard.press("Escape");
@@ -637,4 +655,59 @@ test("legacy link opens the same RPG without a version switch", async ({ page })
   await button(page, "Сегодня").click();
   await expect(page.locator(".daily")).toBeVisible();
   await expect(page.getByRole("link", { name: /Классика|RPG v2/ })).toHaveCount(0);
+});
+
+test("RPG weekly goal survives conflicting tabs and deferred gifts", async ({ page, context }) => {
+  await openProfile(page, "busy");
+  const view = page.locator(".daily");
+  await button(view, "Хорошо").click();
+  await button(view, "Энергия 4 из 5").click();
+  await button(view.getByRole("group", {name:"Гуляли за последние 4 часа?"}), "Да").click();
+  await button(view.getByRole("group", {name:"Сегодня уже разминались?"}), "Да").click();
+  await button(view, "Показать бафы и дебафы").click();
+  const panel = page.locator(".personal");
+  await button(panel,"＋ Добавить цель").click();
+  await panel.getByLabel("Что сделать?").fill("Пять страниц");
+  await panel.getByLabel("Подарок себе").fill("Вечер кино");
+  await panel.getByLabel("Срок").selectOption("1");
+  await button(panel,"Сохранить цель · +30 XP").click();
+  await expect(panel.getByText("Пять страниц")).toBeVisible();
+  const other = await context.newPage();
+  await openProfile(other, "busy");
+  const finish = "✓ Выполнить · +30 XP";
+  await expect(button(other,finish)).toBeVisible();
+  await button(panel,finish).click();
+  await expect(view.getByText(/Всего 50 XP/)).toBeVisible();
+  await button(other,finish).click();
+  await expect(other.locator(".daily [role=alert]")).toBeVisible();
+  await other.close();
+  await button(panel,"Напомнить позже").click();
+  await button(panel,"Отложить").click();
+  await expect(button(panel,"Подарил себе")).toHaveCount(0);
+  await page.reload();
+  await button(panel,"Подарки").click();
+  await expect(panel.getByText("✦ Вечер кино")).toBeVisible();
+  await button(panel,"Подарил себе").click();
+  await expect(panel.getByText("Нет ожидающих подарков.")).toBeVisible();
+});
+
+test("RPG yesterday buffs only show after the survey and explain renewal", async ({ page }) => {
+  await page.route("**/api/daily-state?*", async route => {
+    const response = await route.fetch();
+    const json = await response.json();
+    if (json.current) json.effects.push("ownPath", "momentum");
+    await route.fulfill({ response, json });
+  });
+  await openProfile(page,"edge");
+  const view=page.locator(".daily");
+  await button(view,"Отлично").click();
+  await button(view,"Энергия 5 из 5").click();
+  await expect(view.locator(".tile")).toHaveCount(0);
+  await button(view,"Показать бафы и дебафы").click();
+  for (const title of ["Свой путь","В ритме"]) {
+    await view.getByText(title,{exact:true}).click();
+    await expect(page.getByRole("dialog")).toContainText("завтра");
+    await page.keyboard.press("Escape");
+  }
+  await expect(view.getByText(/Всего 0 XP/)).toBeVisible();
 });

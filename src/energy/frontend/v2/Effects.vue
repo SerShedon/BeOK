@@ -27,6 +27,7 @@ const { data } = defineProps<{ data: Daily }>();
 const dialog = ref<HTMLDialogElement>();
 interface Effect { title:string; detail:string; note:string; icon:string; source?:string }
 const selected = ref<Effect>();
+const stepsIcon="M15 30L26 41 45 19";
 const moon="M39 11A20 20 0 1 0 49 40Q23 42 39 11Z M42 17V29 M36 23H48";
 const walk="M16 41 30 13 44 41 30 35Z M30 26V48 M20 48H40";
 const stretch="M26 17a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M16 20L30 27 44 20M30 27V35L20 45M30 35L40 45";
@@ -35,6 +36,10 @@ const groups=computed(()=>{
   const d=data.current!;
   const sleep=measurement("sleep",d.sleep,d.sleepPlus);
   const entries:Record<string, Effect>={
+    ownPath:{title:"Свой путь",detail:"Вчерашняя цель",icon:stepsIcon,
+      note:"Вчера вы завершили личную цель. До конца дня. Выполните свою цель сегодня, чтобы получить баф завтра."},
+    momentum:{title:"В ритме",detail:"Вчерашний квест",icon:walk,
+      note:"Вчера вы выполнили квест дня. До конца дня. Любой ежедневный квест сегодня даст этот баф завтра."},
     screen:{title:"Лимит экрана",detail:measurement("screen",d.screen,d.screenPlus),icon:"M19 11H41V49H19Z M26 16H34 M28 43H32",
       note:"Превышен игровой порог 120 минут. Эффект останется до местной полуночи. Исследование проводилось на студентах и не устанавливает универсальный предел.",source:pubmed+"39985031/"},
     tired:{title:"Не выспался",detail:sleep,icon:moon,note:"Ваш ответ о сне за прошлую ночь. До конца дня или исправления ответа."},

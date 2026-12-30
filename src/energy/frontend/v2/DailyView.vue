@@ -3,25 +3,40 @@
     <p v-if="!data && busy" role="status">Загружаем день…</p>
     <template v-if="data">
       <div class="sheet">
-        <Spirit :energy="draft.energy ?? 0" />
+        <Spirit :energy="draft.energy ?? 0" :face="faces[(draft.mood ?? 0)-1]" />
         <div class="fields">
           <div class="row"><b>Настроение</b><small v-if="current?.moodAt && draft.mood === current.mood">{{ time(current.moodAt) }}</small><span>{{ moods[draft.mood ?? 0] }}</span></div>
           <div class="scale" role="group" aria-label="Настроение">
-            <button v-for="i in 5" :key="i" :aria-label="moods[i]" :title="moods[i]" :disabled="busy"
+            <button v-for="i in 5" :key="i" :aria-label="moods[i]" :title="moods[i]" :style="{'--tone':faces[i-1]![0]}" :disabled="busy"
               :aria-pressed="draft.mood === i" @click="rate('mood', i)">
-              <svg viewBox="0 0 32 32" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" aria-hidden="true">
-                <circle cx="16" cy="16" r="14"/><path :d="`M11 12v2m10-2v2M10 ${23-i}Q16 ${11+i*3} 22 ${23-i}`"/>
+              <svg viewBox="0 0 36 36" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" aria-hidden="true">
+                <circle cx="18" cy="18" r="16"/><path :d="faces[i-1]![1]"/>
               </svg>
             </button>
           </div>
           <div class="row"><b>Энергия</b><small v-if="current?.energyAt && draft.energy === current.energy">{{ time(current.energyAt) }}</small><span>{{ draft.energy ? draft.energy + " / 5" : "Нет оценки" }}</span></div>
           <div class="scale energy" role="group" aria-label="Энергия">
             <button v-for="i in 5" :key="i" :aria-label="'Энергия '+i+' из 5'" :aria-pressed="draft.energy === i"
-              :disabled="busy" :class="{charged:i <= (draft.energy ?? 0)}" @click="rate('energy', i)"><i></i></button>
+              :disabled="busy" :style="{'--tone':charges[i-1],'--glow':i*3+'px'}" @click="rate('energy', i)">
+              <svg viewBox="0 0 40 24" aria-hidden="true" stroke="currentColor" stroke-width="2" fill="none">
+                <rect x="2" y="3" width="33" height="18" rx="4"/><path d="M38 9v6"/>
+                <rect x="5" y="6" :width="(i-1)*6.75" height="12" rx="1.5" stroke="none" fill="currentColor"/>
+              </svg>
+            </button>
           </div>
         </div>
       </div>
-      <form v-if="editing" class="survey" @submit.prevent="submit">
+      <section v-if="progress" class="level">
+        <strong>Уровень {{ level }} · {{ names[level] }}</strong>
+        <small>Сегодня +{{ progress.today }} XP · Всего {{ progress.total }} XP</small>
+        <small v-if="level===1">Оцените настроение и энергию, чтобы открыть опрос и квесты.</small>
+        <small v-else-if="level<5">Ещё {{ progress.thresholds[level]! - progress.total }} XP · {{ unlocks[level+1] }}</small>
+        <small v-else>За последние 7 дней · {{ progress.week }} XP</small>
+        <p v-if="pinned">★ {{ pinned.title }}</p>
+        <div v-if="opened" :key="opened" class="unlock" role="status">✦ Уровень {{ opened }}! {{ unlocks[opened] }}</div>
+      </section>
+      <button v-if="level===1 && !skip && !current" class="link" @click="skip=true">Перейти к опросу без оценки</button>
+      <form v-if="editing && (level>1 || skip || current)" class="survey" @submit.prevent="submit">
         <fieldset :disabled="busy">
           <legend>{{ current ? "Изменить данные дня" : "Как вы сегодня?" }}</legend>
           <small>Можно пропустить любой вопрос. Опрос не меняет нагрузку в плане.</small>
@@ -43,6 +58,7 @@
       <template v-else-if="current">
         <Effects :data="data" />
         <button class="link" :disabled="busy" @click="edit">Изменить данные дня</button>
+        <PersonalQuests v-if="progress && level>=3" :key="data.day" :progress="progress" :day="data.day" :busy="busy"/>
         <div class="row"><h2>Квесты дня</h2><strong>{{ current.experience }} / 60 XP</strong></div>
         <progress :value="current.experience" max="60" aria-label="Опыт за день"></progress>
         <div v-for="[key,title] in quests" :key="key" class="quest">
@@ -59,7 +75,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, nextTick } from "vue";
+import PersonalQuests from "./PersonalQuests.vue";
+import { computed, ref, watch, onMounted, nextTick } from "vue";
 import DailyHistory from "./DailyHistory.vue";
 import Spirit from "./Spirit.vue";
 import QuickScale from "./QuickScale.vue";
@@ -79,6 +96,27 @@ const store = useDailyStore();
 const { data, current, draft, editing, walkEdited, busy, error } = storeToRefs(store);
 const { load, reset, save, rate, toggle, completed } = store;
 const panel = ref<HTMLElement>();
+const faces = [
+  ["#a6baff","M9 13Q12 13 15 10 M21 10Q24 13 27 13 M12 16v1 M24 16v1 M11 26Q18 18 25 26"],
+  ["#8ad7fa","M12 14v3 M24 14v3 M12 25Q18 20 24 25"],
+  ["#8aebd6","M12 14v3 M24 14v3 M13 23h10"],
+  ["#d3f895","M12 13v3 M24 13v3 M11 21Q18 30 25 21"],
+  ["#ffda71","M9 16q3-6 6 0 M21 16q3-6 6 0 M9 20Q18 33 27 20"],
+];
+const charges=["#ff9989","#ffbb75","#ffda79","#a8eb99","#6df4d6"];
+const names=["","Пробуждение","Первые шаги","Инициатива","Фокус","Наблюдатель"];
+const unlocks=["","","Опрос и квесты дня","Личные цели и подарки","Закрепление и повторы","Сводка за неделю"];
+const progress=computed(()=>data.value?.progress);
+const pinned=computed(()=>progress.value?.quests.find(q=>q.pinned));
+const skip=ref(false);
+const opened=ref(0);
+const level=computed(()=>Math.max(progress.value?.level??2, draft.value.energy && draft.value.mood ? 2 : 1));
+watch(level,(n,prev,onCleanup)=>{
+  if(!progress.value || n<=prev)return;
+  opened.value=n;
+  const timer=setTimeout(()=>opened.value=0,3500);
+  onCleanup(()=>{clearTimeout(timer);opened.value=0});
+});
 
 async function edit() {
   editing.value = true;

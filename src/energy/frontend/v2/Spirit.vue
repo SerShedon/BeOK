@@ -18,7 +18,9 @@
 <path d="M113 143 86 197 56 191 89 147M114 143 138 195 159 191 141 148" fill="#133a43"/>
 <path fill="url(#cape)" stroke="#e6c475" stroke-width="2" d="M58 120Q54 69 114 42Q170 67 170 119Q157 144 115 145Q71 143 58 120Z"/>
 <path d="M70 119Q74 83 114 76Q156 84 158 119Q114 151 70 119" fill="#0a1b29" stroke="#215451" stroke-width="4"/>
-<g fill="#fff5bc" style="filter:drop-shadow(0 0 5px #ffdd70)"><ellipse cx="98" cy="110" rx="4" ry="8"/><ellipse cx="130" cy="110" rx="4" ry="8"/></g>
+<path v-if="face" :d="face[1]" :stroke="face[0]" transform="translate(79 79) scale(1.94 1.62)"
+  fill="none" stroke-linecap="round" stroke-width="2.7" stroke-linejoin="round"/>
+<g v-else fill="#fff5bc" style="filter:drop-shadow(0 0 5px #ffdd70)"><ellipse cx="98" cy="110" rx="4" ry="8"/><ellipse cx="130" cy="110" rx="4" ry="8"/></g>
 <path d="M60 128Q106 146 166 127L147 152 102 160 74 149Z" fill="#b85c36" stroke="#ffbb60" stroke-width="2"/>
 <use href="#star" x="114" y="62"/><use href="#star" x="114" y="150"/>
 <path d="M166 211 182 113 173 94 190 81" stroke="#c49454" stroke-width="5" fill="none" stroke-linecap="round"/>
@@ -27,4 +29,4 @@
 <use href="#star" x="39" y="64"/><use href="#star" x="195" y="47"/><use href="#star" x="26" y="182"/>
 </svg>
 </template>
-<script setup lang="ts">defineProps<{ energy: number }>();</script>
+<script setup lang="ts">defineProps<{ energy: number; face?: string[] }>();</script>
