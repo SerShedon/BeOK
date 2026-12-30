@@ -40,7 +40,7 @@ export interface Progress {
   rewards:number[]; thresholds:number[]; quests:PersonalQuest[];
 }
 export interface Command {
-  action:"create"|"edit"|"complete"|"cancel"|"undo"|"pin"|"repeat"|"receive"|"remind";
+  action:"create"|"activity"|"edit"|"complete"|"cancel"|"undo"|"pin"|"repeat"|"receive"|"remind";
   id?:string; title?:string; gift?:string; period?:number; due?:string; reminder?:string|null; repeatMask?:number;
 }
 export interface Daily {

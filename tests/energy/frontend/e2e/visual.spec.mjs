@@ -63,7 +63,7 @@ for (const width of [375, 1280]) {
       if (path !== "/api/daily-state") return route.fulfill({ json: path === "/api/energy-insights" ? insights : [] });
       const current = req.method() === "POST" ? { ...req.postDataJSON(), revision: 1, experience: 10 } : null;
       return route.fulfill({ json: { day: "2026-12-24", current, recentWalk: null, yesterday: false,
-        progress: { level: 15, week:current ? 10 : 0, total: current ? 2510 : 2500, today: current ? 10 : 0, thresholds:[0,0,20,60,120,200,300,450,600,800,1000,1300,1600,2000,2500], quests:[] },
+        progress: { level: 15, rewards:[10,30,80,200], week:current ? 10 : 0, total: current ? 2510 : 2500, today: current ? 10 : 0, thresholds:[0,0,20,60,120,200,300,450,600,800,1000,1300,1600,2000,2500], quests:[] },
         effects: current ? ["steps", "screen"] : [], history: [] } });
     });
     await page.goto("/");
@@ -82,5 +82,11 @@ for (const width of [375, 1280]) {
     await button(view, "Настроить квесты").click();
     await view.getByRole("checkbox", { name: "Тренировка" }).uncheck();
     await expect(view.locator(".quest-options")).toHaveScreenshot("quest-options-" + width + ".png");
+    await button(view, "＋ Своя активность").click();
+    await view.getByLabel("Что сделать?").fill("Играть на гитаре");
+    await button(view, "Вт").click();
+    await button(view, "Чт").click();
+    await view.getByLabel("Подарок себе").fill("Любимый фильм");
+    await expect(view.locator(".personal")).toHaveScreenshot("activity-" + width + ".png");
   });
 }

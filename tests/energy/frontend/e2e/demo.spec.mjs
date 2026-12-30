@@ -608,6 +608,8 @@ for (const [width, profile] of [[375, "empty"], [1280, "month"]]) {
       await personal.getByLabel("Подарок себе").fill("Книга");
       await button(personal,"Сохранить цель · +10 XP").click();
       await expect(button(personal,"Закрепить")).toHaveCount(0);
+      await expect(button(personal,"＋ Своя активность")).toHaveCount(0);
+      await expect(button(personal,"Расписание")).toHaveCount(0);
       await button(personal,"✓ Выполнить · +10 XP").click();
       await expect(view.getByText(/Всего 30 XP/)).toBeVisible();
       await page.reload();
@@ -764,6 +766,40 @@ test("legacy link opens the same RPG without a version switch", async ({ page })
   await button(page, "Сегодня").click();
   await expect(page.locator(".daily")).toBeVisible();
   await expect(page.getByRole("link", { name: /Классика|RPG v2/ })).toHaveCount(0);
+});
+
+test("personal activity persists with a schedule after collecting a gift", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openProfile(page, "start");
+  const view = page.locator(".daily");
+  await button(view, "Хорошо").click();
+  await button(view, "Энергия 4 из 5").click();
+  await button(view, "Показать бафы и дебафы").click();
+  const panel = page.locator(".personal");
+  await button(panel, "＋ Своя активность").click();
+  await panel.getByLabel("Что сделать?").fill("Играть на гитаре");
+  await panel.getByLabel("Подарок себе").fill("Любимый фильм");
+  await expect(button(panel, "Создать активность")).toBeDisabled();
+  await button(panel, "Каждый день").click();
+  await button(panel, "Вс").click();
+  await expect(button(panel, "Вс")).toHaveAttribute("aria-pressed", "false");
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect((await new AxeBuilder({ page }).include(".personal").analyze()).violations.map(x => x.id)).toEqual([]);
+  await button(panel, "Создать активность").click();
+  await expect(panel.getByText("Играть на гитаре", { exact: true })).toHaveCount(1);
+  await button(panel, "✓ Выполнить · +10 XP").click();
+  await button(panel, "Подарил себе").click();
+  await expect(button(panel, "Подарил себе")).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 812 });
+  await page.reload();
+  await button(panel, "Расписание").click();
+  await expect(button(panel, "Вс")).toHaveAttribute("aria-pressed", "false");
+  await expect(button(panel, "Пн")).toHaveAttribute("aria-pressed", "true");
+  await button(panel, "Отключить повтор").click();
+  await expect(panel.getByText(/Повторов пока нет/)).toBeVisible();
+  await button(panel, "История целей").click();
+  await expect(panel.getByText("Играть на гитаре")).toBeVisible();
+  await expect(panel.getByText(/Получено/)).toBeVisible();
 });
 
 test("RPG weekly goal survives conflicting tabs and deferred gifts", async ({ page, context }) => {
