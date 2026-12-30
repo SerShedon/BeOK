@@ -25,6 +25,27 @@ internal static class DemoData
                 continue;
             }
 
+            if (profile == "start")
+            {
+                for (var offset = 1; offset <= 3; offset++)
+                {
+                    var at = now.AddDays(-offset);
+                    db.Add(new DailyState
+                    {
+                        OwnerId = owner,
+                        Day = DateOnly.FromDateTime(at.UtcDateTime),
+                        Zone = "UTC",
+                        UpdatedAt = at,
+                        Revision = 1,
+                        Goal = 7000,
+                        Steps = offset == 1 ? 8500 : 3200,
+                        Workout = offset == 2,
+                        Screen = offset == 1 ? 135 : 60,
+                        Rest = offset != 2
+                    });
+                }
+            }
+
             if (profile == "month")
             {
                 db.AddRange(

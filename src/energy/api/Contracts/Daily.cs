@@ -12,8 +12,10 @@ public sealed record DayEntry(DateOnly Day, int Revision, int? Mood, int? Energy
 public sealed record PastDay(DateOnly Day, int? Mood, int? Energy, int Experience, int? Sleep,
     bool SleepPlus, int? Screen, bool ScreenPlus, int? Steps, bool StepsPlus);
 
+public sealed record EffectDay(DateOnly Day, string[]? Effects);
+
 public sealed record DaySnapshot(DateOnly Day, DayEntry? Current, bool Yesterday,
-    string[] Effects, bool? RecentWalk, IEnumerable<PastDay> History, ProgressView Progress);
+    string[] Effects, bool? RecentWalk, IEnumerable<PastDay> History, ProgressView Progress, EffectDay[] EffectWeek);
 
 public sealed record QuestCommand(DateOnly Day, int Revision, string Action, Guid? Id,
     string? Title, string? Gift, int Period, DateOnly? Due, DateOnly? Reminder, int RepeatMask);

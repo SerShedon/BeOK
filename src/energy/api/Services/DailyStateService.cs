@@ -34,18 +34,36 @@ public sealed partial class DailyStateService(BeOkDbContext db, ICurrentUserAcce
             c.Walk, c.Stretch, c.Workout, c.Music, c.Talk, c.UpdatedAt, c.MoodAt, c.EnergyAt, c.WalkAt, c.Experience);
         var history = rows.Where(x => x.Day < day).Take(30).Select(x => new PastDay(
             x.Day, x.Mood, x.Energy, x.Experience + progress.Quests.Where(q => q.CompletedDay == x.Day).Sum(q => q.Reward), x.Sleep, x.SleepPlus, x.Screen, x.ScreenPlus, x.Steps, x.StepsPlus));
-        var effects = c?.Effects(now, yesterday).ToList() ?? [];
-        if (c != null && progress.PersonalYesterday)
+        string[]? EffectsOn(DateOnly date)
         {
-            effects.Add("ownPath");
+            var row = rows.FirstOrDefault(x => x.Day == date);
+            if (row == null)
+            {
+                return null;
+            }
+
+            var priorDate = date.AddDays(-1);
+            var prior = rows.FirstOrDefault(x => x.Day == priorDate);
+            var at = date == day ? now : row.UpdatedAt;
+            var result = row.Effects(at, prior?.Alcohol == true).ToList();
+            if (progress.Quests.Any(q => q.CompletedDay == priorDate))
+            {
+                result.Add("ownPath");
+            }
+
+            if (prior?.Experience > 0)
+            {
+                result.Add("momentum");
+            }
+
+            return result.ToArray();
         }
 
-        if (c != null && progress.DailyYesterday)
-        {
-            effects.Add("momentum");
-        }
-
-        return new(day, entry, yesterday, effects.ToArray(), c?.RecentWalk(now), history, progress);
+        var effects = EffectsOn(day);
+        EffectDay[] week = progress.Level < 8 ? [] : Enumerable.Range(0, 7)
+            .Select(i => day.AddDays(-i))
+            .Select(date => new EffectDay(date, date == day ? effects : EffectsOn(date))).ToArray();
+        return new(day, entry, yesterday, effects ?? [], c?.RecentWalk(now), history, progress, week);
     }
 
     public async Task<DayResult> Save(TimeZoneInfo tz, DayInput input, CancellationToken token)

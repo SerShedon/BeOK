@@ -236,6 +236,51 @@ public sealed class DailyStateTests(PostgresApiFixture fixture)
     }
 
     [Fact]
+    public async Task Week_distinguishes_missing_surveys_and_reconstructs_effects_at_last_local_save()
+    {
+        await fixture.ResetAsync();
+        var clock = new Clock();
+        using var api = fixture.WithClock(clock);
+        const string path = "/api/daily-state?zone=Europe%2FMoscow";
+        var start = new DateOnly(2026, 12, 20);
+        async Task Save(int offset, bool walk = false)
+        {
+            var data = new { day = start.AddDays(offset), goal = 7000, walk = walk ? true : (bool?)null };
+            (await api.PostAsJsonAsync(path, data)).EnsureSuccessStatusCode();
+        }
+        await Save(0, true);
+        var locked = await api.GetFromJsonAsync<JsonElement>(path);
+        locked.GetProperty("effectWeek").GetArrayLength().Should().Be(0);
+        await using var db = fixture.OpenDatabase();
+        db.Users.Single().HighestLevel = 8;
+        await db.SaveChangesAsync();
+        clock.Now = clock.Now.AddMinutes(1);
+        await Save(1);
+        clock.Now = clock.Now.AddDays(2);
+        await Save(3);
+        clock.Now = clock.Now.AddDays(3);
+        await Save(6, true);
+        clock.Now = clock.Now.AddDays(1);
+        await Save(7);
+        var result = await api.GetFromJsonAsync<JsonElement>(path);
+        var week = result.GetProperty("effectWeek");
+        week.GetArrayLength().Should().Be(7);
+        week[0].GetProperty("effects").GetRawText().Should().Be(result.GetProperty("effects").GetRawText());
+        week[1].GetProperty("effects").EnumerateArray().Select(x => x.GetString()).Should().Equal("walk");
+        week[2].GetProperty("effects").ValueKind.Should().Be(JsonValueKind.Null);
+        week[4].GetProperty("effects").GetArrayLength().Should().Be(0);
+        week[6].GetProperty("day").GetString().Should().Be("2026-12-21");
+        week[6].GetProperty("effects").EnumerateArray().Select(x => x.GetString()).Should().Equal("momentum");
+        using var other = fixture.WithClock(clock);
+        other.DefaultRequestHeaders.Add("X-Test-User", "other-week");
+        await other.GetAsync(path);
+        db.Users.Single(x => x.ExternalId == "other-week").HighestLevel = 8;
+        await db.SaveChangesAsync();
+        var isolated = await other.GetFromJsonAsync<JsonElement>(path);
+        isolated.GetProperty("effectWeek").EnumerateArray().Should().OnlyContain(x => x.GetProperty("effects").ValueKind == JsonValueKind.Null);
+    }
+
+    [Fact]
     public async Task Local_midnight_resets_screen_and_carries_only_yesterdays_alcohol()
     {
         await fixture.ResetAsync();
