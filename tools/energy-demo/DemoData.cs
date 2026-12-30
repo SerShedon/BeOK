@@ -17,7 +17,7 @@ internal static class DemoData
                 Id = owner,
                 ExternalId = profile,
                 Username = profile,
-                HighestLevel = profile == "empty" ? 1 : 5,
+                HighestLevel = profile == "empty" ? 1 : 15,
                 CreatedAt = now.AddDays(-30),
             });
             if (profile is "empty" or "unlocked")

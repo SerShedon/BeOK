@@ -1,16 +1,16 @@
 <template>
   <section class="assessment">
     <p>Опрос для самонаблюдения. Он не заменяет медицинскую диагностику.</p>
-    <div class="segmented-control" role="group" aria-label="Вид опроса">
+    <div v-if="showBat" class="segmented-control" role="group" aria-label="Вид опроса">
       <button class="segment" :class="{ 'is-active': !bat }" :aria-pressed="!bat" @click="bat = false">За неделю</button>
       <button class="segment" :class="{ 'is-active': bat }" :aria-pressed="bat" @click="bat = true">Выгорание · BAT-12</button>
     </div>
     <BatAssessment v-if="bat" />
     <div v-show="!bat">
     <p v-if="!data && busy" role="status">Загружаем опрос…</p>
-    <div v-if="data" class="steps" :class="{ preview: step === 'zones' }">
+    <div v-if="data" class="steps" :class="{ preview: showMap && step === 'zones' }">
       <form v-if="step !== 'result'" @submit.prevent="submit">
-        <h2>{{ step === 'context' ? '1 из 2 · Условия недели' : '2 из 2 · Самочувствие' }}</h2>
+        <h2 ref="stepHeading" tabindex="-1">{{ step === 'context' ? '1 из 2 · Условия недели' : '2 из 2 · Самочувствие' }}</h2>
         <p>Как часто за последние 7 дней это было с вами?</p>
         <div class="row">
           <small aria-live="polite">Ответы · {{ count }} из {{ total }}</small>
@@ -27,7 +27,7 @@
           </div>
         </fieldset>
         <p v-if="step === 'zones'">После сохранения оба шага появятся в истории. В демо используйте вымышленные ответы.</p>
-        <button class="primary-button" :disabled="busy">{{ step === 'context' ? 'Посмотреть факторы' : 'Сохранить оценку' }}</button>
+        <button class="primary-button" :disabled="busy">{{ step === 'context' ? (showMap ? 'Посмотреть факторы' : 'Перейти к самочувствию') : 'Сохранить оценку' }}</button>
         <button v-if="step === 'zones'" type="button" :disabled="busy" @click="go('context')">Назад</button>
         <button v-if="data.history.length" type="button" :disabled="busy" @click="go('result')">К истории</button>
         <button v-if="count" type="button" :disabled="busy" @click="restart">Очистить ответы</button>
@@ -47,11 +47,11 @@
         <details>
           <summary>История оценок · {{ data.history.length }}</summary>
           <button v-for="(row, i) in data.history" :key="row.id" @click="index = i; go('result')">
-            {{ date(row.createdAt) }} · {{ data.factors[row.ranking[0]].title }} — {{ frequency[row.factors[row.ranking[0]]] }}
+            {{ date(row.createdAt) }}<span v-if="showMap"> · {{ data.factors[row.ranking[0]].title }} — {{ frequency[row.factors[row.ranking[0]]] }}</span>
           </button>
         </details>
       </template>
-      <section v-if="step !== 'context'" class="map">
+      <section v-if="showMap && step !== 'context'" class="map">
         <h2 ref="mapHeading" tabindex="-1">Карта факторов</h2>
         <p>Сначала самые частые. Откройте фактор, чтобы узнать, что можно попробовать сегодня.</p>
         <details v-for="i in order" :key="i">
@@ -76,6 +76,8 @@ import type { AssessmentData } from "../api/types";
 
 import BatAssessment from "./BatAssessment.vue";
 
+const props=defineProps<{showMap:boolean;showBat:boolean}>();
+const stepHeading=ref<HTMLElement>();
 const bat = ref(false);
 const frequency = ["Ни разу", "1–2 дня", "3–4 дня", "5–7 дней"];
 const data = ref<AssessmentData | null>(null);
@@ -128,7 +130,7 @@ async function resume() {
   factors.value = saved.factors;
   zones.value = saved.zones;
   if (saved.step === "zones" && !factors.value.includes(null)) {
-    ranking.value = await previewFactors(factors.value as number[]) ?? [];
+    if (props.showMap) ranking.value = await previewFactors(factors.value as number[]) ?? [];
     step.value = "zones";
   }
   return true;
@@ -141,8 +143,9 @@ function go(to: typeof step.value) {
   error.value = "";
   if (to === "zones") {
     void nextTick(() => {
-      mapHeading.value?.focus({ preventScroll: true });
-      mapHeading.value?.scrollIntoView({ block: "start" });
+      const heading=props.showMap ? mapHeading.value : stepHeading.value;
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: "start" });
     });
   } else {
     window.scrollTo(0, 0);
@@ -176,7 +179,7 @@ function submit() {
   }
   return request(async () => {
     if (step.value === "context") {
-      ranking.value = await previewFactors(factors.value as number[]) ?? [];
+      if (props.showMap) ranking.value = await previewFactors(factors.value as number[]) ?? [];
       go("zones");
     } else {
       data.value = await saveAssessment(factors.value as number[], zones.value as number[]);

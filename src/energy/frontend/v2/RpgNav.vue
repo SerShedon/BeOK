@@ -10,11 +10,11 @@
     </div>
     <AccountMenu />
     <nav v-if="pages.length > 1" aria-label="Разделы">
-      <button v-for="(page,i) in pages" :key="page" :aria-current="active === page ? 'page' : undefined"
+      <button v-for="page in pages" :key="page" :aria-current="active === page ? 'page' : undefined"
         @click="$emit('select',page)">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path :d="icons[i]"/>
+          <path :d="icons[order.indexOf(page)]"/>
         </svg>
         {{ page }}
       </button>
@@ -28,6 +28,7 @@ import "./expedition.css";
 type Page = "Сегодня" | "Дневник" | "Неделя" | "План" | "Опросы";
 defineProps<{ pages: readonly Page[]; active: Page }>();
 defineEmits<{ select: [page: Page] }>();
+const order: Page[] = ["Сегодня","Дневник","Неделя","План","Опросы"];
 const icons = [
   "M2 20h20M2 15h20M6 15a6 6 0 0 1 12 0M12 3v2M3 6l2 2M21 6l-2 2",
   "M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M7 3v18m4-13h5m-5 4h4",

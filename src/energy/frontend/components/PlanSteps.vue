@@ -25,7 +25,7 @@
         <button class="link" :disabled="busy" @click="choose">Изменить выбор</button>
         <button class="link" :disabled="busy" @click="save(done, [])">Вернуть все шаги</button>
       </div>
-      <div v-else-if="plan.dailyAdjustment?.suggestSimplification && dismissed !== plan.dailyAdjustment.checkInAt" class="row">
+      <div v-else-if="canLoad && plan.dailyAdjustment?.suggestSimplification && dismissed !== plan.dailyAdjustment.checkInAt" class="row">
         <button class="link" :disabled="busy" @click="choose">Упростить план на сегодня</button>
         <button class="link" @click="dismissed = plan.dailyAdjustment.checkInAt">Оставить как есть</button>
       </div>
@@ -50,7 +50,7 @@ import { computed, ref } from "vue";
 import type { RecoveryPlan } from "../api/types";
 import { useRecoveryStore } from "../stores/recovery";
 
-const { plan } = defineProps<{ plan: RecoveryPlan }>();
+const { plan } = defineProps<{ plan: RecoveryPlan; canLoad:boolean }>();
 const store = useRecoveryStore();
 const groups = computed(() => [
   { title: "Приоритеты", steps: plan.priorities.map(title => ({ key: "p:" + title, title })) },

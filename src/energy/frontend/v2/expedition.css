@@ -102,7 +102,7 @@ body.expedition {
     .demo select {max-width:49%}
     .title {margin:4px 0 14px}
     .title small {text-align:left}
-    nav {position:fixed;inset:auto 0 0;z-index:5;grid-template-columns:repeat(5,1fr);width:100%;gap:0;background:#102736;border-top:1px solid #446172;padding:6px 3px max(6px,env(safe-area-inset-bottom));box-shadow:0 -7px 22px #03131b66}
+    nav {position:fixed;inset:auto 0 0;z-index:5;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;gap:0;background:#102736;border-top:1px solid #446172;padding:6px 3px max(6px,env(safe-area-inset-bottom));box-shadow:0 -7px 22px #03131b66}
     nav button {flex-direction:column;padding:6px 0;gap:3px;font-size:clamp(11px,3vw,13px);border-radius:10px}
     nav [aria-current] {box-shadow:none}
     .journal-end {display:block}

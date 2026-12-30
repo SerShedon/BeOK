@@ -12,7 +12,7 @@
       </select>
     </label>
   </aside>
-  <RpgNav :pages="fullAccess ? pages : ['Сегодня']" :active="active" @select="navigate" />
+  <RpgNav :pages="available" :active="active" @select="navigate" />
   <main>
     <div class="row title">
       <h1>{{ headings[active] }}</h1>
@@ -28,23 +28,23 @@
     <p role="status" class="notice">{{ notice }}</p>
 
     <DailyView v-show="isToday" :today="today" />
-    <section v-if="fullAccess && isToday && !loading && !recovery.error" class="camp">
+    <section v-if="canPlan && isToday && !loading && !recovery.error" class="camp">
       <div>
         <small>План восстановления</small>
         <h2>{{ recovery.plan?.goal.text ?? "Нужен план на ближайшие дни?" }}</h2>
         <p v-if="!recovery.plan">Выберите цель и несколько шагов. Их можно менять в любой момент.</p>
-        <p v-else-if="latest">Энергия {{ latest.energy }}/5 · Стресс {{ latest.stress }}/5{{ latest.suggestSimplification && recovery.plan.loadScore === latest.baselineLoad ? " · Можно сократить список дел" : "" }}</p>
-        <p v-else>Отметьте стресс и нагрузку, чтобы выбрать посильные шаги.</p>
+        <p v-else-if="canLoad && latest">Энергия {{ latest.energy }}/5 · Стресс {{ latest.stress }}/5{{ latest.suggestSimplification && recovery.plan.loadScore === latest.baselineLoad ? " · Можно сократить список дел" : "" }}</p>
+        <p v-else-if="canLoad">Отметьте стресс и нагрузку, чтобы выбрать посильные шаги.</p>
       </div>
       <div>
         <button v-if="!recovery.plan" class="primary-button" @click="open('plan')">Создать план</button>
         <template v-else>
           <button class="link" @click="navigate('План')">К шагам плана →</button>
-          <button v-if="!latest" class="link" @click="open('check')">Оценить нагрузку</button>
+          <button v-if="canLoad && !latest" class="link" @click="open('check')">Оценить нагрузку</button>
         </template>
       </div>
     </section>
-    <template v-if="fullAccess && isToday || active === 'Дневник'">
+    <template v-if="canDiary && isToday || active === 'Дневник'">
       <div class="row">
         <h2>{{ isToday ? "События дня" : journalDay ? "События за день" : "Все события" }}</h2>
         <button class="link" @click="open('event')">＋ Добавить событие</button>
@@ -67,18 +67,18 @@
         <WeekComparison v-if="energy.insights.comparison" :insights="energy.insights" />
       </template>
     </template>
-    <AssessmentView v-else-if="active === 'Опросы'" />
+    <AssessmentView v-else-if="active === 'Опросы'" :show-map="level>=10" :show-bat="level>=14 || !!savedSections?.bat" />
     <template v-else-if="active === 'План' && !loading && !recovery.error">
-      <RecoveryPlanCard :plan="recovery.plan" :check-ins-count="recovery.checkIns.length" />
+      <RecoveryPlanCard :can-load="canLoad" :plan="recovery.plan" :check-ins-count="recovery.checkIns.length" />
       <div class="row controls">
-        <button v-if="recovery.plan" class="primary-button" @click="open('check')">Отметить состояние</button>
+        <button v-if="canLoad && recovery.plan" class="primary-button" @click="open('check')">Отметить состояние</button>
         <button :class="recovery.plan ? 'link' : 'primary-button'" @click="open('plan')">
           {{ recovery.plan ? 'Заменить план' : 'Создать план' }}
         </button>
         <button v-if="recovery.plan" class="link" @click="open('editPlan', undefined, recovery.plan)">Изменить план</button>
         <button v-if="recovery.plan" class="link" @click="open('finish')">Завершить план</button>
       </div>
-      <RecoveryHistory v-if="recovery.plan" :entries="recovery.checkIns" />
+      <RecoveryHistory v-if="recovery.plan && (canLoad || recovery.checkIns.length)" :entries="recovery.checkIns" />
       <PlanArchive :key="recovery.plan?.id ?? 'none'" @resume="resume" />
     </template>
   </main>
@@ -150,7 +150,18 @@ const headings = { Сегодня: "Сегодня", Дневник: "Дневн
 const active = ref<typeof pages[number]>("Сегодня");
 const routes = ["today", "diary", "week", "plan", "surveys"];
 const daily = useDailyStore();
-const fullAccess = computed(() => (daily.data?.progress?.level ?? 0) >= 5);
+const level = computed(() => daily.data?.progress?.level ?? 0);
+const savedSections = computed(() => daily.data?.progress?.saved);
+const canDiary = computed(() => level.value >= 6 || !!savedSections.value?.diary);
+const canPlan = computed(() => level.value >= 11 || !!savedSections.value?.plans);
+const canLoad = computed(() => level.value >= 13);
+const available = computed(() => pages.filter(page => ({
+  "Сегодня": true,
+  "Дневник": canDiary.value,
+  "Неделя": level.value >= 8,
+  "План": canPlan.value,
+  "Опросы": level.value >= 9 || !!savedSections.value?.weekly || !!savedSections.value?.bat,
+})[page]));
 watch(() => daily.data?.progress?.level, (level, previous) => {
   if (level !== undefined && previous === undefined) followRpgLink();
 });
@@ -181,7 +192,7 @@ const period = computed(() => {
 
 const journalDay = ref("");
 function navigate(page: typeof active.value, day = "", push = true) {
-  if (page !== "Сегодня" && !fullAccess.value) {
+  if (!available.value.includes(page)) {
     history.replaceState({}, "", "#today");
     page = "Сегодня";
     day = "";

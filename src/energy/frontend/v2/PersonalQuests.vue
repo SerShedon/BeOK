@@ -4,7 +4,9 @@
     <form v-if="form" @submit.prevent="save">
       <label>Что сделать?<input v-model.trim="form.title" maxlength="120" required pattern=".*\S.*"></label>
       <label>Срок<select v-model.number="form.period" @change="form.due=deadline(form.period)">
-        <option v-for="(label,i) in periods" :key="i" :value="i">{{ label }} · {{ progress.rewards[i] }} XP</option>
+        <template v-for="(label,i) in periods" :key="i">
+          <option v-if="progress.level >= progress.periodLevels[i]! || originalPeriod===i" :value="i">{{ label }} · {{ progress.rewards[i] }} XP</option>
+        </template>
       </select></label>
       <label>Сделать до<input type="date" v-model="form.due" required></label>
       <label>Подарок себе<input v-model.trim="form.gift" :disabled="!!form.receivedAt" maxlength="120" required pattern=".*\S.*"></label>
@@ -43,11 +45,14 @@
         <button v-if="progress.level>=4" class="link" @click="change({action:'pin',id:q.id})">{{ q.pinned?'Открепить':'Закрепить' }}</button>
         <button class="link" @click="change({action:'cancel',id:q.id})">Отменить цель</button>
       </template>
-      <details v-if="progress.level>=4 && !q.cancelled && (!q.completedAt || q.repeatMask)">
+      <details v-if="(progress.level>=5 || q.repeatMask) && !q.cancelled && (!q.completedAt || q.repeatMask)">
         <summary>Повторять по дням · {{ q.repeatMask?'включено':'выкл.' }}</summary>
         <small>В выбранные дни после опроса появится новая дневная цель с тем же подарком.</small>
+        <button v-if="progress.level<5" @click="change({action:'repeat',id:q.id,repeatMask:0})">Отключить повтор</button>
+        <template v-else>
         <button v-for="(name,i) in weekdays" :key="i" :aria-pressed="!!(q.repeatMask & bit(i))"
           @click="change({action:'repeat',id:q.id,repeatMask:q.repeatMask ^ bit(i)})">{{ name }}</button>
+        </template>
       </details>
     </article>
   </section>
@@ -64,6 +69,7 @@ const weekdays=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
 const bit=(i:number)=>1<<((i+1)%7);
 const tab=ref(0), later=ref(""), reminder=ref("");
 const form=ref<Pick<PersonalQuest,"title"|"period"|"due"|"gift"> & Partial<PersonalQuest> | null>(null);
+const originalPeriod=computed(()=>props.progress.quests.find(q=>q.id===form.value?.id)?.period);
 const due=computed(()=>tab.value===0 ? props.progress.quests.filter(q=>q.completedAt&&!q.receivedAt&&q.reminder&&q.reminder<=props.day):[]);
 const visible=computed(()=>props.progress.quests.filter(q=>tab.value===0 ? !q.cancelled&&!q.completedAt :
   tab.value===1 ? q.completedAt&&!q.receivedAt : q.cancelled||q.completedAt||q.receivedAt));

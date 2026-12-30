@@ -31,12 +31,12 @@
         <div class="row"><span>Сегодня +{{ progress.today }} XP</span><b>Всего {{ progress.total }} XP</b></div>
         <div class="xp-track" role="progressbar" aria-label="Общий опыт" aria-valuemin="0"
           :aria-valuemax="target" :aria-valuenow="Math.min(progress.total,target)"
-          :aria-valuetext="level===5 ? 'Все уровни открыты' : progress.total+' из '+target+' XP'">
-          <div :style="{width:(level===5?100:Math.min(100,progress.total*100/target))+'%'}"></div>
+          :aria-valuetext="level===names.length-1 ? 'Все уровни открыты' : progress.total+' из '+target+' XP'">
+          <div :style="{width:(level===names.length-1?100:Math.min(100,progress.total*100/target))+'%'}"></div>
         </div>
         <small v-if="level===1">Оцените настроение и энергию, чтобы открыть опрос и квесты.</small>
-        <small v-else-if="level<5">До уровня {{ level+1 }} ещё {{ target - progress.total }} XP · {{ unlocks[level+1] }}</small>
-        <small v-else>За последние 7 дней · {{ progress.week }} XP</small>
+        <small v-else-if="level<names.length-1">До уровня {{ level+1 }} ещё {{ target - progress.total }} XP · {{ unlocks[level+1] }}</small>
+        <small v-if="level>=8">За последние 7 дней · {{ progress.week }} XP</small>
         <p v-if="pinned">★ {{ pinned.title }}</p>
         <Teleport to="body">
           <div v-if="opened" :key="opened" class="unlock" role="status">
@@ -114,14 +114,17 @@ const faces = [
   ["#ffda71","M9 16q3-6 6 0 M21 16q3-6 6 0 M9 20Q18 33 27 20"],
 ];
 const charges=["#ff9989","#ffbb75","#ffda79","#a8eb99","#6df4d6"];
-const names=["","Пробуждение","Первые шаги","Инициатива","Фокус","Наблюдатель"];
-const unlocks=["","","Опрос и квесты дня","Личные цели и подарки","Закрепление и повторы","Дневник, Неделя, План и Опросы"];
+const names=["","Пробуждение","Первые шаги","Инициатива","Фокус","Ритм","Наблюдатель","Планировщик","Аналитик",
+  "Самопознание","Исследователь","Равновесие","Стратег","Осознанность","Глубина","Архитектор будущего"];
+const unlocks=["","","Опрос и квесты дня","Цели на день и подарки","Закрепление цели","Повторы","Дневник",
+  "Цели на неделю","Аналитика недели","Недельный опрос","Карта факторов","План восстановления","Цели на месяц",
+  "Оценка нагрузки и упрощение плана","Выгорание · BAT-12","Цели на год"];
 const progress=computed(()=>data.value?.progress);
 const pinned=computed(()=>progress.value?.quests.find(q=>q.pinned));
 const reward=ref("");
 const opened=ref(0);
 const level=computed(()=>Math.max(progress.value?.level??1, draft.value.energy && draft.value.mood ? 2 : 1));
-const target=computed(()=>progress.value?.thresholds[Math.min(Math.max(level.value,2),4)] ?? 20);
+const target=computed(()=>progress.value?.thresholds[Math.min(Math.max(level.value,2),names.length-2)] ?? 20);
 let ready=false;
 watch(level,(n,prev,onCleanup)=>{
   if(!progress.value || n<=prev || !ready)return;
