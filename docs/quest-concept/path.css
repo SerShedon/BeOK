@@ -34,13 +34,15 @@ footer button{font-size:13px;padding:8px}
 #mood [aria-pressed=true]{background:var(--tone);color:#112637;box-shadow:0 0 16px color-mix(in srgb,var(--tone) 45%,transparent)}
 #mood [aria-pressed=true] svg{transform:scale(1.12);stroke-width:2.4}
 #energy{margin-bottom:0;--charge:0}
-#energy .filled{filter:brightness(calc(.68 + var(--charge)*.52)) drop-shadow(0 0 calc(1px + var(--charge)*10px) rgb(60 255 216 / var(--charge)))}
-#energy button{background:transparent;padding:0}
-#energy span{width:100%;height:18px;background:#324d5b;border-radius:6px;box-shadow:inset 0 1px 3px #061824}
-#energy .filled span{background:linear-gradient(#cbfff3,#41d6bc);box-shadow:none}
+#energy.gems .filled{filter:brightness(calc(.68 + var(--charge)*.52)) drop-shadow(0 0 calc(1px + var(--charge)*10px) rgb(60 255 216 / var(--charge)))}
+#energy button{background:#132c39;padding:0;color:var(--battery);min-width:0}
+#energy svg{width:min(80%,42px)}
+#energy:not(.gems) span,#energy.gems svg{display:none}
+#energy:not(.gems) [aria-pressed=true]{background:var(--battery);color:#102734;box-shadow:0 0 calc(2px + var(--charge)*14px) color-mix(in srgb,var(--battery) 48%,transparent)}
+#energy.gems button{background:none}
 #energy.gems span{width:32px;height:40px;clip-path:polygon(50% 0,94% 30%,79% 78%,50% 100%,21% 78%,6% 30%);background:conic-gradient(from 36deg,#3a5361,#254154,#537182,#334b56,#577788)}
 #energy.gems .filled span{background:conic-gradient(from 36deg,#94fff4,#25738f,#40ddca,#a8fff1,#26aaa2,#affff3)}
-#energy [aria-pressed=true]{border-bottom:3px solid #ffdf95}
+#energy.gems [aria-pressed=true] span{transform:scale(1.12)}
 #variant{margin:0 0 12px}
 #add{border:1px dashed #659a9a;width:100%;margin-bottom:16px}
 #tasks .item{padding-block:20px}

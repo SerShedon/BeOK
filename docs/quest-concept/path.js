@@ -43,15 +43,15 @@ if (journey) {
 }
 // The same expression appears on the scale and inside the hood.
 const faces = [
-  ["#a6baff","M10 13l5 3-5 2 M26 13l-5 3 5 2","M11 26Q18 17 25 26"],
+  ["#a6baff","M9 13Q12 13 15 10 M21 10Q24 13 27 13 M12 16v1 M24 16v1","M11 26Q18 18 25 26"],
   ["#8ad7fa","M12 14v3 M24 14v3","M12 25Q18 20 24 25"],
   ["#8aebd6","M12 14v3 M24 14v3","M13 23h10"],
   ["#d3f895","M12 13v3 M24 13v3","M11 21Q18 30 25 21"],
-  ["#ffda71","M9 16q3-6 6 0 M21 16q3-6 6 0","M10 20H26Q18 35 10 20Z"]
+  ["#ffda71","M9 16q3-6 6 0 M21 16q3-6 6 0","M9 20Q18 33 27 20"]
 ];
 function expression(i) {
   const [,eyes,mouth]=faces[i];
-  return `<path d="${eyes}"/><path d="${mouth}" fill="${i===4?"currentColor":"none"}"/>`;
+  return `<path d="${eyes}"/><path d="${mouth}"/>`;
 }
 const spirit=document.querySelector(".spirit");
 const originalEyes=document.getElementById("spirit-eyes").innerHTML;
@@ -63,14 +63,14 @@ function setFace(i) {
     return;
   }
   eyes.setAttribute("color",faces[i][0]);
-  eyes.innerHTML=`<g transform="translate(70 76) scale(2.44 2.05)" fill="none"
+  eyes.innerHTML=`<g transform="translate(79 79) scale(1.94 1.62)" fill="none"
     stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
     ${expression(i)}</g>`;
 }
 function initPath() {
   $("variant").onclick=()=>{
     const gems=$("energy").classList.toggle("gems");
-    $("variant").textContent=gems?"Вернуть деления":"Попробовать кристаллы";
+    $("variant").textContent=gems?"Вернуть батарейки":"Попробовать кристаллы";
   };
   for (const [id,labels] of [["mood",moods],["energy",[1,2,3,4,5]]]) {
     labels.forEach((label,i)=>{
@@ -91,7 +91,12 @@ function initPath() {
       });
       if (id==="energy") {
         b.setAttribute("aria-label","Энергия "+label+" из 5");
-        b.innerHTML="<span></span>";
+        b.style.setProperty("--battery",["#ff9989","#ffbb75","#ffda79","#a8eb99","#6df4d6"][i]);
+        b.innerHTML=`<svg viewBox="0 0 40 24" aria-hidden="true">
+          <rect x="2" y="3" width="33" height="18" rx="4"/>
+          <path d="M38 9v6"/>
+          <rect x="5" y="6" width="${i*6.75}" height="12" rx="1.5" stroke="none" fill="currentColor"/>
+        </svg><span></span>`;
       }
       if (id==="mood") {
         b.setAttribute("aria-label",label);
@@ -166,7 +171,8 @@ function advanceDay() {
   answers.clear();
   $("energy").querySelectorAll("button").forEach(b=>b.classList.remove("filled"));
   $("begin").disabled=true;
-  $("feeling").textContent=$("power").textContent="";
+  $("feeling").textContent="";
+  $("power").textContent="Нет оценки";
   document.querySelectorAll("#start button,#questions button").forEach(b=>b.removeAttribute("aria-pressed"));
   spirit.style.filter="";
   setFace(undefined);
