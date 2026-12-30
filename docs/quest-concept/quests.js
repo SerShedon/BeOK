@@ -71,7 +71,7 @@ function edit(task) {
   const gift = field(body,"Чем себя порадовать?",task?.gift || "");
   gift.placeholder = "Полчаса с любимой игрой";
   gift.disabled = !!task?.received;
-  node(body,"small","За личный квест ты получишь свой подарок. Опыт дают квесты дня.");
+  node(body,"small",journey ? "За выполнение +10 XP. Подарок можно получить позже." : "За личный квест ты получишь свой подарок. Опыт дают квесты дня.");
   if (task) button(body,"Отменить квест",()=>{task.cancelled=true;task.repeat=[];dialog.close();render()},"link");
   title.focus();
 }
@@ -106,7 +106,8 @@ function giftCard(parent,t) {
   button(row,"Больше не напоминать",()=>{t.remind=null;dialog.close();render()},"link");
 }
 function render() {
-  const xp = done.size*10, total = past+xp;
+  const xp = done.size*10 + personalXP(iso(day));
+  const total = past + xp + days.reduce((sum,r)=>sum+personalXP(r.date),0);
   if (journey) renderPath(xp,total);
   else {
     rank = Math.max(rank,thresholds.findLastIndex(n=>total>=n));
@@ -140,11 +141,14 @@ function render() {
     node(card,"b",t.title);
     node(card,"p","✦ "+t.gift,"gold");
     const row = node(card,"div","","row");
-    button(row,"Готово",()=>{
+    button(row,journey ? "✓ Выполнить · +10 XP" : "Готово",()=>{
       t.finished=iso(day);
       t.remind=iso(day);
       render();
-      if (!t.received) giftCard(modal("Получилось!"),t);
+      if (!t.received) {
+        const body = dialog.open ? $("body") : modal(journey ? "Получилось! +10 XP" : "Получилось!");
+        giftCard(body,t);
+      }
     },"primary");
     button(row,"Изменить",()=>edit(t));
     if (journey ? rank>=3 : rank) button(row,pinned===t?"Открепить":"Закрепить",()=>{pinned=pinned===t?undefined:t;render()},"link");
