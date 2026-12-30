@@ -10,6 +10,9 @@ public sealed class User
     /// </summary>
     public Guid Id { get; set; }
 
+    public int HighestLevel { get; set; }
+    public int ProgressRevision { get; set; }
+
     /// <summary>
     /// Gets or sets the external identity subject (<c>sub</c>) issued by Keycloak.
     /// It is the stable join key between the identity provider and this table.

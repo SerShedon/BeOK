@@ -256,6 +256,73 @@ namespace BeOk.Energy.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BeOk.Energy.Api.Domain.PersonalQuest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Cancelled")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("CompletedDay")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("Due")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Gift")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateOnly?>("Occurrence")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Period")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Pinned")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("Reminder")
+                        .HasColumnType("date");
+
+                    b.Property<int>("RepeatMask")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Zone")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "SourceId", "Occurrence")
+                        .IsUnique();
+
+                    b.ToTable("personal_quests", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_quest_period", " \"Period\" BETWEEN 0 AND 3 ");
+                        });
+                });
+
             modelBuilder.Entity("BeOk.Energy.Api.Domain.RecoveryCheckIn", b =>
                 {
                     b.Property<Guid>("Id")
@@ -390,6 +457,13 @@ namespace BeOk.Energy.Api.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<int>("HighestLevel")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ProgressRevision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -440,6 +514,15 @@ namespace BeOk.Energy.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("BeOk.Energy.Api.Domain.EnergyEvent", b =>
+                {
+                    b.HasOne("BeOk.Energy.Api.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BeOk.Energy.Api.Domain.PersonalQuest", b =>
                 {
                     b.HasOne("BeOk.Energy.Api.Domain.User", null)
                         .WithMany()

@@ -22,6 +22,19 @@ public sealed class DailyStateController(DailyStateService service) : Controller
         return Ok(await service.Read(tz, token));
     }
 
+    [HttpPost("quests")]
+    public async Task<IActionResult> ChangeQuest([FromQuery] string zone, QuestCommand input, CancellationToken token)
+    {
+        if (!DeviceCalendar.TryZone(zone, out var tz))
+        {
+            return BadRequest();
+        }
+
+        var result = await service.ChangeQuest(tz, input, token);
+        return result.Value is { } day ? Ok(day)
+            : Problem(statusCode: result.Conflict ? 409 : 400, title: result.Error);
+    }
+
     [HttpPost]
     public async Task<IActionResult> Save([FromQuery] string zone, DayInput input, CancellationToken token)
     {

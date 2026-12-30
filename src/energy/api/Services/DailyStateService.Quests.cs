@@ -1,0 +1,148 @@
+using BeOk.Energy.Api.Contracts;
+using BeOk.Energy.Api.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace BeOk.Energy.Api.Services;
+
+public sealed partial class DailyStateService
+{
+    private IQueryable<PersonalQuest> Quests() => db.Set<PersonalQuest>().Where(x => x.OwnerId == user.UserId);
+
+    private Task<User> Owner(CancellationToken token) => db.Users.SingleAsync(x => x.Id == user.UserId, token);
+
+    private async Task<ProgressView> Progress(DateOnly day, CancellationToken token)
+    {
+        var owner = await Owner(token);
+        var days = await Mine().AsNoTracking().Where(x => x.Day <= day)
+            .Select(x => new { x.Day, x.Experience, Rated = x.Mood != null && x.Energy != null }).ToListAsync(token);
+        var quests = await Quests().AsNoTracking().OrderByDescending(x => x.Pinned).ThenBy(x => x.Due)
+            .ThenBy(x => x.Id).ToListAsync(token);
+        var completed = quests.Where(x => x.CompletedDay <= day).ToArray();
+        int Since(DateOnly start) => days.Where(x => x.Day >= start).Sum(x => x.Experience)
+            + completed.Where(x => x.CompletedDay >= start).Sum(x => x.Reward);
+        var total = Since(DateOnly.MinValue);
+        var level = Progression.Level(total, days.Any(x => x.Rated), owner.HighestLevel);
+        return new(owner.ProgressRevision, level, Since(day), total, Since(day.AddDays(-6)),
+            Progression.Thresholds, Progression.Rewards,
+            quests.Select(x => new QuestView(x.Id, x.Title, x.Gift, x.Period, x.Due, x.Pinned,
+                x.RepeatMask, x.Cancelled, x.CompletedAt, x.ReceivedAt, x.Reminder, x.CompletedDay, x.Reward)).ToArray(),
+            completed.Any(x => x.CompletedDay == day.AddDays(-1)),
+            days.Any(x => x.Day == day.AddDays(-1) && x.Experience > 0));
+    }
+
+    private async Task RepeatToday(DateOnly day, TimeZoneInfo tz, CancellationToken token)
+    {
+        var bit = 1 << (int)day.DayOfWeek;
+        var templates = await Quests().Where(x => !x.Cancelled && (x.RepeatMask & bit) != 0).ToListAsync(token);
+        foreach (var source in templates)
+        {
+            db.Add(new PersonalQuest
+            {
+                OwnerId = user.UserId,
+                Title = source.Title,
+                Gift = source.Gift,
+                Due = day,
+                SourceId = source.Id,
+                Occurrence = day,
+                Zone = tz.Id
+            });
+        }
+    }
+
+    public async Task<DayResult> ChangeQuest(TimeZoneInfo tz, QuestCommand cmd, CancellationToken token)
+    {
+        var now = _clock.GetUtcNow();
+        var day = DeviceCalendar.Day(now, tz);
+        var owner = await Owner(token);
+        if (cmd.Day != day || owner.ProgressRevision != cmd.Revision)
+        {
+            return Stale();
+        }
+
+        var before = await Progress(day, token);
+        if (before.Level < 3)
+        {
+            return new(null, "Личные цели доступны с третьего уровня.");
+        }
+
+        var create = cmd.Action == "create";
+        var q = create ? new PersonalQuest { OwnerId = user.UserId, Zone = tz.Id }
+            : await Quests().SingleOrDefaultAsync(x => x.Id == cmd.Id, token);
+        if (q == null || q.Cancelled)
+        {
+            return Stale();
+        }
+
+        var active = q.CompletedAt == null;
+        var delta = 0;
+        switch (cmd.Action)
+        {
+            case "create":
+            case "edit" when active:
+                if (string.IsNullOrWhiteSpace(cmd.Title) || string.IsNullOrWhiteSpace(cmd.Gift) ||
+                    cmd.Title.Length > 120 || cmd.Gift.Length > 120 || cmd.Period is < 0 or > 3 ||
+                    cmd.Due == null || cmd.Due < day && cmd.Due != q.Due)
+                {
+                    return new(null, "Проверьте цель, подарок и дату.");
+                }
+
+                if (create)
+                {
+                    db.Add(q);
+                }
+
+                q.Title = cmd.Title.Trim();
+                if (q.ReceivedAt == null)
+                {
+                    q.Gift = cmd.Gift.Trim();
+                }
+
+                q.Period = cmd.Period;
+                q.Due = cmd.Due.Value;
+                break;
+            case "complete" when active:
+                q.CompletedAt = now;
+                q.CompletedDay = day;
+                q.Zone = tz.Id;
+                q.Pinned = false;
+                q.Reminder = q.ReceivedAt == null ? day : null;
+                delta = q.Reward;
+                break;
+            case "undo" when !active:
+                q.CompletedAt = null;
+                q.CompletedDay = null;
+                q.Reminder = null;
+                delta = -q.Reward;
+                break;
+            case "cancel" when active:
+                q.Cancelled = true;
+                q.Pinned = false;
+                q.RepeatMask = 0;
+                break;
+            case "receive" when !active && q.ReceivedAt == null:
+                q.ReceivedAt = now;
+                q.Reminder = null;
+                break;
+            case "remind" when !active && q.ReceivedAt == null && (cmd.Reminder == null || cmd.Reminder > day):
+                q.Reminder = cmd.Reminder;
+                break;
+            case "pin" when active && before.Level >= 4:
+                var pinned = await Quests().Where(x => x.Pinned && x.Id != q.Id).ToListAsync(token);
+                foreach (var item in pinned)
+                {
+                    item.Pinned = false;
+                }
+
+                q.Pinned = !q.Pinned;
+                break;
+            case "repeat" when before.Level >= 4 && cmd.RepeatMask is >= 0 and <= 127:
+                q.RepeatMask = cmd.RepeatMask;
+                break;
+            default:
+                return new(null, "Действие недоступно.");
+        }
+        owner.HighestLevel = Progression.Level(before.Total + delta, true, before.Level);
+        owner.ProgressRevision++;
+        return await Commit(tz, token);
+    }
+}

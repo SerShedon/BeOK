@@ -24,6 +24,14 @@ public sealed class BeOkDbContext(DbContextOptions<BeOkDbContext> options) : DbC
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<User>().Property(x => x.ProgressRevision).IsConcurrencyToken();
+        var quest = modelBuilder.Entity<PersonalQuest>();
+        quest.ToTable("personal_quests", t => t.HasCheckConstraint("ck_quest_period", """ "Period" BETWEEN 0 AND 3 """));
+        quest.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Cascade);
+        quest.HasIndex(x => new { x.OwnerId, x.SourceId, x.Occurrence }).IsUnique();
+        quest.Property(x => x.Title).HasMaxLength(120);
+        quest.Property(x => x.Gift).HasMaxLength(120);
+
         var daily = modelBuilder.Entity<DailyState>();
         daily.ToTable("daily_states", table =>
         {

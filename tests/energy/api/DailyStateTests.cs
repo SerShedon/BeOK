@@ -42,6 +42,138 @@ public sealed class DailyStateTests(PostgresApiFixture fixture)
         state.Experience.Should().Be(10);
     }
 
+    [Theory]
+    [InlineData(0, false, 1)]
+    [InlineData(0, true, 2)]
+    [InlineData(19, true, 2)]
+    [InlineData(20, true, 3)]
+    [InlineData(59, true, 3)]
+    [InlineData(60, true, 4)]
+    [InlineData(149, true, 4)]
+    [InlineData(150, true, 5)]
+    public void Progression_unlocks(int xp, bool rated, int level) =>
+        Progression.Level(xp, rated, 0).Should().Be(level);
+
+    [Fact]
+    public async Task Personal_rewards_survive_reload_and_never_duplicate()
+    {
+        await fixture.ResetAsync();
+        var clock = new Clock();
+        using var api = fixture.WithClock(clock);
+        const string path = "/api/daily-state?zone=UTC";
+        const string commands = "/api/daily-state/quests?zone=UTC";
+        var day = new DateOnly(2026, 12, 20);
+        var survey = new { day, mood = 3, energy = 4, goal = 7000, walk = true, talk = true };
+        (await api.PostAsJsonAsync(path, survey)).EnsureSuccessStatusCode();
+        var revision = 1;
+        async Task<JsonElement> Change(string action, int period, Guid? id = null, DateOnly? reminder = null)
+        {
+            var command = new { action, period, id, day, revision, title = "Альбом", gift = "Кино", due = day, repeatMask = 127, reminder };
+            var response = await api.PostAsJsonAsync(commands, command);
+            response.EnsureSuccessStatusCode();
+            revision++;
+            (await api.PostAsJsonAsync(commands, command)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("progress");
+        }
+        var total = 20;
+        var rewards = new[] { 10, 30, 80, 200 };
+        for (var i = 0; i < 4; i++)
+        {
+            var created = await Change("create", i);
+            var id = created.GetProperty("quests").EnumerateArray().Single(q => q.GetProperty("period").GetInt32() == i).GetProperty("id").GetGuid();
+            var completed = await Change("complete", i, id);
+            total += rewards[i];
+            completed.GetProperty("total").GetInt32().Should().Be(total);
+            if (i == 1)
+            {
+                await Change("repeat", i, id);
+            }
+
+            if (i == 2)
+            {
+                await Change("remind", i, id, day.AddDays(2));
+            }
+
+            if (i == 0)
+            {
+                var muted = await Change("remind", i, id);
+                muted.GetProperty("quests")[0].GetProperty("reminder").ValueKind.Should().Be(JsonValueKind.Null);
+                muted.GetProperty("quests")[0].GetProperty("receivedAt").ValueKind.Should().Be(JsonValueKind.Null);
+            }
+            if (i != 3)
+            {
+                continue;
+            }
+
+            await Change("receive", i, id);
+            var undone = await Change("undo", i, id);
+            undone.GetProperty("total").GetInt32().Should().Be(140);
+            undone.GetProperty("level").GetInt32().Should().Be(5);
+            var restored = await Change("complete", i, id);
+            restored.GetProperty("total").GetInt32().Should().Be(340);
+            restored.GetProperty("quests").EnumerateArray().Count(q => q.GetProperty("receivedAt").ValueKind == JsonValueKind.String).Should().Be(1);
+        }
+        clock.Now = clock.Now.AddDays(1);
+        var next = await api.PostAsJsonAsync(path, new { day = day.AddDays(1), goal = 7000 });
+        next.EnsureSuccessStatusCode();
+        var fresh = await api.GetFromJsonAsync<JsonElement>(path);
+        fresh.GetProperty("effects").EnumerateArray().Select(x => x.GetString()).Should().BeEquivalentTo("ownPath", "momentum");
+        var progress = fresh.GetProperty("progress");
+        progress.GetProperty("quests").GetArrayLength().Should().Be(5);
+        progress.GetProperty("today").GetInt32().Should().Be(0);
+        progress.GetProperty("total").GetInt32().Should().Be(340);
+        var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Add("X-Test-User", "another-player");
+        var other = (await (await api.SendAsync(request)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("progress");
+        other.GetProperty("quests").GetArrayLength().Should().Be(0);
+        other.GetProperty("total").GetInt32().Should().Be(0);
+        clock.Now = clock.Now.AddDays(1);
+        var expired = await api.PostAsJsonAsync(path, new { day = day.AddDays(2), goal = 7000 });
+        (await expired.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("effects").GetArrayLength().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Undo_yesterdays_goal_removes_only_its_buff()
+    {
+        await fixture.ResetAsync();
+        var clock = new Clock();
+        using var api = fixture.WithClock(clock);
+        const string path = "/api/daily-state?zone=UTC";
+        const string route = "/api/daily-state/quests?zone=UTC";
+        var day = new DateOnly(2026, 12, 20);
+        (await api.PostAsJsonAsync(path, new { day, walk = true, talk = true, goal = 7000 })).EnsureSuccessStatusCode();
+        var create = new { day, revision = 1, action = "create", title = "Цель", gift = "Кино", due = day };
+        var result = await api.PostAsJsonAsync(route, create);
+        var id = (await result.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("progress").GetProperty("quests")[0].GetProperty("id").GetGuid();
+        (await api.PostAsJsonAsync(route, new { day, revision = 2, action = "complete", id })).EnsureSuccessStatusCode();
+        day = day.AddDays(1);
+        clock.Now = clock.Now.AddDays(1);
+        (await api.PostAsJsonAsync(path, new { day, goal = 7000 })).EnsureSuccessStatusCode();
+        (await api.PostAsJsonAsync(route, new { day, revision = 4, action = "undo", id })).EnsureSuccessStatusCode();
+        var fresh = await api.GetFromJsonAsync<JsonElement>(path);
+        fresh.GetProperty("effects").EnumerateArray().Select(x => x.GetString()).Should().Equal("momentum");
+        fresh.GetProperty("progress").GetProperty("total").GetInt32().Should().Be(20);
+    }
+
+    [Fact]
+    public async Task Lifetime_progress_includes_days_outside_history()
+    {
+        await fixture.ResetAsync();
+        var clock = new Clock();
+        using var api = fixture.WithClock(clock);
+        const string path = "/api/daily-state?zone=UTC";
+        for (var i = 0; i < 40; i++)
+        {
+            var input = new { day = DateOnly.FromDateTime(clock.Now.UtcDateTime), goal = 7000, walk = true };
+            (await api.PostAsJsonAsync(path, input)).EnsureSuccessStatusCode();
+            clock.Now = clock.Now.AddDays(1);
+        }
+        clock.Now = clock.Now.AddDays(30);
+        var fresh = await api.GetFromJsonAsync<JsonElement>(path);
+        fresh.GetProperty("history").GetArrayLength().Should().Be(30);
+        fresh.GetProperty("progress").GetProperty("total").GetInt32().Should().Be(400);
+    }
+
     private sealed class Clock : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = new(2026, 12, 20, 20, 59, 0, TimeSpan.Zero);

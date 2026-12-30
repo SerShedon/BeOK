@@ -8,7 +8,7 @@ namespace BeOk.Energy.Api.Services;
 
 public sealed record DayResult(DaySnapshot? Value, string? Error = null, bool Conflict = false);
 
-public sealed class DailyStateService(BeOkDbContext db, ICurrentUserAccessor user, TimeProvider? clock = null)
+public sealed partial class DailyStateService(BeOkDbContext db, ICurrentUserAccessor user, TimeProvider? clock = null)
 {
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
@@ -24,6 +24,7 @@ public sealed class DailyStateService(BeOkDbContext db, ICurrentUserAccessor use
     {
         var now = _clock.GetUtcNow();
         var day = DeviceCalendar.Day(now, tz);
+        var progress = await Progress(day, token);
         var rows = await Mine().AsNoTracking().Where(x => x.Day <= day)
             .OrderByDescending(x => x.Day).Take(31).ToListAsync(token);
         var c = rows.FirstOrDefault(x => x.Day == day);
@@ -32,8 +33,19 @@ public sealed class DailyStateService(BeOkDbContext db, ICurrentUserAccessor use
             c.SleepPlus, c.Screen, c.ScreenPlus, c.Steps, c.StepsPlus, c.Goal, c.Rest, c.Alcohol,
             c.Walk, c.Stretch, c.Workout, c.Music, c.Talk, c.UpdatedAt, c.MoodAt, c.EnergyAt, c.WalkAt, c.Experience);
         var history = rows.Where(x => x.Day < day).Take(30).Select(x => new PastDay(
-            x.Day, x.Mood, x.Energy, x.Experience, x.Sleep, x.SleepPlus, x.Screen, x.ScreenPlus, x.Steps, x.StepsPlus));
-        return new(day, entry, yesterday, c?.Effects(now, yesterday).ToArray() ?? [], c?.RecentWalk(now), history);
+            x.Day, x.Mood, x.Energy, x.Experience + progress.Quests.Where(q => q.CompletedDay == x.Day).Sum(q => q.Reward), x.Sleep, x.SleepPlus, x.Screen, x.ScreenPlus, x.Steps, x.StepsPlus));
+        var effects = c?.Effects(now, yesterday).ToList() ?? [];
+        if (c != null && progress.PersonalYesterday)
+        {
+            effects.Add("ownPath");
+        }
+
+        if (c != null && progress.DailyYesterday)
+        {
+            effects.Add("momentum");
+        }
+
+        return new(day, entry, yesterday, effects.ToArray(), c?.RecentWalk(now), history, progress);
     }
 
     public async Task<DayResult> Save(TimeZoneInfo tz, DayInput input, CancellationToken token)
@@ -54,6 +66,8 @@ public sealed class DailyStateService(BeOkDbContext db, ICurrentUserAccessor use
             return new(null, "Проверьте выбранные значения.");
         }
 
+        var owner = await Owner(token);
+        var before = await Progress(day, token);
         var state = await Mine().SingleOrDefaultAsync(x => x.Day == day, token);
         if ((state?.Revision ?? 0) != input.Revision)
         {
@@ -70,6 +84,7 @@ public sealed class DailyStateService(BeOkDbContext db, ICurrentUserAccessor use
             return new(null, "Лимит экрана уже превышен. Дебаф останется до полуночи.");
         }
 
+        var previous = state.Revision == 0 ? 0 : state.Experience;
         state.UpdatedAt = now;
         state.Revision++;
         state.UpdateRatings(input.Mood, input.Energy, now);
@@ -92,6 +107,19 @@ public sealed class DailyStateService(BeOkDbContext db, ICurrentUserAccessor use
         state.Workout = input.Workout;
         state.Music = input.Music;
         state.Talk = input.Talk;
+        owner.HighestLevel = Progression.Level(before.Total - previous + state.Experience,
+            state.Mood != null && state.Energy != null, before.Level);
+        owner.ProgressRevision++;
+        if (state.Revision == 1 && owner.HighestLevel >= 4)
+        {
+            await RepeatToday(day, tz, token);
+        }
+
+        return await Commit(tz, token);
+    }
+
+    private async Task<DayResult> Commit(TimeZoneInfo tz, CancellationToken token)
+    {
         try
         {
             await db.SaveChangesAsync(token);
