@@ -510,6 +510,18 @@ for (const [width, profile] of [[375, "empty"], [1280, "month"]]) {
     const personal = view.locator(".personal");
     await button(personal,"＋ Добавить цель").click();
     await personal.getByLabel("Что сделать?").fill("Собрать альбом");
+    if (profile === "empty") {
+      await expect(personal.locator("option")).toHaveCount(1);
+      await personal.getByLabel("Подарок себе").fill("Книга");
+      await button(personal,"Сохранить цель · +10 XP").click();
+      await expect(button(personal,"Закрепить")).toHaveCount(0);
+      await button(personal,"✓ Выполнить · +10 XP").click();
+      await expect(view.getByText(/Всего 30 XP/)).toBeVisible();
+      await page.reload();
+      await expect(view.getByText(/Всего 30 XP/)).toBeVisible();
+      await expect(button(page,"Дневник")).toHaveCount(0);
+      return;
+    }
     await personal.getByLabel("Срок").selectOption("3");
     await personal.getByLabel("Подарок себе").fill("Поездка");
     await button(personal,"Сохранить цель · +200 XP").click();
@@ -714,4 +726,58 @@ test("RPG yesterday buffs only show after the survey and explain renewal", async
     await page.keyboard.press("Escape");
   }
   await expect(view.getByText(/Всего 0 XP/)).toBeVisible();
+});
+
+test("RPG separates weekly survey, factor map, recovery and BAT unlocks", async ({page})=>{
+  let level=6;
+  await page.route("**/api/daily-state?*", async route=>{
+    const response=await route.fetch();
+    const json=await response.json();
+    json.progress.level=level;
+    json.progress.total=json.progress.thresholds[level-1];
+    await route.fulfill({response,json});
+  });
+  for (level of [6,8,9,10,11,13,14]) {
+    await page.goto("/?profile=unlocked&step="+level+"#today");
+    await expect(page.locator(".level strong")).toContainText("Уровень "+level+" ·");
+    await expect(button(page,"Дневник")).toHaveCount(1);
+    await expect(button(page,"Неделя")).toHaveCount(level>=8?1:0);
+    await expect(button(page,"План")).toHaveCount(level>=11?1:0);
+    await expect(button(page,"Опросы")).toHaveCount(level>=9?1:0);
+    if(level<9)continue;
+    await button(page,"Опросы").click();
+    const survey=page.locator(".assessment");
+    await expect(button(survey,level<10?"Перейти к самочувствию":"Посмотреть факторы")).toBeVisible();
+    await expect(button(survey,"Выгорание · BAT-12")).toHaveCount(level>=14?1:0);
+    if(level===9){
+      for(const question of await survey.locator("fieldset").all())await question.getByRole("radio").first().check();
+      await button(survey,"Перейти к самочувствию").click();
+      await expect(button(survey,"Сохранить оценку")).toBeVisible();
+      await expect(survey.locator(".map")).toHaveCount(0);
+      await button(survey,"Очистить ответы").click();
+    }
+  }
+});
+
+test("RPG keeps existing data available and separates plan steps from check-ins", async ({page})=>{
+  let level=3;
+  await page.route("**/api/daily-state?*", async route=>{
+    const response=await route.fetch();
+    const json=await response.json();
+    json.progress.level=level;
+    json.progress.total=json.progress.thresholds[level-1];
+    await route.fulfill({response,json});
+  });
+  await page.goto("/?profile=month#surveys");
+  await button(page,"Выгорание · BAT-12").click();
+  await expect(page.getByText(/История BAT-12/)).toBeVisible();
+  await button(page,"Дневник").click();
+  await expect(page.locator(".journal-item").first()).toBeVisible();
+  await expect(button(page,"Неделя")).toHaveCount(0);
+  for(level of [3,11,13]){
+    await page.goto("/?profile=recovery&step="+level+"#plan");
+    await expect(page.locator(".plan .steps")).toBeVisible();
+    await expect(button(page,"Отметить состояние")).toHaveCount(level>=13?1:0);
+    await expect(page.locator(".plan .adjustment")).toHaveCount(level>=13?1:0);
+  }
 });

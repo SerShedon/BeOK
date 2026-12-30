@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { button, journalFlow } from "./helpers.mjs";
 
 test("Keycloak login, protected journal and reload", async ({ page }) => {
+  test.setTimeout(120000);
   await page.goto("/");
 
   await page.waitForURL("http://127.0.0.1:18080/realms/beok/**");
@@ -15,12 +16,19 @@ test("Keycloak login, protected journal and reload", async ({ page }) => {
   await button(view,"15+ тыс.").click();
   await button(view,"Показать бафы и дебафы").click();
   await button(view.locator(".quest").first(),"Готово").click();
-  await button(view,"＋ Добавить цель").click();
-  await view.getByLabel("Что сделать?").fill("Завершить проект");
-  await view.getByLabel("Подарок себе").fill("Кино");
-  await view.getByLabel("Срок").selectOption("3");
-  await button(view,"Сохранить цель · +200 XP").click();
-  await button(view,"✓ Выполнить · +200 XP").click();
+  // Earn access through actual HTTP writes and the UI, including the weekly unlock.
+  for (let i=0; i<33; i++) {
+    const weekly=i>=28;
+    const xp=weekly?30:10;
+    await button(view,"＋ Добавить цель").click();
+    await view.getByLabel("Что сделать?").fill("Задача "+i);
+    await view.getByLabel("Подарок себе").fill("Кино");
+    if(weekly) await view.getByLabel("Срок").selectOption("1");
+    await button(view,"Сохранить цель · +"+xp+" XP").click();
+    await button(view,"✓ Выполнить · +"+xp+" XP").click();
+    await button(view,"Подарил себе").click();
+    await expect(button(view,"Подарил себе")).toHaveCount(0);
+  }
   await expect(page.getByRole("button", { name: "＋ Добавить событие", exact: true })).toBeVisible();
   await expect(page.locator(".daily")).toBeVisible();
   await journalFlow(page);

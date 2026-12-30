@@ -34,7 +34,7 @@ for (const width of [375, 1280]) {
     await page.route("**/api/**", route => {
       const path = new URL(route.request().url()).pathname;
       if (path === "/api/recovery-plan") return route.fulfill({ status: 204 });
-      if (path === "/api/daily-state") return route.fulfill({ json: { current: null, history: [], effects: [], progress:{level:5,total:150,today:0,week:0,quests:[],thresholds:[0,0,20,60,150]} } });
+      if (path === "/api/daily-state") return route.fulfill({ json: { current: null, history: [], effects: [], progress:{level:15,total:2500,today:0,week:0,quests:[],thresholds:[0,0,20,60,120,200,300,450,600,800,1000,1300,1600,2000,2500]} } });
       return route.fulfill({ json: path === "/api/energy-insights" ? insights : [] });
     });
     await openProfile(page, "month");
@@ -63,7 +63,7 @@ for (const width of [375, 1280]) {
       if (path !== "/api/daily-state") return route.fulfill({ json: path === "/api/energy-insights" ? insights : [] });
       const current = req.method() === "POST" ? { ...req.postDataJSON(), revision: 1, experience: 10 } : null;
       return route.fulfill({ json: { day: "2026-12-24", current, recentWalk: null, yesterday: false,
-        progress: { level: 5, week:10, total: current ? 10 : 0, today: current ? 10 : 0, thresholds:[0,0,20,60,150], quests:[] },
+        progress: { level: 15, week:current ? 10 : 0, total: current ? 2510 : 2500, today: current ? 10 : 0, thresholds:[0,0,20,60,120,200,300,450,600,800,1000,1300,1600,2000,2500], quests:[] },
         effects: current ? ["steps", "screen"] : [], history: [] } });
     });
     await page.goto("/");
