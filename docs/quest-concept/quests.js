@@ -65,13 +65,13 @@ function edit(task) {
   },task ? "Сохранить" : "Создать квест");
   const title = field(body,"Что сделать?",task?.title || "");
   title.placeholder = "Прочитать пять страниц";
-  const period = field(body,"На какой срок?",task?.period ?? 0,horizons);
+  const period = field(body,"На какой срок?",task?.period ?? 0,journey ? horizons.map((h,i)=>h+" · "+rewards[i]+" XP") : horizons);
   const due = field(body,"Сделать до",task?.due || iso(day),"date");
   period.onchange = ()=>due.value = deadline(+period.value);
   const gift = field(body,"Чем себя порадовать?",task?.gift || "");
   gift.placeholder = "Полчаса с любимой игрой";
   gift.disabled = !!task?.received;
-  node(body,"small",journey ? "За выполнение +10 XP. Подарок можно получить позже." : "За личный квест ты получишь свой подарок. Опыт дают квесты дня.");
+  node(body,"small",journey ? "Опыт зависит от срока. Подарок можно получить позже." : "За личный квест ты получишь свой подарок. Опыт дают квесты дня.");
   if (task) button(body,"Отменить квест",()=>{task.cancelled=true;task.repeat=[];dialog.close();render()},"link");
   title.focus();
 }
@@ -141,12 +141,12 @@ function render() {
     node(card,"b",t.title);
     node(card,"p","✦ "+t.gift,"gold");
     const row = node(card,"div","","row");
-    button(row,journey ? "✓ Выполнить · +10 XP" : "Готово",()=>{
+    button(row,journey ? "✓ Выполнить · +"+rewards[t.period]+" XP" : "Готово",()=>{
       t.finished=iso(day);
       t.remind=iso(day);
       render();
       if (!t.received) {
-        const body = dialog.open ? $("body") : modal(journey ? "Получилось! +10 XP" : "Получилось!");
+        const body = dialog.open ? $("body") : modal(journey ? "Получилось! +"+rewards[t.period]+" XP" : "Получилось!");
         giftCard(body,t);
       }
     },"primary");

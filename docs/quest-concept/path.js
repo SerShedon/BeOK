@@ -7,8 +7,9 @@ const stages = [
   ["Наблюдатель", "Дневник и неделя", 150]
 ];
 const days = [];
+const rewards = [10,30,80,200];
 function personalXP(date) {
-  return journey ? tasks.filter(t=>t.finished===date).length*10 : 0;
+  return journey ? tasks.filter(t=>t.finished===date).reduce((sum,t)=>sum+rewards[t.period],0) : 0;
 }
 const journal = [];
 let mood, energy, assessed = false, surveyed = false;
@@ -123,7 +124,7 @@ function initPath() {
   $("change").onclick=()=>{surveyed=false;render()};
   $("fast").onclick=()=>{
     // Simulate earlier days without changing the user's current quest marks.
-    let missing=stages[rank+1][2]-past-done.size*10-tasks.filter(t=>t.finished).length*10;
+    let missing=stages[rank+1][2]-past-done.size*10-tasks.filter(t=>t.finished).reduce((sum,t)=>sum+rewards[t.period],0);
     while (missing>0) {
       const xp=Math.min(30,missing);
       missing-=xp;
