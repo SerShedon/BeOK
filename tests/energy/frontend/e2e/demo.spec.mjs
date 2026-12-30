@@ -6,8 +6,24 @@ test("empty week → journal → reload → delete", async ({ page }) => {
   await openProfile(page, "unlocked");
   await button(page, "Неделя").click();
   await expect(page.getByText("За эти семь дней записей пока нет")).toBeVisible();
+  await expect(page.locator(".effect-day")).toHaveCount(7);
   await journalFlow(page);
 });
+
+for (const width of [375, 1280]) {
+  test("weekly effects at " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 812 });
+    await openProfile(page, "start");
+    await button(page, "Неделя").click();
+    const days = page.locator(".effect-day");
+    await expect(days).toHaveCount(7);
+    await expect(days.nth(1)).toContainText("+ Дальний путь");
+    await expect(days.nth(1)).toContainText("− Лимит экрана");
+    await expect(days.last()).toContainText("Нет отметки");
+    expect(await page.locator(".effect-week").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect((await new AxeBuilder({ page }).include(".effect-week").analyze()).violations).toEqual([]);
+  });
+}
 
 test("create a plan and reduce load after check-in", async ({ page }) => {
   await openProfile(page, "start");

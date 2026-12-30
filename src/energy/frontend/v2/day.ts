@@ -50,6 +50,7 @@ export interface Daily {
   recentWalk: boolean | null;
   yesterday: boolean;
   effects: string[];
+  effectWeek: { day: string; effects: string[] | null }[];
   history: Pick<Entry, "day" | "mood" | "energy" | "experience" | Metric | `${Metric}Plus`>[];
 }
 

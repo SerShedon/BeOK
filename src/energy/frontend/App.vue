@@ -66,6 +66,7 @@
         </section>
         <WeekComparison v-if="energy.insights.comparison" :insights="energy.insights" />
       </template>
+      <EffectWeek v-if="daily.data?.effectWeek?.length" :days="daily.data.effectWeek" />
     </template>
     <AssessmentView v-else-if="active === 'Опросы'" :show-map="level>=10" :show-bat="level>=14 || !!savedSections?.bat" />
     <template v-else-if="active === 'План' && !loading && !recovery.error">
@@ -123,6 +124,7 @@ import type { EnergyEvent, RecoveryPlan } from "./api/types";
 import EventForm from "./components/EventForm.vue";
 import JournalList from "./components/JournalList.vue";
 import InsightsSection from "./components/InsightsSection.vue";
+import EffectWeek from "./v2/EffectWeek.vue";
 import WeekComparison from "./components/WeekComparison.vue";
 import RecoveryPlanForm from "./components/RecoveryPlanForm.vue";
 import RecoveryHistory from "./components/RecoveryHistory.vue";
