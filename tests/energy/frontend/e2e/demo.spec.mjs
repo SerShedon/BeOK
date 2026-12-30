@@ -518,6 +518,49 @@ test("history filters include older entries and reset on mobile", async ({ page 
   await expect(rows).toHaveCount(5);
 });
 
+for (const width of [375, 1280]) {
+  test("daily quest visibility is local to a profile at " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 812 });
+    const writes = [];
+    await page.route("**/api/daily-state?*", route => {
+      if (route.request().method() !== "GET") writes.push(route.request().method());
+      return route.fulfill({ json: {
+        day: "2026-12-24", current: { mood: 4, energy: 3, experience: 10, walk: false, music: true,
+          steps: 1000, goal: 7000, screen: null, sleep: null, updatedAt: "2026-12-24T08:00:00Z" },
+        progress: { level: 2, today: 10, total: 10, week: 10, thresholds: [0, 0, 20], quests: [] },
+        history: [], effects: ["indoors", "music"], recentWalk: false,
+      } });
+    });
+    await openProfile(page, "start");
+    const view = page.locator(".daily");
+    const rows = view.locator(".quest");
+    await expect(rows).toHaveCount(6);
+    await button(view, "Настроить квесты").click();
+    const checks = view.getByRole("checkbox");
+    await expect(checks).toHaveCount(6);
+    for (const item of await checks.all()) await item.uncheck();
+    await expect(rows).toHaveCount(0);
+    await expect(view.getByText("Без прогулки")).toBeVisible();
+    await expect(view.getByText("10 / 60 XP")).toBeVisible();
+    expect(await view.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect((await new AxeBuilder({ page }).include(".quest-options").analyze()).violations).toEqual([]);
+    await page.reload();
+    await expect(button(view, "Показать все квесты")).toBeVisible();
+    await openProfile(page, "month");
+    await expect(rows).toHaveCount(6);
+    await openProfile(page, "start");
+    await button(view, "Показать все квесты").click();
+    await expect(rows).toHaveCount(6);
+    await expect(rows.filter({ hasText: "Музыка" })).toContainText("Отменить");
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error("blocked"); }; });
+    await button(view, "Настроить квесты").click();
+    await checks.first().uncheck();
+    await expect(rows).toHaveCount(5);
+    await expect(view.getByText(/Браузер не сохранил/)).toBeVisible();
+    expect(writes).toEqual([]);
+  });
+}
+
 for (const [width, profile] of [[375, "empty"], [1280, "month"]]) {
   test("RPG restores journal and daily answers at " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 });

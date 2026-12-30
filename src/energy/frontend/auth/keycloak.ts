@@ -67,7 +67,11 @@ export async function getAccessToken(forceRefresh = false): Promise<string | nul
 }
 
 export function assessmentDraftKey(): string | null {
-  const prefix = "beok:assessment:v1:";
+  return profileStorageKey("assessment:v1");
+}
+
+export function profileStorageKey(name: string): string | null {
+  const prefix = "beok:" + name + ":";
   if (import.meta.env.MODE === "demo") {
     return prefix + "demo:" + (new URLSearchParams(location.search).get("profile") || "empty");
   }

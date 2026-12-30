@@ -71,12 +71,7 @@
         <PersonalQuests v-if="progress && level>=3" :key="data.day" :progress="progress" :day="data.day" :busy="busy"/>
         <div class="row"><h2>Квесты дня</h2><strong>{{ current.experience }} / 60 XP</strong></div>
         <progress :value="current.experience" max="60" aria-label="Опыт за день"></progress>
-        <div v-for="[key,title] in quests" :key="key" class="quest">
-          <div><b>{{ title }}</b><small>{{ key==='walk' && current.walk && !data.recentWalk ? "Баф истёк · опыт сохранён" : "+10 XP" }}</small></div>
-          <button class="link" :disabled="busy" @click="toggle(key)">{{ completed(key) ? "Отменить" : "Готово" }}</button>
-        </div>
-        <div class="quest"><div><b>{{ measurement("steps",current.steps,current.stepsPlus) }} / {{ current.goal }}</b>
-          <small>Дальний путь · +10 XP</small></div><button class="link" :disabled="busy" @click="edit">Ввести шаги</button></div>
+        <DailyQuests :current="current" :recent-walk="data.recentWalk" @edit="edit" />
       </template>
       <DailyHistory v-if="level>1" :history="data.history" :moods="moods" />
     </template>
@@ -91,7 +86,7 @@ import DailyHistory from "./DailyHistory.vue";
 import Spirit from "./Spirit.vue";
 import QuickScale from "./QuickScale.vue";
 import Effects from "./Effects.vue";
-import { measurement } from "./day";
+import DailyQuests from "./DailyQuests.vue";
 import { useDailyStore } from "../stores/daily";
 import { storeToRefs } from "pinia";
 import "./daily.css";
@@ -101,10 +96,9 @@ const props = defineProps<{ today: Date }>();
 const moods = ["Нет оценки","Тяжело","Грустно","Спокойно","Хорошо","Отлично"];
 const questions = [["rest","Вы выспались?"],["alcohol","Сегодня употребляли алкоголь?"],["walk","Гуляли за последние 4 часа?"],["stretch","Сегодня уже разминались?"]] as const;
 const answers = [[true,"Да"],[false,"Нет"],[null,"Пропустить"]] as const;
-const quests = [["walk","Прогулка"],["stretch","Разминка"],["workout","Тренировка"],["music","Музыка"],["talk","Разговор"]] as const;
 const store = useDailyStore();
 const { data, current, draft, editing, walkEdited, busy, error } = storeToRefs(store);
-const { load, reset, save, rate, toggle, completed } = store;
+const { load, reset, save, rate } = store;
 const panel = ref<HTMLElement>();
 const faces = [
   ["#a6baff","M9 13Q12 13 15 10 M21 10Q24 13 27 13 M12 16v1 M24 16v1 M11 26Q18 18 25 26"],

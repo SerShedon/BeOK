@@ -79,5 +79,8 @@ for (const width of [375, 1280]) {
     await button(view, "Показать бафы и дебафы").click();
     await expect(view.getByText("Лимит экрана")).toBeVisible();
     await expect(view).toHaveScreenshot("effects-" + width + ".png");
+    await button(view, "Настроить квесты").click();
+    await view.getByRole("checkbox", { name: "Тренировка" }).uncheck();
+    await expect(view.locator(".quest-options")).toHaveScreenshot("quest-options-" + width + ".png");
   });
 }
