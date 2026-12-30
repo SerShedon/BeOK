@@ -26,7 +26,8 @@ public sealed partial class DailyStateService
             db.EnergyEvents.Any(x => x.OwnerId == u.Id),
             db.RecoveryPlans.Any(x => x.OwnerId == u.Id),
             db.Set<Assessment>().Any(x => x.OwnerId == u.Id),
-            db.Set<Bat12Assessment>().Any(x => x.OwnerId == u.Id))).SingleAsync(token);
+            db.Set<Bat12Assessment>().Any(x => x.OwnerId == u.Id),
+            db.RecoveryCheckIns.Any(x => x.OwnerId == u.Id))).SingleAsync(token);
         return new(owner.ProgressRevision, level, Since(day), total, Since(day.AddDays(-6)),
             Progression.Thresholds, Progression.Rewards, Progression.PeriodLevels, saved,
             quests.Select(x => new QuestView(x.Id, x.Title, x.Gift, x.Period, x.Due, x.Pinned,

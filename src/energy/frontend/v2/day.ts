@@ -36,7 +36,7 @@ export interface PersonalQuest {
 export interface Progress {
   level:number; today:number; total:number; week:number; revision:number;
   periodLevels:number[];
-  saved:{diary:boolean;plans:boolean;weekly:boolean;bat:boolean};
+  saved:{diary:boolean;plans:boolean;weekly:boolean;bat:boolean;checkIns:boolean};
   rewards:number[]; thresholds:number[]; quests:PersonalQuest[];
 }
 export interface Command {

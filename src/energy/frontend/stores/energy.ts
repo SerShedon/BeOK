@@ -17,9 +17,11 @@ export const useEnergyStore = defineStore("energy", () => {
 
   let revision = 0;
 
-  async function refreshEnergy(): Promise<void> {
+  let insightsEnabled = true;
+  async function refreshEnergy(includeInsights = insightsEnabled): Promise<void> {
+    insightsEnabled = includeInsights;
     const current = ++revision;
-    const [journal, summary] = await Promise.allSettled([loadEnergyEvents(), loadInsights()]);
+    const [journal, summary] = await Promise.allSettled([loadEnergyEvents(), includeInsights ? loadInsights() : null]);
     if (current !== revision) return;
     if (journal.status === "fulfilled") events.value = journal.value;
     if (summary.status === "fulfilled") insights.value = summary.value;

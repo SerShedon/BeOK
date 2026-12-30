@@ -781,3 +781,32 @@ test("RPG keeps existing data available and separates plan steps from check-ins"
     await expect(page.locator(".plan .adjustment")).toHaveCount(level>=13?1:0);
   }
 });
+
+test("locked sections never request data or show their outage", async ({ page }) => {
+  let level=1;
+  const calls=[];
+  await page.route("**/api/**",async route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path==="/api/daily-state"){
+      const response=await route.fetch();
+      const json=await response.json();
+      json.progress.level=level;
+      json.progress.saved={};
+      json.current=null;
+      json.history=[];
+      return route.fulfill({response,json});
+    }
+    calls.push(path);
+    return route.fulfill({status:503});
+  });
+  for(level of [1,6,8,11,13]){
+    calls.length=0;
+    await page.goto("/?profile=unlocked&locked="+level);
+    await expect(page.locator(".level strong")).toContainText("Уровень "+level+" ·");
+    const expected=["energy-events","energy-insights","recovery-plan","recovery-checkins"]
+      .filter((_,i)=>level>=[6,8,11,13][i]).map(x=>"/api/"+x);
+    await expect.poll(()=>calls.slice().sort()).toEqual(expected.sort());
+    if(level===1)await expect(page.getByRole("alert")).toHaveCount(0);
+    else await expect(page.getByRole("alert").first()).toBeVisible();
+  }
+});

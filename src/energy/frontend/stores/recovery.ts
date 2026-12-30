@@ -15,10 +15,10 @@ export const useRecoveryStore = defineStore("recovery", () => {
 
   let revision = 0;
 
-  async function refreshRecovery(): Promise<void> {
+  async function refreshRecovery(includeCheckIns = true): Promise<void> {
     const current = ++revision;
     try {
-      const [loadedPlan, loadedCheckIns] = await Promise.all([loadRecoveryPlan(), loadCheckIns()]);
+      const [loadedPlan, loadedCheckIns] = await Promise.all([loadRecoveryPlan(), includeCheckIns ? loadCheckIns() : []]);
       if (current !== revision) return;
       plan.value = loadedPlan;
       checkIns.value = loadedCheckIns;

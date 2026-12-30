@@ -19,10 +19,10 @@
       <small v-if="!journalDay">{{ active === 'Неделя' ? period : formatDate(today, { weekday: "short", month: "long" }) }}</small>
     </div>
     <p v-if="authError" role="alert">{{ authError }}</p>
-    <p v-if="energy.error && active !== 'План' && active !== 'Опросы'" role="alert">
+    <p v-if="canDiary && energy.error && active !== 'План' && active !== 'Опросы'" role="alert">
       {{ energy.error }} <button @click="energy.refreshEnergy()">Повторить загрузку</button>
     </p>
-    <p v-if="recovery.error && (isToday || active === 'План')" role="alert">
+    <p v-if="canPlan && recovery.error && (isToday || active === 'План')" role="alert">
       {{ recovery.error }} <button @click="reloadPlan">Повторить загрузку</button>
     </p>
     <p role="status" class="notice">{{ notice }}</p>
@@ -155,10 +155,12 @@ const savedSections = computed(() => daily.data?.progress?.saved);
 const canDiary = computed(() => level.value >= 6 || !!savedSections.value?.diary);
 const canPlan = computed(() => level.value >= 11 || !!savedSections.value?.plans);
 const canLoad = computed(() => level.value >= 13);
+const canReadCheckIns = computed(() => canLoad.value || !!savedSections.value?.checkIns);
+const canWeek = computed(() => level.value >= 8);
 const available = computed(() => pages.filter(page => ({
   "Сегодня": true,
   "Дневник": canDiary.value,
-  "Неделя": level.value >= 8,
+  "Неделя": canWeek.value,
   "План": canPlan.value,
   "Опросы": level.value >= 9 || !!savedSections.value?.weekly || !!savedSections.value?.bat,
 })[page]));
@@ -215,7 +217,7 @@ async function finish() {
   try {
     await finishPlan(sourcePlan.value.id);
     saved("План завершён и сохранён в истории");
-    await recovery.refreshRecovery();
+    await recovery.refreshRecovery(canReadCheckIns.value);
   } catch (e) { finishError.value = (e as Error).message; }
   finally { finishing.value = false; }
 }
@@ -243,24 +245,30 @@ function saved(message: string) {
 async function reloadPlan() {
   loading.value = true;
   try {
-    await recovery.refreshRecovery();
+    await recovery.refreshRecovery(canReadCheckIns.value);
   } finally {
     loading.value = false;
   }
 }
 
 let timer: number;
+watch([canPlan, canReadCheckIns], ([open]) => {
+  if (open) void reloadPlan();
+}, { immediate: true });
+watch([canDiary, canWeek], ([open, week]) => {
+  if (!open) return;
+  void energy.refreshEnergy(week).finally(() => { loadingEnergy.value = false; });
+}, { immediate: true });
+
 onMounted(() => {
-  void reloadPlan();
-  void energy.refreshEnergy().finally(() => { loadingEnergy.value = false; });
   timer = window.setInterval(refreshDate, 30000);
   document.addEventListener("visibilitychange", refreshDate);
 });
 function refreshDate() {
   const now = new Date();
   if (today.value.toDateString() !== now.toDateString()) {
-    void recovery.refreshRecovery();
-    void energy.refreshEnergy();
+    if (canPlan.value) void recovery.refreshRecovery(canReadCheckIns.value);
+    if (canDiary.value) void energy.refreshEnergy(canWeek.value);
   }
   today.value = now;
 }
