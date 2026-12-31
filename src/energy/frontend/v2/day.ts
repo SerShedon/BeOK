@@ -87,3 +87,5 @@ export function requestQuest(data:Daily, command:Command) {
     method:"POST", body:JSON.stringify({...command, day:data.day, revision:data.progress.revision}),
   });
 }
+
+export const moods = ["Нет оценки","Тяжело","Грустно","Спокойно","Хорошо","Отлично"];

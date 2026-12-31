@@ -1143,6 +1143,8 @@ for(const width of [320,375,946,1280]){
 
 test("week shows local dates, a missing day, and explicit event mood",async({page})=>{
   await openProfile(page,"month");
+  const history=page.locator(".state-history");
+  await expect(history).toHaveCount(0);
   await button(page,"Дневник").click();
   await button(page,"＋ Добавить событие").click();
   const form=page.getByRole("dialog");
@@ -1152,6 +1154,10 @@ test("week shows local dates, a missing day, and explicit event mood",async({pag
   await button(form,"Сохранить событие").click();
   await expect(form).toBeHidden();
   await button(page,"Аналитика").click();
+  await history.locator("summary").click();
+  await expect(history.locator("article")).toHaveCount(7);
+  await button(history,"Показать ещё").click();
+  await expect(history.locator("article")).toHaveCount(14);
   const chart=page.locator(".trends");
   await expect(chart.locator("svg")).toHaveCount(2);
   await button(chart,"30 дней").click();

@@ -55,6 +55,7 @@
     </template>
     <template v-else-if="active === 'Аналитика'">
       <StateTrends v-if="daily.data?.day" :data="daily.data" />
+      <DailyHistory v-if="daily.data" :history="daily.data.history" />
       <p v-if="loadingEnergy" role="status">Загружаем обзор…</p>
       <template v-else-if="energy.insights">
         <template v-if="energy.insights.summary.drainerCount || energy.insights.summary.restorerCount">
@@ -125,6 +126,7 @@ import type { EnergyEvent, RecoveryPlan } from "./api/types";
 import EventForm from "./components/EventForm.vue";
 import JournalList from "./components/JournalList.vue";
 import InsightsSection from "./components/InsightsSection.vue";
+import DailyHistory from "./v2/DailyHistory.vue";
 import StateTrends from "./v2/StateTrends.vue";
 import EffectWeek from "./v2/EffectWeek.vue";
 import WeekComparison from "./components/WeekComparison.vue";
