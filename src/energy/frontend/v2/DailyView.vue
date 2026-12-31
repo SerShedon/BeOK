@@ -68,11 +68,12 @@
       <template v-else-if="current && level>1">
         <Effects :data="data" />
         <button class="link" :disabled="busy" @click="edit">Изменить данные дня</button>
-        <PersonalQuests v-if="progress && level>=3" :key="data.day" :progress="progress" :day="data.day" :busy="busy"/>
+        <PersonalQuests ref="personal" v-if="progress && level>=3" :key="data.day" :progress="progress" :day="data.day" :busy="busy"/>
         <div class="row"><h2>Квесты дня</h2><strong>{{ current.experience }} / 60 XP</strong></div>
         <progress :value="current.experience" max="60" aria-label="Опыт за день"></progress>
         <DailyQuests :current="current" :recent-walk="data.recentWalk" @edit="edit" />
       </template>
+      <LifeDirection v-if="visible" :can-transfer="!!personal && !personal.form && !busy" @step="personal?.startExperiment($event)" />
       <DailyHistory v-if="level>1" :history="data.history" :moods="moods" />
     </template>
     <div v-if="error" role="alert">{{ error }} <button class="link" :disabled="busy" @click="load">Загрузить заново</button></div>
@@ -80,6 +81,7 @@
 </template>
 
 <script setup lang="ts">
+import LifeDirection from "./LifeDirection.vue";
 import PersonalQuests from "./PersonalQuests.vue";
 import { computed, ref, watch, onMounted, nextTick } from "vue";
 import DailyHistory from "./DailyHistory.vue";
@@ -92,7 +94,8 @@ import { storeToRefs } from "pinia";
 import "./daily.css";
 
 const time = (value: string) => new Date(value).toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"});
-const props = defineProps<{ today: Date }>();
+const props = defineProps<{ today: Date; visible: boolean }>();
+const personal=ref<InstanceType<typeof PersonalQuests>>();
 const moods = ["Нет оценки","Тяжело","Грустно","Спокойно","Хорошо","Отлично"];
 const questions = [["rest","Вы выспались?"],["alcohol","Сегодня употребляли алкоголь?"],["walk","Гуляли за последние 4 часа?"],["stretch","Сегодня уже разминались?"]] as const;
 const answers = [[true,"Да"],[false,"Нет"],[null,"Пропустить"]] as const;
