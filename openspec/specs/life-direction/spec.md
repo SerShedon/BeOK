@@ -1,7 +1,7 @@
 # life-direction Specification
 
 ## Purpose
-TBD - created by archiving change explore-life-direction. Update Purpose after archive.
+Помочь человеку понять, какие занятия для него важны, и выбрать небольшой шаг для проверки своего интереса. Человек сам решает, сохранять ли размышления в аккаунте и переносить ли выбранный шаг в цель.
 
 ## Requirements
 
