@@ -256,6 +256,45 @@ namespace BeOk.Energy.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BeOk.Energy.Api.Domain.EventTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Context")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int?>("Effort")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Impact")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
+
+                    b.ToTable("event_templates", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_template_values", " \"Impact\" BETWEEN 1 AND 5 AND (\"Effort\" IS NULL OR \"Effort\" BETWEEN 1 AND 5) ");
+                        });
+                });
+
             modelBuilder.Entity("BeOk.Energy.Api.Domain.PersonalQuest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -291,6 +330,16 @@ namespace BeOk.Energy.Api.Data.Migrations
                     b.Property<bool>("Pinned")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("PlanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PreviousId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Rating")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
                     b.Property<DateTimeOffset?>("ReceivedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -302,6 +351,9 @@ namespace BeOk.Energy.Api.Data.Migrations
 
                     b.Property<Guid?>("SourceId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("StepKey")
+                        .HasColumnType("text");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -443,6 +495,57 @@ namespace BeOk.Energy.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BeOk.Energy.Api.Domain.Reflection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("Energy")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Interest")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Meaning")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Moment")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Step")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Wish")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "CreatedAt");
+
+                    b.ToTable("reflections", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_reflection_scores", " \"Interest\" BETWEEN 1 AND 5 AND \"Meaning\" BETWEEN 1 AND 5 AND \"Energy\" BETWEEN 1 AND 5 ");
+                        });
+                });
+
             modelBuilder.Entity("BeOk.Energy.Api.Domain.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -464,6 +567,9 @@ namespace BeOk.Energy.Api.Data.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("integer");
 
+                    b.Property<int>("RestDays")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -474,7 +580,10 @@ namespace BeOk.Energy.Api.Data.Migrations
                     b.HasIndex("ExternalId")
                         .IsUnique();
 
-                    b.ToTable("users", (string)null);
+                    b.ToTable("users", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_user_rest", " \"RestDays\" BETWEEN 0 AND 127 ");
+                        });
                 });
 
             modelBuilder.Entity("BeOk.Energy.Api.Domain.ActionFeedback", b =>
@@ -522,6 +631,15 @@ namespace BeOk.Energy.Api.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("BeOk.Energy.Api.Domain.EventTemplate", b =>
+                {
+                    b.HasOne("BeOk.Energy.Api.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("BeOk.Energy.Api.Domain.PersonalQuest", b =>
                 {
                     b.HasOne("BeOk.Energy.Api.Domain.User", null)
@@ -549,6 +667,15 @@ namespace BeOk.Energy.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("BeOk.Energy.Api.Domain.RecoveryPlan", b =>
+                {
+                    b.HasOne("BeOk.Energy.Api.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BeOk.Energy.Api.Domain.Reflection", b =>
                 {
                     b.HasOne("BeOk.Energy.Api.Domain.User", null)
                         .WithMany()

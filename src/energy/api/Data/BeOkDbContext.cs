@@ -25,10 +25,28 @@ public sealed class BeOkDbContext(DbContextOptions<BeOkDbContext> options) : DbC
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<User>().Property(x => x.ProgressRevision).IsConcurrencyToken();
+        var reflection = modelBuilder.Entity<Reflection>();
+        reflection.ToTable("reflections", t => t.HasCheckConstraint("ck_reflection_scores",
+            """ "Interest" BETWEEN 1 AND 5 AND "Meaning" BETWEEN 1 AND 5 AND "Energy" BETWEEN 1 AND 5 """));
+        reflection.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Cascade);
+        reflection.HasIndex(x => new { x.OwnerId, x.CreatedAt });
+        reflection.Property(x => x.Moment).HasMaxLength(2000);
+        reflection.Property(x => x.Wish).HasMaxLength(2000);
+        reflection.Property(x => x.Notes).HasMaxLength(2000);
+        reflection.Property(x => x.Step).HasMaxLength(120);
+
+        var template = modelBuilder.Entity<EventTemplate>();
+        template.ToTable("event_templates", t => t.HasCheckConstraint("ck_template_values",
+            """ "Impact" BETWEEN 1 AND 5 AND ("Effort" IS NULL OR "Effort" BETWEEN 1 AND 5) """));
+        template.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Cascade);
+        template.Property(x => x.Type).HasMaxLength(500);
+        template.Property(x => x.Context).HasMaxLength(500);
+        modelBuilder.Entity<User>().ToTable(t => t.HasCheckConstraint("ck_user_rest", """ "RestDays" BETWEEN 0 AND 127 """));
         var quest = modelBuilder.Entity<PersonalQuest>();
         quest.ToTable("personal_quests", t => t.HasCheckConstraint("ck_quest_period", """ "Period" BETWEEN 0 AND 3 """));
         quest.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Cascade);
         quest.HasIndex(x => new { x.OwnerId, x.SourceId, x.Occurrence }).IsUnique();
+        quest.Property(x => x.Rating).HasMaxLength(12);
         quest.Property(x => x.Title).HasMaxLength(120);
         quest.Property(x => x.Gift).HasMaxLength(120);
 

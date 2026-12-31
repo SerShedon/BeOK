@@ -10,6 +10,10 @@ public sealed class PersonalQuest
     public DateOnly Due { get; set; }
     public bool Pinned { get; set; }
     public int RepeatMask { get; set; }
+    public Guid? PlanId { get; set; }
+    public string? StepKey { get; set; }
+    public Guid? PreviousId { get; set; }
+    public string? Rating { get; set; }
     public Guid? SourceId { get; set; }
     public DateOnly? Occurrence { get; set; }
     public bool Cancelled { get; set; }

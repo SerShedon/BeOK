@@ -10,6 +10,7 @@ public sealed class User
     /// </summary>
     public Guid Id { get; set; }
 
+    public int RestDays { get; set; }
     public int HighestLevel { get; set; }
     public int ProgressRevision { get; set; }
 
