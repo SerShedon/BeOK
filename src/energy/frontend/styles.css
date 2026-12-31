@@ -78,6 +78,17 @@ small, time, footer, .range-scale, .action-tag {
   border-radius: 40px;
 }
 .link { color: var(--accent); }
+.journal-heading { flex-wrap: wrap; gap: 12px 20px; }
+.journal-heading .link { min-height: 44px; padding: 10px 14px; border-radius: 12px; background: var(--soft); max-width: 100%; }
+@media (forced-colors: none) {
+  body.expedition #app select {
+    appearance: none;
+    padding-inline-end: 40px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23c2dce6' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+}
 .more { display: block; margin: 14px 0 0 auto; }
 footer { margin: 36px auto; }
 [role="alert"], .form-status:not(:empty) { color: var(--loss); margin-bottom: 12px; }

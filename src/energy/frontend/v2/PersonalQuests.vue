@@ -49,16 +49,16 @@
       <button class="link" @click="change({action:'remind',id:q.id,reminder:null})">Больше не напоминать</button>
     </div>
     <div class="row tabs">
-      <button v-for="(label,i) in tabs" :key="label" :aria-pressed="tab===i" @click="tab=i">{{ label }}</button>
+      <button v-for="(label,i) in tabs" :key="label" :aria-pressed="tab===i" @click="tab=i">{{ label }}<span v-if="i<2"> ({{ i===0 ? active.length : gifts.length }})</span></button>
       <button v-if="progress.level>=5" :aria-pressed="tab===3" @click="tab=3">Расписание</button>
     </div>
-    <details v-if="tab===3" class="rest">
-      <summary>Общие дни отдыха · {{ restLabel }}</summary>
+    <section v-if="tab===3" class="rest">
+      <h3>Общие дни отдыха · {{ restLabel }}</h3>
       <small>С завтрашнего дня в отмеченные дни не появятся новые повторы. Уже созданные дела останутся.</small>
       <RepeatDays :mask="progress.restDays" :disabled="busy" @select="change({action:'rest',repeatMask:$event})" />
-    </details>
+    </section>
     <ActivityHistory v-if="tab===2" :quests="progress.quests" :day="day" :busy="busy" @change="change" />
-    <p v-if="!visible.length"><small>{{ ['Добавьте дело и выберите подарок за него.','Нет ожидающих подарков.','Здесь будут завершённые и отменённые цели.','Повторов пока нет. Добавьте свою активность или включите повтор у цели.'][tab] }}</small></p>
+    <p v-if="tab!==2 && !visible.length"><small>{{ ['Добавьте дело и выберите подарок за него.','Нет ожидающих подарков.','Здесь будут завершённые и отменённые цели.','Повторов пока нет. Добавьте свою активность или включите повтор у цели.'][tab] }}</small></p>
     <article v-for="q in visible" :key="q.id" class="card">
       <b>{{ q.pinned ? "★ " : "" }}{{ q.title }}</b>
       <template v-if="tab===3">
@@ -83,7 +83,7 @@
         <button v-else class="primary-button" @click="change({action:'complete',id:q.id})">✓ Выполнить · +{{ q.reward }} XP</button>
         <button class="link" @click="open(q)">Изменить цель</button>
         <button v-if="progress.level>=4" class="link" @click="change({action:'pin',id:q.id})">{{ q.pinned?'Открепить':'Закрепить' }}</button>
-        <button class="link" @click="change({action:'cancel',id:q.id})">Отменить цель</button>
+        <button class="link" :disabled="busy" @click="askCancel(q)">Отменить цель</button>
       </template>
       <details v-if="!q.previousId && (progress.level>=5 || q.repeatMask) && !q.cancelled && (!q.completedAt || q.repeatMask)">
         <summary>Повторять по дням · {{ q.repeatMask?'включено':'выкл.' }}</summary>
@@ -93,6 +93,18 @@
       </details>
       </template>
     </article>
+    <dialog ref="confirm" aria-labelledby="cancel-title" aria-describedby="cancel-name"
+      @cancel="busy && $event.preventDefault()">
+      <h2 id="cancel-title">Отменить цель?</h2>
+      <p id="cancel-name">«{{ cancelling?.title }}»</p>
+      <p>Цель останется в истории. Вернуть её в работу будет нельзя.</p>
+      <p v-if="cancelling?.repeatMask">Повторы этой цели прекратятся.</p>
+      <p v-if="cancelError" role="alert">{{ cancelError }}</p>
+      <div class="row">
+        <button autofocus :disabled="busy" @click="confirm?.close()">Оставить цель</button>
+        <button class="danger" :disabled="busy" @click="cancelGoal">Подтвердить отмену</button>
+      </div>
+    </dialog>
   </section>
 </template>
 <script setup lang="ts">
@@ -125,8 +137,27 @@ const tab=ref(0), later=ref(""), reminder=ref("");
 const form=ref<Pick<PersonalQuest,"title"|"period"|"due"|"gift"> & Partial<PersonalQuest> | null>(null);
 const originalPeriod=computed(()=>props.progress.quests.find(q=>q.id===form.value?.id)?.period);
 const due=computed(()=>tab.value===0 ? props.progress.quests.filter(q=>q.completedAt&&!q.receivedAt&&q.reminder&&q.reminder<=props.day):[]);
-const visible=computed(()=>props.progress.quests.filter(q=>tab.value===3 ? !q.cancelled && q.repeatMask>0 : tab.value===0 ? !q.cancelled&&!q.completedAt :
-  tab.value===1 ? q.completedAt&&!q.receivedAt : q.cancelled||q.completedAt||q.receivedAt));
+const active=computed(()=>props.progress.quests.filter(q=>!q.cancelled&&!q.completedAt));
+const gifts=computed(()=>props.progress.quests.filter(q=>q.completedAt&&!q.receivedAt));
+const visible=computed(()=>tab.value===0 ? active.value : tab.value===1 ? gifts.value :
+  tab.value===3 ? props.progress.quests.filter(q=>!q.cancelled&&q.repeatMask>0) : []);
+const confirm=ref<HTMLDialogElement>(), cancelling=ref<PersonalQuest>(), cancelError=ref("");
+async function askCancel(q:PersonalQuest){
+  cancelling.value=q;
+  cancelError.value="";
+  await nextTick();
+  confirm.value?.showModal();
+}
+async function cancelGoal(){
+  if(props.busy || !cancelling.value)return;
+  const id=cancelling.value.id;
+  await change({action:"cancel",id});
+  cancelError.value=store.error;
+  if(!cancelError.value){
+    if(form.value?.id===id) form.value=null;
+    confirm.value?.close();
+  }
+}
 const date=(s:string)=>s.length===10?s.split("-").reverse().join("."):new Date(s).toLocaleDateString("ru-RU");
 function deadline(period:number,offset=0){
   const d=new Date(props.day+"T00:00:00Z");
@@ -174,7 +205,12 @@ function save(){
 </script>
 <style scoped>
 .personal{margin:18px 0;padding:16px;background:#102632;border:1px solid #41616c;border-radius:20px}
-.rest{margin:14px 0;overflow-wrap:anywhere}
+.rest{margin:20px 0;overflow-wrap:anywhere}
+dialog p{margin:14px 0;overflow-wrap:anywhere}
+dialog .row{flex-wrap:wrap;gap:12px;margin-top:22px}
+.danger{color:#441827;background:#ffb5a9}
+.tabs{margin:12px 0 18px}
+.tabs button{overflow-wrap:anywhere}
 .card{padding:14px 0;border-top:1px solid #41616c;margin-top:12px;overflow-wrap:anywhere}
 .card p,.card>b{color:#ffde92}
 .tabs { flex-wrap:wrap; justify-content:flex-start; gap:4px; }
