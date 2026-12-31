@@ -22,11 +22,11 @@
     <div class="insights-grid">
       <article class="insight-panel">
         <h3><span class="drainer dot"></span>Что забирает силы</h3>
-        <MetricList :items="insights.drainers" kind="drainer" />
+        <MetricList @factor="emit('factor', $event)" :items="insights.drainers" kind="drainer" />
       </article>
       <article class="insight-panel">
         <h3><span class="dot"></span>Что даёт силы</h3>
-        <MetricList :items="insights.restorers" kind="restorer" :quick-wins="insights.quickWins" />
+        <MetricList @factor="emit('factor', $event)" :items="insights.restorers" kind="restorer" :quick-wins="insights.quickWins" />
       </article>
     </div>
   </section>
@@ -41,7 +41,7 @@ import MetricList from "./MetricList.vue";
 import PeriodSummary from "./PeriodSummary.vue";
 import type { EnergyInsights } from "../api/types";
 
-const emit = defineEmits<{ day: [date: string] }>();
+const emit = defineEmits<{ day: [date: string]; factor: [ids:string[]] }>();
 const props = defineProps<{ insights: EnergyInsights }>();
 const primary = computed(() => props.insights.actions[0]);
 </script>

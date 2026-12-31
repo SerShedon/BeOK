@@ -27,7 +27,7 @@
     </p>
     <p role="status" class="notice">{{ notice }}</p>
 
-    <DailyView v-show="isToday" :today="today" />
+    <DailyView v-show="isToday" :visible="isToday" :today="today" />
     <section v-if="canPlan && isToday && !loading && !recovery.error" class="camp">
       <div>
         <small>План восстановления</small>
@@ -50,14 +50,14 @@
         <button class="link" @click="open('event')">＋ Добавить событие</button>
       </div>
       <p v-if="loadingEnergy" role="status">Загружаем записи…</p>
-      <JournalList v-else-if="!energy.error || energy.events.length" :key="active" v-model:local-day="journalDay" @repeat="open('event', $event)" @edit="open('edit', $event)" :today="isToday ? today : undefined" />
+      <JournalList v-else-if="!energy.error || energy.events.length" :key="active" v-model:factor-ids="factorIds" v-model:local-day="journalDay" @repeat="open('event', $event)" @edit="open('edit', $event)" :today="isToday ? today : undefined" />
       <button v-if="isToday" class="link more" @click="navigate('Дневник')">Открыть дневник →</button>
     </template>
     <template v-else-if="active === 'Неделя'">
       <p v-if="loadingEnergy" role="status">Загружаем обзор…</p>
       <template v-else-if="energy.insights">
         <template v-if="energy.insights.summary.drainerCount || energy.insights.summary.restorerCount">
-          <InsightsSection :insights="energy.insights" @day="navigate('Дневник', $event)" />
+          <InsightsSection @factor="navigate('Дневник', '', true, $event)" :insights="energy.insights" @day="navigate('Дневник', $event)" />
         </template>
         <section v-else-if="!energy.error" class="adjustment">
           <h2>За эти семь дней записей пока нет</h2>
@@ -172,7 +172,7 @@ watch(() => daily.data?.progress?.level, (level, previous) => {
 function followRpgLink() {
   if (!daily.data?.progress) return;
   const page = pages[routes.indexOf(location.hash.slice(1))] ?? "Сегодня";
-  navigate(page, history.state?.day ?? "", false);
+  navigate(page, history.state?.day ?? "", false, history.state?.factorIds);
 }
 onMounted(() => {
   followRpgLink();
@@ -195,15 +195,20 @@ const period = computed(() => {
 });
 
 const journalDay = ref("");
-function navigate(page: typeof active.value, day = "", push = true) {
+const factorIds = ref<string[]>([]);
+watch(factorIds, ids => {
+  if (!ids.length && history.state?.factorIds?.length) history.replaceState({day:journalDay.value}, "");
+});
+function navigate(page: typeof active.value, day = "", push = true, ids:string[] = []) {
   if (!available.value.includes(page)) {
     history.replaceState({}, "", "#today");
     page = "Сегодня";
     day = "";
   }
   if (push && (page !== active.value || day !== journalDay.value)) {
-    history.pushState({ day }, "", "#" + routes[pages.indexOf(page)]);
+    history.pushState({ day, factorIds: [...ids] }, "", "#" + routes[pages.indexOf(page)]);
   }
+  factorIds.value = page === "Дневник" ? ids : [];
   journalDay.value = day;
   active.value = page;
   notice.value = "";

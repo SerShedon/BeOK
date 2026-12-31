@@ -9,6 +9,8 @@
         <template v-if="kind === 'restorer'"> · усилия {{ formatNumber(item.averageEffort) }}/5</template>
         <span v-if="quickWins?.some(win => win.type === item.type)" class="easy"> · Легко повторить</span>
       </small>
+      <button v-if="item.eventIds?.length" class="link" :aria-label="'К записям по фактору «' + item.type + '»'"
+        @click="emit('factor', item.eventIds)">К записям <span aria-hidden="true">→</span></button>
     </div>
     <span class="impact"><small>Влияние</small>{{ formatNumber(item.averageImpact) }}/5</span>
   </div>
@@ -24,6 +26,7 @@ import EmptyState from "./EmptyState.vue";
 import type { EnergyPattern, EnergyEventKind } from "../api/types";
 import { formatNumber, pluralizeOccurrences } from "../lib/format";
 
+const emit = defineEmits<{ factor: [ids: string[]] }>();
 const props = defineProps<{ items: EnergyPattern[]; kind: EnergyEventKind; quickWins?: EnergyPattern[] }>();
 const expanded = ref(false);
 const visible = computed(() => expanded.value ? props.items : props.items.slice(0, 3));

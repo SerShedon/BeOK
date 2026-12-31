@@ -1,5 +1,6 @@
 <template>
   <div>
+    <EventTemplates v-if="!editing" :key="version" @apply="applyTemplate" />
     <div class="segmented-control" role="group" aria-label="Тип события">
       <button
         class="segment"
@@ -23,7 +24,7 @@
       </button>
     </div>
 
-    <form class="event-form" @submit.prevent="submit">
+    <form class="event-form" @submit.prevent="submit(false)">
       <div class="field">
         <label for="event-type">Что произошло</label>
         <input
@@ -84,12 +85,16 @@
       <button class="primary-button" type="submit" :disabled="busy">
         {{ editing ? "Сохранить изменения" : "Сохранить событие" }}
       </button>
+      <button type="button" class="link" :disabled="busy" @click="submit(true)">Сохранить как шаблон</button>
       <p class="form-status" role="status" aria-live="polite">{{ status }}</p>
     </form>
   </div>
 </template>
 
 <script setup lang="ts">
+import EventTemplates from "./EventTemplates.vue";
+import { send } from "../api/client";
+import type { CreateEnergyEventPayload } from "../api/types";
 import { ref } from "vue";
 import type { EnergyEvent, EnergyEventKind } from "../api/types";
 import { useEnergyStore } from "../stores/energy";
@@ -123,7 +128,17 @@ const effort = ref(source?.effort ?? 2);
 const busy = ref(false);
 const status = ref("");
 
-async function submit() {
+const version = ref(0);
+function applyTemplate(item: CreateEnergyEventPayload) {
+  kind.value = item.kind;
+  type.value = item.type;
+  context.value = item.context;
+  impact.value = item.impact;
+  effort.value = item.effort ?? 2;
+  status.value = "Шаблон подставлен. Проверьте данные перед сохранением.";
+}
+
+async function submit(template: boolean) {
   if (busy.value) return;
   status.value = "";
   const trimmedType = type.value.trim();
@@ -142,6 +157,12 @@ async function submit() {
       impact: Number(impact.value),
       effort: kind.value === "restorer" ? Number(effort.value) : null,
     };
+    if (template) {
+      await send("/api/event-templates", {method:"POST", body:JSON.stringify(payload)});
+      version.value++;
+      status.value = "Шаблон сохранён. Событие в дневнике не изменилось.";
+      return;
+    }
     if (editing && source) await energy.editEvent(source.id, payload);
     else await energy.addEvent(payload);
     type.value = "";

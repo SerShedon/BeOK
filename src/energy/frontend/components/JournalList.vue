@@ -1,5 +1,9 @@
 <template>
   <div class="journal-list">
+    <div v-if="factorIds.length" class="row">
+      <strong>Записи по фактору недели</strong>
+      <button class="link" @click="reset">Все события</button>
+    </div>
     <div v-if="localDay" class="row">
       <strong>{{ formatDate(new Date(localDay), { month: "long", year: "numeric", timeZone: "UTC" }) }} · {{ zone }}</strong>
       <button class="link" @click="localDay = ''">Все даты</button>
@@ -86,13 +90,16 @@ const kindLabels: Record<EnergyEventKind, string> = {
 };
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const factorIds = defineModel<string[]>("factorIds", { required: true });
+const factorSet = computed(() => new Set(factorIds.value));
 const localDay = defineModel<string>("localDay", { required: true });
 const query = ref("");
 const kind = ref<EnergyEventKind | "">("");
 const term = computed(() => query.value.trim().toLowerCase());
-const filtered = computed(() => Boolean(localDay.value || term.value || kind.value));
+const filtered = computed(() => Boolean(factorIds.value.length || localDay.value || term.value || kind.value));
 const entries = computed(() => journalEntries(energy.events, props.today));
 const sortedEvents = computed(() => entries.value.filter(event =>
+  (!factorSet.value.size || factorSet.value.has(event.id)) &&
   (!localDay.value || (Number.isFinite(Date.parse(event.createdAt)) && localDateKey(new Date(event.createdAt)) === localDay.value)) &&
   (!kind.value || event.kind === kind.value) &&
   (!term.value || event.type.toLowerCase().includes(term.value) || event.context.toLowerCase().includes(term.value))
@@ -101,6 +108,7 @@ const sortedEvents = computed(() => entries.value.filter(event =>
 watch([term, kind, localDay], () => { limit.value = 12; });
 
 function reset() {
+  factorIds.value = [];
   localDay.value = "";
   query.value = "";
   kind.value = "";

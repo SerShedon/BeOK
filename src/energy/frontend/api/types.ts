@@ -30,6 +30,7 @@ export interface EnergySummary {
 }
 
 export interface EnergyPattern {
+  eventIds?: string[];
   type: string;
   count: number;
   averageImpact: number;
