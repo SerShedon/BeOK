@@ -45,7 +45,7 @@
       </div>
     </section>
     <template v-if="canDiary && isToday || active === 'Дневник'">
-      <div class="row">
+      <div class="row journal-heading">
         <h2>{{ isToday ? "События дня" : journalDay ? "События за день" : "Все события" }}</h2>
         <button class="link" @click="open('event')">＋ Добавить событие</button>
       </div>
@@ -54,6 +54,7 @@
       <button v-if="isToday" class="link more" @click="navigate('Дневник')">Открыть дневник →</button>
     </template>
     <template v-else-if="active === 'Неделя'">
+      <StateTrends v-if="daily.data?.day" :data="daily.data" />
       <p v-if="loadingEnergy" role="status">Загружаем обзор…</p>
       <template v-else-if="energy.insights">
         <template v-if="energy.insights.summary.drainerCount || energy.insights.summary.restorerCount">
@@ -124,6 +125,7 @@ import type { EnergyEvent, RecoveryPlan } from "./api/types";
 import EventForm from "./components/EventForm.vue";
 import JournalList from "./components/JournalList.vue";
 import InsightsSection from "./components/InsightsSection.vue";
+import StateTrends from "./v2/StateTrends.vue";
 import EffectWeek from "./v2/EffectWeek.vue";
 import WeekComparison from "./components/WeekComparison.vue";
 import RecoveryPlanForm from "./components/RecoveryPlanForm.vue";

@@ -82,10 +82,22 @@
         <div class="range-scale" aria-hidden="true"><span>легко встроить</span><span>требует усилий</span></div>
       </div>
 
+      <label class="event-mood">Как изменилось настроение?
+        <select v-model="moodImpact" :disabled="busy">
+          <option :value="null">Не оценивать</option>
+          <option :value="-2">Заметно хуже (−2)</option>
+          <option :value="-1">Чуть хуже (−1)</option>
+          <option :value="0">Без изменений (0)</option>
+          <option :value="1">Чуть лучше (+1)</option>
+          <option :value="2">Заметно лучше (+2)</option>
+        </select>
+      </label>
+      <div class="event-actions">
       <button class="primary-button" type="submit" :disabled="busy">
         {{ editing ? "Сохранить изменения" : "Сохранить событие" }}
       </button>
       <button type="button" class="link" :disabled="busy" @click="submit(true)">Сохранить как шаблон</button>
+      </div>
       <p class="form-status" role="status" aria-live="polite">{{ status }}</p>
     </form>
   </div>
@@ -123,6 +135,7 @@ const { source, editing } = defineProps<{ source?: EnergyEvent; editing?: boolea
 const kind = ref<EnergyEventKind>(source?.kind ?? "drainer");
 const type = ref(source?.type ?? "");
 const context = ref(source?.context ?? "");
+const moodImpact = ref<number | null>(editing ? source?.moodImpact ?? null : null);
 const impact = ref(source?.impact ?? 3);
 const effort = ref(source?.effort ?? 2);
 const busy = ref(false);
@@ -134,6 +147,7 @@ function applyTemplate(item: CreateEnergyEventPayload) {
   type.value = item.type;
   context.value = item.context;
   impact.value = item.impact;
+  moodImpact.value = null;
   effort.value = item.effort ?? 2;
   status.value = "Шаблон подставлен. Проверьте данные перед сохранением.";
 }
@@ -155,6 +169,7 @@ async function submit(template: boolean) {
       type: trimmedType,
       context: trimmedContext,
       impact: Number(impact.value),
+      moodImpact: template ? undefined : moodImpact.value,
       effort: kind.value === "restorer" ? Number(effort.value) : null,
     };
     if (template) {
@@ -177,3 +192,9 @@ async function submit(template: boolean) {
   }
 }
 </script>
+<style scoped>
+.event-mood { display:block; margin:18px 0; }
+.event-actions { display:flex; flex-wrap:wrap; gap:12px 18px; margin:20px 0 8px; }
+.event-actions button { flex:1 1 174px; min-height:44px; padding:12px; }
+.event-actions .link { border-radius:24px; border:1px solid #557585; }
+</style>

@@ -27,6 +27,7 @@
       <div class="journal-main">
         <strong><ExpandableText :text="event.type" :limit="50" /></strong>
         <small><ExpandableText :text="event.context" /> · {{ kindLabels[event.kind] }} · {{ event.impact }}/5
+          <template v-if="event.moodImpact != null"> · Настроение {{ event.moodImpact > 0 ? "+" : "" }}{{ event.moodImpact }}</template>
           <template v-if="!today && hasEffort(event)"> · Усилия {{ event.effort }}/5</template>
         </small>
       </div>

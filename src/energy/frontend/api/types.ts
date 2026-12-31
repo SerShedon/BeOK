@@ -1,6 +1,7 @@
 export type EnergyEventKind = "drainer" | "restorer";
 
 export interface EnergyEvent {
+  moodImpact?: number | null;
   id: string;
   kind: EnergyEventKind;
   type: string;
@@ -11,6 +12,7 @@ export interface EnergyEvent {
 }
 
 export interface CreateEnergyEventPayload {
+  moodImpact?: number | null;
   kind: EnergyEventKind;
   type: string;
   context: string;
@@ -54,7 +56,15 @@ export interface DayCounts {
   restorerCount: number;
 }
 
+export interface FactorLeader {
+  type: string;
+  count: number;
+  average: number;
+  eventIds: string[];
+}
+export type WeeklyLeaders = Record<"strongestLoss" | "mostFrequentLoss" | "strongestGain" | "moodLoss" | "moodGain", FactorLeader[]>;
 export interface EnergyInsights {
+  leaders?: WeeklyLeaders;
   comparison: {
     previousPeriod: EnergyPeriod;
     previousDrainerCount: number;

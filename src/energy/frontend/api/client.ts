@@ -82,6 +82,7 @@ export const createEnergyEvent = (event: CreateEnergyEventPayload) =>
       type: event.type,
       context: event.context,
       impact: event.impact,
+      moodImpact: event.moodImpact,
       effort: event.effort,
     }),
   });

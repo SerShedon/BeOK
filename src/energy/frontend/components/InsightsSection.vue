@@ -17,6 +17,7 @@
     <ActionsList :actions="insights.actions.slice(1)" />
   </details>
 
+  <WeeklyHighlights v-if="insights.leaders" :leaders="insights.leaders" @factor="emit('factor', $event)" />
   <section class="insights-section" aria-labelledby="insights-title">
     <h2 id="insights-title">Что влияет на вашу энергию</h2>
     <div class="insights-grid">
@@ -37,6 +38,7 @@ import { computed } from "vue";
 import ActionFeedback from "./ActionFeedback.vue";
 import ActionsList from "./ActionsList.vue";
 import ExpandableText from "./ExpandableText.vue";
+import WeeklyHighlights from "./WeeklyHighlights.vue";
 import MetricList from "./MetricList.vue";
 import PeriodSummary from "./PeriodSummary.vue";
 import type { EnergyInsights } from "../api/types";
