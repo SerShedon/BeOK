@@ -59,7 +59,7 @@ public sealed record EnergyTypeAggregateResponse(
     string Type,
     int Count,
     double AverageImpact,
-    double AverageEffort);
+    double AverageEffort, Guid[]? EventIds = null);
 
 public sealed record EnergyActionResponse(
     string Title,

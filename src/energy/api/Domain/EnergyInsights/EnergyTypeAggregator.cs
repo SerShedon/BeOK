@@ -25,7 +25,7 @@ public static class EnergyTypeAggregator
                 grouped[key] = group;
             }
 
-            group.Count += 1;
+            group.Ids.Add(energyEvent.Id);
             group.Impacts.Add(energyEvent.Impact);
 
             if (kind == EnergyEventKind.Restorer && energyEvent.Effort is not null)
@@ -38,7 +38,8 @@ public static class EnergyTypeAggregator
             .Select(group => new EnergyTypeAggregate
             {
                 Type = group.Type,
-                Count = group.Count,
+                Count = group.Ids.Count,
+                EventIds = group.Ids.ToArray(),
                 AverageImpact = Average(group.Impacts),
                 AverageEffort = Average(group.Efforts),
             })
@@ -57,7 +58,7 @@ public static class EnergyTypeAggregator
     {
         public string Type { get; } = type;
 
-        public int Count { get; set; }
+        public List<Guid> Ids { get; } = [];
 
         public List<int> Impacts { get; } = [];
 

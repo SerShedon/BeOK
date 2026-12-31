@@ -11,6 +11,23 @@ public sealed class EnergyInsightsServiceTests
     private static readonly DateTimeOffset Reference = new(2026, 11, 24, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
+    public async Task Factor_sources_match_the_group_owner_kind_and_week()
+    {
+        await using var db = CreateDbContext();
+        var first = CreateEvent(EnergyEventKind.Restorer, "Парк", 4, Reference);
+        var second = CreateEvent(EnergyEventKind.Restorer, " парк ", 3, Reference.AddDays(-6));
+        var other = CreateEvent(EnergyEventKind.Restorer, "Парк", 5, Reference);
+        other.OwnerId = Guid.CreateVersion7();
+        db.EnergyEvents.AddRange(first, second, other,
+            CreateEvent(EnergyEventKind.Restorer, "Парк", 4, Reference.AddDays(-7)),
+            CreateEvent(EnergyEventKind.Drainer, "Парк", 2, Reference));
+        await db.SaveChangesAsync();
+        var service = new EnergyInsightsService(db, new FixedCurrentUser(OwnerId));
+        var week = await service.GetAsync(Reference, CancellationToken.None);
+        week.Restorers.Single().EventIds.Should().BeEquivalentTo(new[] { first.Id, second.Id });
+    }
+
+    [Fact]
     public async Task GetAsync_returns_null_average_for_empty_period()
     {
         await using var dbContext = CreateDbContext();

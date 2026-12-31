@@ -5,6 +5,8 @@ namespace BeOk.Energy.Api.Domain;
 /// </summary>
 public sealed record EnergyTypeAggregate
 {
+    public Guid[] EventIds { get; init; } = [];
+
     /// <summary>
     /// Gets the display value of the event type.
     /// </summary>

@@ -99,6 +99,6 @@ public sealed class EnergyInsightsService : IEnergyInsightsService
             aggregate.Type,
             aggregate.Count,
             aggregate.AverageImpact,
-            aggregate.AverageEffort);
+            aggregate.AverageEffort, aggregate.EventIds);
     }
 }

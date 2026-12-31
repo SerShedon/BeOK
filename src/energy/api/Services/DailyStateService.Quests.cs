@@ -31,9 +31,10 @@ public sealed partial class DailyStateService
         return new(owner.ProgressRevision, level, Since(day), total, Since(day.AddDays(-6)),
             Progression.Thresholds, Progression.Rewards, Progression.PeriodLevels, saved,
             quests.Select(x => new QuestView(x.Id, x.Title, x.Gift, x.Period, x.Due, x.Pinned,
-                x.RepeatMask, x.Cancelled, x.CompletedAt, x.ReceivedAt, x.Reminder, x.CompletedDay, x.Reward)).ToArray(),
+                x.RepeatMask, x.Cancelled, x.CompletedAt, x.ReceivedAt, x.Reminder, x.CompletedDay, x.Reward,
+                x.SourceId, x.Occurrence, x.PlanId, x.StepKey, x.PreviousId, x.Rating)).ToArray(),
             completed.Any(x => x.CompletedDay == day.AddDays(-1)),
-            days.Any(x => x.Day == day.AddDays(-1) && x.Experience > 0));
+            days.Any(x => x.Day == day.AddDays(-1) && x.Experience > 0), owner.RestDays);
     }
 
     private async Task RepeatToday(DateOnly day, TimeZoneInfo tz, CancellationToken token)
@@ -50,6 +51,8 @@ public sealed partial class DailyStateService
                 Due = day,
                 SourceId = source.Id,
                 Occurrence = day,
+                PlanId = source.PlanId,
+                StepKey = source.StepKey,
                 Zone = tz.Id
             });
         }
@@ -69,6 +72,18 @@ public sealed partial class DailyStateService
         if (before.Level < 3)
         {
             return new(null, "Личные цели доступны с третьего уровня.");
+        }
+
+        if (cmd.Action == "rest")
+        {
+            if (before.Level < 5 || cmd.RepeatMask is < 0 or > 127)
+            {
+                return new(null, "Проверьте дни отдыха.");
+            }
+
+            owner.RestDays = cmd.RepeatMask;
+            owner.ProgressRevision++;
+            return await Commit(tz, token);
         }
 
         var activity = cmd.Action == "activity";
@@ -104,6 +119,26 @@ public sealed partial class DailyStateService
                 {
                     return new(null, "Этот срок пока не открыт.");
                 }
+                if (cmd.PlanId != null || cmd.StepKey != null)
+                {
+                    if (await LinkedPlan(cmd.PlanId, cmd.StepKey, now, token) == null)
+                    {
+                        return new(null, "Шаг плана недоступен. Обновите план или уберите связь.");
+                    }
+                }
+
+                q.PlanId = cmd.PlanId;
+                q.StepKey = cmd.StepKey;
+                if (create && cmd.PreviousId != null)
+                {
+                    if (activity || !before.Quests.Any(x => x.Id == cmd.PreviousId && !x.Cancelled))
+                    {
+                        return new(null, "Выберите доступную предыдущую цель.");
+                    }
+
+                    q.PreviousId = cmd.PreviousId;
+                }
+
                 if (create)
                 {
                     q.RepeatMask = activity ? cmd.RepeatMask : 0;
@@ -120,6 +155,16 @@ public sealed partial class DailyStateService
                 q.Due = cmd.Due.Value;
                 break;
             case "complete" when active:
+                if (q.PreviousId != null && !before.Quests.Any(x => x.Id == q.PreviousId && x.CompletedAt != null))
+                {
+                    return new(null, "Сначала выполните предыдущую цель.");
+                }
+
+                if (q.PlanId != null && await LinkedPlan(q.PlanId, q.StepKey, now, token) is { } plan)
+                {
+                    MarkStep(plan, q.StepKey!, plan.LocalDay(now));
+                }
+
                 q.CompletedAt = now;
                 q.CompletedDay = day;
                 q.Zone = tz.Id;
@@ -128,15 +173,29 @@ public sealed partial class DailyStateService
                 delta = q.Reward;
                 break;
             case "undo" when !active:
+                if (before.Quests.Any(x => x.PreviousId == q.Id && x.CompletedAt != null))
+                {
+                    return new(null, "Сначала верните в работу следующий шаг.");
+                }
+
+                q.Rating = null;
                 q.CompletedAt = null;
                 q.CompletedDay = null;
                 q.Reminder = null;
                 delta = -q.Reward;
                 break;
             case "cancel" when active:
+                if (before.Quests.Any(x => x.PreviousId == q.Id && !x.Cancelled))
+                {
+                    return new(null, "Сначала отмените следующие шаги цепочки.");
+                }
+
                 q.Cancelled = true;
                 q.Pinned = false;
                 q.RepeatMask = 0;
+                break;
+            case "rate" when !active && cmd.Rating is null or "helped" or "neutral" or "worse":
+                q.Rating = cmd.Rating;
                 break;
             case "receive" when !active && q.ReceivedAt == null:
                 q.ReceivedAt = now;
@@ -154,7 +213,7 @@ public sealed partial class DailyStateService
 
                 q.Pinned = !q.Pinned;
                 break;
-            case "repeat" when (before.Level >= 5 || cmd.RepeatMask == 0) && cmd.RepeatMask is >= 0 and <= 127:
+            case "repeat" when q.PreviousId == null && (before.Level >= 5 || cmd.RepeatMask == 0) && cmd.RepeatMask is >= 0 and <= 127:
                 q.RepeatMask = cmd.RepeatMask;
                 break;
             default:
