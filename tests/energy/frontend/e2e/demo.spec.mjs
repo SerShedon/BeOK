@@ -939,3 +939,123 @@ test("locked sections never request data or show their outage", async ({ page })
     else await expect(page.getByRole("alert").first()).toBeVisible();
   }
 });
+test("templates remain separate from entries and factors open their exact sources", async ({ page }) => {
+  await openProfile(page,"month");
+  await button(page,"Дневник").click();
+  await button(page,"＋ Добавить событие").click();
+  const dialog=page.getByRole("dialog");
+  await dialog.getByLabel("Что произошло").fill("Новый фактор");
+  await dialog.getByLabel("Контекст").fill("Исходный текст");
+  await button(dialog,"Сохранить как шаблон").click();
+  await expect(dialog.getByText(/Шаблон сохранён/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("Новый фактор")).toHaveCount(0);
+  await page.reload();
+  await button(page,"＋ Добавить событие").click();
+  await dialog.getByText("Мои шаблоны").click();
+  await button(dialog,"Подставить").click();
+  await expect(dialog.getByLabel("Контекст")).toHaveValue("Исходный текст");
+  await dialog.getByLabel("Контекст").fill("Вторая версия");
+  await button(dialog,"Удалить шаблон").click();
+  await button(dialog,"Подтвердить удаление").click();
+  await expect(button(dialog,"Подставить")).toHaveCount(0);
+  await button(dialog,"Сохранить событие").click();
+  await expect(dialog).toBeHidden();
+  await button(page,"Неделя").click();
+  const group=page.locator(".insight-panel").first();
+  await expect(group.locator(".metric-item").first()).toBeVisible();
+  const expand=group.getByRole("button",{name:/Показать все/});
+  if(await expand.count()) await expand.click();
+  await button(group,"К записям по фактору «Новый фактор»").click();
+  await expect(page.locator(".journal-item")).toHaveCount(1);
+  await expect(page.locator(".journal-item")).toContainText("Вторая версия");
+  await button(page,"Все события").click();
+  await expect(page.locator(".journal-item").nth(1)).toBeVisible();
+});
+
+async function prepareDay(page,profile) {
+  await openProfile(page,profile);
+  const view=page.locator(".daily");
+  await expect(view.locator(".level")).toBeVisible();
+  if(await button(view,"Показать бафы и дебафы").isVisible()){
+    await button(view,"Хорошо").click();
+    await button(view,"Энергия 4 из 5").click();
+    await button(view,"Показать бафы и дебафы").click();
+  }
+  await expect(view.locator(".personal")).toBeVisible();
+}
+
+test("chain, linked recovery step, weekly rest and personal feedback",async({page})=>{
+  await page.setViewportSize({width:375,height:812});
+  await prepareDay(page,"busy");
+  const panel=page.locator(".personal");
+  const create=async(title,previous)=>{
+    await button(panel,"＋ Добавить цель").click();
+    await panel.getByLabel("Что сделать?").fill(title);
+    await panel.getByLabel("Подарок себе").fill("Чай");
+    if(previous) await panel.getByLabel("После какой цели?").selectOption({label:await panel.getByLabel("После какой цели?").locator("option").filter({hasText:previous}).innerText()});
+    else await panel.getByLabel("Шаг плана восстановления").selectOption({index:1});
+    await button(panel,"Сохранить цель · +10 XP").click();
+    await expect(panel.locator("article").filter({hasText:title}).first()).toBeVisible();
+  };
+  await create("Первый урок");
+  await create("Второй урок","Первый урок");
+  const card=title=>panel.locator("article").filter({has:page.locator("b").filter({hasText:title})});
+  const finish="✓ Выполнить · +10 XP";
+  await expect(button(card("Второй урок"),finish)).toHaveCount(0);
+  await button(card("Первый урок"),finish).click();
+  await button(card("Второй урок"),finish).click();
+  await expect(card("Второй урок")).toHaveCount(0);
+  await button(panel,"Расписание").click();
+  await panel.locator(".rest summary").click();
+  await button(panel.locator(".rest"),"Сб").click();
+  await expect(panel.locator(".rest summary")).toContainText("Сб");
+  await button(panel,"История целей").click();
+  await panel.getByText("История активностей").click();
+  const row=panel.locator(".entry").filter({hasText:"Первый урок"});
+  await button(row,"Помогло").click();
+  await expect(button(row,"Помогло")).toHaveAttribute("aria-pressed","true");
+  await button(page,"План").click();
+  await expect(page.locator(".steps input[type=checkbox]").first()).toBeChecked();
+  await page.reload();
+  await button(page,"Сегодня").click();
+  await button(panel,"Расписание").click();
+  await expect(panel.locator(".rest summary")).toContainText("Сб");
+  await button(panel,"История целей").click();
+  await panel.getByText("История активностей").click();
+  await expect(button(row,"Помогло")).toHaveAttribute("aria-pressed","true");
+});
+
+test("direction is voluntary, private until save, and transfers only the step",async({page})=>{
+  await page.setViewportSize({width:375,height:812});
+  await prepareDay(page,"unlocked");
+  const section=page.locator(".direction");
+  const writes=[];
+  page.on("request",r=>{if(r.method()==="POST") writes.push(r.url());});
+  const open=button(section,"Что для меня важно?");
+  await open.click();
+  const moment=section.getByLabel(/Когда мне было/);
+  await moment.fill("Личный черновик");
+  await button(section,"Закрыть и очистить черновик").click();
+  await open.click();
+  await expect(moment).toHaveValue("");
+  expect(writes).toEqual([]);
+  await moment.fill("Было интересно");
+  await section.getByLabel(/Какой маленький/).fill("Попробовать урок");
+  await section.getByRole("combobox",{name:"Смысл",exact:true}).selectOption("5");
+  expect((await new AxeBuilder({page}).include(".direction").analyze()).violations.map(x=>x.id)).toEqual([]);
+  expect(await section.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  await button(section,"Сохранить в аккаунте").click();
+  await expect(section.getByText(/Размышление сохранено/)).toBeVisible();
+  await page.reload();
+  await open.click();
+  await button(section,"Мои размышления").click();
+  await expect(section.getByText(/Важный момент · Было интересно/)).toBeVisible();
+  await button(section,"Только шаг в черновик цели").click();
+  await expect(page.locator(".personal").getByLabel("Что сделать?")).toHaveValue("Попробовать урок");
+  await expect(page.locator(".personal").getByLabel("Подарок себе")).toHaveValue("");
+  expect(writes).toHaveLength(1);
+  await button(section,"Удалить размышление").click();
+  await button(section,"Подтвердить удаление").click();
+  await expect(section.getByText("Сохранённых записей пока нет.")).toBeVisible();
+});

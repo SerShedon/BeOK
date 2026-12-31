@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { button, openProfile } from "./helpers.mjs";
 
 // Only the screenshot suite uses a fixed API fixture.
-const walk = { type: "Прогулка", count: 4, averageImpact: 4.5, averageEffort: 1.5 };
+const walk = { eventIds:["w1","w2","w3","w4"], type: "Прогулка", count: 4, averageImpact: 4.5, averageEffort: 1.5 };
 const insights = {
   period: { startAt: "2026-12-18T00:00:00Z", endAt: "2026-12-24T23:59:59.9999999Z" },
   days: [[1, 0], [0, 1], [0, 0], [1, 2], [0, 0], [1, 0], [0, 1]]
@@ -12,7 +12,7 @@ const insights = {
     previousPeriod: { startAt: "2026-12-11T00:00:00Z", endAt: "2026-12-17T23:59:59Z" },
     previousDrainerCount: 2, previousRestorerCount: 5, drainerChange: 1, restorerChange: -1,
   },
-  drainers: [{ type: "Встречи подряд", count: 3, averageImpact: 4, averageEffort: 0 }],
+  drainers: [{ eventIds:["d1","d2","d3"], type: "Встречи подряд", count: 3, averageImpact: 4, averageEffort: 0 }],
   restorers: [walk],
   quickWins: [walk],
   actions: [{
