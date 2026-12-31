@@ -2,7 +2,7 @@
   <section class="personal" aria-label="Личные цели">
     <div class="row"><h2>Мои цели</h2><button v-if="!form" class="link" @click="open()">＋ Добавить цель</button></div>
     <button v-if="progress.level>=5 && !form" class="link" @click="openActivity">＋ Своя активность</button>
-    <form v-if="form" @submit.prevent="save">
+    <form ref="goalForm" v-if="form" @submit.prevent="save">
       <h3 v-if="activity">Активность на сегодня</h3>
       <label>Что сделать?<input v-model.trim="form.title" maxlength="120" required pattern=".*\S.*"></label>
       <template v-if="activity">
@@ -16,6 +16,19 @@
         </template>
       </select></label>
       <label v-if="!activity">Сделать до<input type="date" v-model="form.due" required></label>
+      <label v-if="!form.id && !activity && predecessors.length">После какой цели?
+        <select v-model="form.previousId">
+          <option :value="null">Независимая цель</option>
+          <option v-for="q in predecessors" :key="q.id" :value="q.id">{{ q.title }} · {{ date(q.due) }}</option>
+        </select>
+      </label>
+      <label v-if="steps.length || form.stepKey">Шаг плана восстановления
+        <select v-model="form.stepKey" @change="form.planId=form.stepKey ? recovery.plan?.id : null">
+          <option :value="null">Без связи</option>
+          <option v-for="step in steps" :key="step.key" :value="step.key">{{ step.label }}</option>
+        </select>
+        <small v-if="form.stepKey">Выполнение отметит видимый шаг действующего плана. Возврат цели оставит отметку в плане.</small>
+      </label>
       <label>Подарок себе<input v-model.trim="form.gift" :disabled="!!form.receivedAt" maxlength="120" required pattern=".*\S.*"></label>
       <template v-if="activity">
         <small>За каждое выполнение · +{{ progress.rewards[0] }} XP и подарок</small>
@@ -39,6 +52,12 @@
       <button v-for="(label,i) in tabs" :key="label" :aria-pressed="tab===i" @click="tab=i">{{ label }}</button>
       <button v-if="progress.level>=5" :aria-pressed="tab===3" @click="tab=3">Расписание</button>
     </div>
+    <details v-if="tab===3" class="rest">
+      <summary>Общие дни отдыха · {{ restLabel }}</summary>
+      <small>С завтрашнего дня в отмеченные дни не появятся новые повторы. Уже созданные дела останутся.</small>
+      <RepeatDays :mask="progress.restDays" :disabled="busy" @select="change({action:'rest',repeatMask:$event})" />
+    </details>
+    <ActivityHistory v-if="tab===2" :quests="progress.quests" :day="day" :busy="busy" @change="change" />
     <p v-if="!visible.length"><small>{{ ['Добавьте дело и выберите подарок за него.','Нет ожидающих подарков.','Здесь будут завершённые и отменённые цели.','Повторов пока нет. Добавьте свою активность или включите повтор у цели.'][tab] }}</small></p>
     <article v-for="q in visible" :key="q.id" class="card">
       <b>{{ q.pinned ? "★ " : "" }}{{ q.title }}</b>
@@ -49,6 +68,8 @@
       </template>
       <template v-else>
       <small>{{ periods[q.period] }} · до {{ date(q.due) }} · {{ q.reward }} XP</small>
+      <small v-if="q.previousId">После цели «{{ byId.get(q.previousId)?.title }}»</small>
+      <small v-if="q.stepKey && !q.completedAt">Шаг плана · {{ q.stepKey.slice(2) }}{{ linked(q) ? '' : ' · сейчас недоступен' }}</small>
       <p>✦ {{ q.gift }}</p>
       <small v-if="q.receivedAt">Получено {{ date(q.receivedAt) }}</small>
       <small v-if="q.cancelled">Отменено</small>
@@ -58,12 +79,13 @@
         <button class="link" @click="change({action:'undo',id:q.id})">Вернуть в работу</button>
       </template>
       <template v-else>
-        <button class="primary-button" @click="change({action:'complete',id:q.id})">✓ Выполнить · +{{ q.reward }} XP</button>
+        <small v-if="q.previousId && !byId.get(q.previousId)?.completedAt">Сначала выполните предыдущую цель</small>
+        <button v-else class="primary-button" @click="change({action:'complete',id:q.id})">✓ Выполнить · +{{ q.reward }} XP</button>
         <button class="link" @click="open(q)">Изменить цель</button>
         <button v-if="progress.level>=4" class="link" @click="change({action:'pin',id:q.id})">{{ q.pinned?'Открепить':'Закрепить' }}</button>
         <button class="link" @click="change({action:'cancel',id:q.id})">Отменить цель</button>
       </template>
-      <details v-if="(progress.level>=5 || q.repeatMask) && !q.cancelled && (!q.completedAt || q.repeatMask)">
+      <details v-if="!q.previousId && (progress.level>=5 || q.repeatMask) && !q.cancelled && (!q.completedAt || q.repeatMask)">
         <summary>Повторять по дням · {{ q.repeatMask?'включено':'выкл.' }}</summary>
         <small>В выбранные дни после опроса появится новая дневная цель с тем же подарком.</small>
         <button v-if="progress.level<5" @click="change({action:'repeat',id:q.id,repeatMask:0})">Отключить повтор</button>
@@ -74,12 +96,27 @@
   </section>
 </template>
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, nextTick } from "vue";
 import type { Command, PersonalQuest, Progress } from "./day";
 import { useDailyStore } from "../stores/daily";
 import RepeatDays from "./RepeatDays.vue";
+import ActivityHistory from "./ActivityHistory.vue";
+import { useRecoveryStore } from "../stores/recovery";
 const props=defineProps<{ progress:Progress; day:string; busy:boolean }>();
 const store=useDailyStore();
+const recovery=useRecoveryStore();
+const byId=computed(()=>new Map(props.progress.quests.map(q=>[q.id,q])));
+const predecessors=computed(()=>props.progress.quests.filter(q=>!q.cancelled));
+const steps=computed(()=>{
+  const plan=recovery.plan;
+  if(!plan) return [];
+  const hidden=plan.log.days.find(d=>d.date===plan.today)?.hidden ?? [];
+  return [...plan.priorities.map(s=>({key:"p:"+s,label:"Приоритет · "+s})),
+    ...plan.practices.map(s=>({key:"r:"+s,label:"Практика · "+s}))].filter(s=>!hidden.includes(s.key));
+});
+const linked=(q:PersonalQuest)=>q.planId===recovery.plan?.id && steps.value.some(s=>s.key===q.stepKey);
+const restLabel=computed(()=>["Пн","Вт","Ср","Чт","Пт","Сб","Вс"]
+  .filter((_,i)=>props.progress.restDays & (1<<((i+1)%7))).join(", ") || "нет");
 const periods=["День","Неделя","Месяц","Год"];
 const tabs=["Активные","Подарки","История целей"];
 const activity=ref(false), mask=ref(0);
@@ -102,8 +139,18 @@ function deadline(period:number,offset=0){
 const tomorrow=()=>deadline(0,1);
 function open(q?:PersonalQuest){
   activity.value=false;
-  form.value=q?{...q}:{title:"",gift:"",period:0,due:props.day};
+  form.value=q?{...q,stepKey:linked(q)?q.stepKey:null,planId:linked(q)?q.planId:null}:
+    {title:"",gift:"",period:0,due:props.day,stepKey:null,previousId:null};
 }
+const goalForm=ref<HTMLFormElement>();
+async function startExperiment(step:string){
+  if(form.value)return;
+  open();
+  form.value!.title=step;
+  await nextTick();
+  goalForm.value?.querySelector("input")?.focus();
+}
+defineExpose({form,startExperiment});
 function openActivity(){
   open();
   activity.value=true;
@@ -111,19 +158,23 @@ function openActivity(){
 }
 async function change(cmd:Command){
   if(props.busy)return;
+  const refresh=cmd.action==="complete" && cmd.id && byId.value.get(cmd.id)?.planId;
   await store.change(cmd);
   if(store.error)return;
+  if(refresh && recovery.plan) await recovery.refreshRecovery(props.progress.level>=13 || !!props.progress.saved?.checkIns);
   later.value="";
   if(["create","activity","edit","undo"].includes(cmd.action)){form.value=null;tab.value=0}
 }
 function save(){
-  const {title,gift,period,due,id}=form.value!;
-  if(activity.value) return change({action:"activity",title,gift,period,due,repeatMask:mask.value});
-  return change({action:id?"edit":"create",title,gift,period,due,id});
+  const {title,gift,period,due,id,planId,stepKey,previousId}=form.value!;
+  const fields={title,gift,period,due,planId,stepKey,previousId};
+  if(activity.value) return change({action:"activity",...fields,repeatMask:mask.value});
+  return change({action:id?"edit":"create",...fields,id});
 }
 </script>
 <style scoped>
 .personal{margin:18px 0;padding:16px;background:#102632;border:1px solid #41616c;border-radius:20px}
+.rest{margin:14px 0;overflow-wrap:anywhere}
 .card{padding:14px 0;border-top:1px solid #41616c;margin-top:12px;overflow-wrap:anywhere}
 .card p,.card>b{color:#ffde92}
 .tabs { flex-wrap:wrap; justify-content:flex-start; gap:4px; }

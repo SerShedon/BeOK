@@ -1,3 +1,4 @@
+import type { ActionRating } from "../api/types";
 import { send } from "../api/client";
 
 export type Metric = "sleep" | "steps" | "screen";
@@ -29,18 +30,23 @@ export interface Entry extends Answers {
   experience: number;
   revision: number;
 }
-export interface PersonalQuest {
+interface QuestLinks {
+  planId?:string|null; stepKey?:string|null; previousId?:string|null; rating?:ActionRating|null;
+}
+export interface PersonalQuest extends QuestLinks {
+  sourceId?:string|null; occurrence?:string|null; completedDay?:string|null;
   id:string; title:string; gift:string; period:number; due:string; pinned:boolean; repeatMask:number;
   cancelled:boolean; completedAt:string|null; receivedAt:string|null; reminder:string|null; reward:number;
 }
 export interface Progress {
+  restDays:number;
   level:number; today:number; total:number; week:number; revision:number;
   periodLevels:number[];
   saved:{diary:boolean;plans:boolean;weekly:boolean;bat:boolean;checkIns:boolean};
   rewards:number[]; thresholds:number[]; quests:PersonalQuest[];
 }
-export interface Command {
-  action:"create"|"activity"|"edit"|"complete"|"cancel"|"undo"|"pin"|"repeat"|"receive"|"remind";
+export interface Command extends QuestLinks {
+  action:"rest"|"rate"|"create"|"activity"|"edit"|"complete"|"cancel"|"undo"|"pin"|"repeat"|"receive"|"remind";
   id?:string; title?:string; gift?:string; period?:number; due?:string; reminder?:string|null; repeatMask?:number;
 }
 export interface Daily {
