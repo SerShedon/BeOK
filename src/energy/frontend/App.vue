@@ -16,7 +16,7 @@
   <main>
     <div class="row title">
       <h1>{{ headings[active] }}</h1>
-      <small v-if="!journalDay">{{ active === 'Неделя' ? period : formatDate(today, { weekday: "short", month: "long" }) }}</small>
+      <small v-if="!journalDay">{{ active === 'Аналитика' ? period : formatDate(today, { weekday: "short", month: "long" }) }}</small>
     </div>
     <p v-if="authError" role="alert">{{ authError }}</p>
     <p v-if="canDiary && energy.error && active !== 'План' && active !== 'Опросы'" role="alert">
@@ -53,7 +53,7 @@
       <JournalList v-else-if="!energy.error || energy.events.length" :key="active" v-model:factor-ids="factorIds" v-model:local-day="journalDay" @repeat="open('event', $event)" @edit="open('edit', $event)" :today="isToday ? today : undefined" />
       <button v-if="isToday" class="link more" @click="navigate('Дневник')">Открыть дневник →</button>
     </template>
-    <template v-else-if="active === 'Неделя'">
+    <template v-else-if="active === 'Аналитика'">
       <StateTrends v-if="daily.data?.day" :data="daily.data" />
       <p v-if="loadingEnergy" role="status">Загружаем обзор…</p>
       <template v-else-if="energy.insights">
@@ -148,11 +148,11 @@ function switchProfile(event: Event) {
   location.search = params.toString();
 }
 
-const pages = ["Сегодня", "Дневник", "Неделя", "План", "Опросы"] as const;
+const pages = ["Сегодня", "Дневник", "План", "Опросы", "Аналитика"] as const;
 const titles = { editPlan: "Изменить план", finish: "Завершить план?", edit: "Изменить событие", event: "Новое событие", check: "Состояние сегодня", plan: "Новый план" };
-const headings = { Сегодня: "Сегодня", Дневник: "Дневник", Неделя: "Моя неделя", План: "План восстановления", Опросы: "Опросы" };
+const headings = { Сегодня: "Сегодня", Дневник: "Дневник", Аналитика: "Аналитика", План: "План восстановления", Опросы: "Опросы" };
 const active = ref<typeof pages[number]>("Сегодня");
-const routes = ["today", "diary", "week", "plan", "surveys"];
+const routes = ["today", "diary", "plan", "surveys", "week"];
 const daily = useDailyStore();
 const level = computed(() => daily.data?.progress?.level ?? 0);
 const savedSections = computed(() => daily.data?.progress?.saved);
@@ -164,7 +164,7 @@ const canWeek = computed(() => level.value >= 8);
 const available = computed(() => pages.filter(page => ({
   "Сегодня": true,
   "Дневник": canDiary.value,
-  "Неделя": canWeek.value,
+  "Аналитика": canWeek.value,
   "План": canPlan.value,
   "Опросы": level.value >= 9 || !!savedSections.value?.weekly || !!savedSections.value?.bat,
 })[page]));

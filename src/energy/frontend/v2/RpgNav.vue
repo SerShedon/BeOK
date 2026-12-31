@@ -14,7 +14,7 @@
         @click="$emit('select',page)">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path :d="icons[order.indexOf(page)]"/>
+          <path :d="icons[page]"/>
         </svg>
         {{ page }}
       </button>
@@ -25,15 +25,14 @@
 <script setup lang="ts">
 import AccountMenu from "../components/AccountMenu.vue";
 import "./expedition.css";
-type Page = "Сегодня" | "Дневник" | "Неделя" | "План" | "Опросы";
+type Page = "Сегодня" | "Дневник" | "Аналитика" | "План" | "Опросы";
 defineProps<{ pages: readonly Page[]; active: Page }>();
 defineEmits<{ select: [page: Page] }>();
-const order: Page[] = ["Сегодня","Дневник","Неделя","План","Опросы"];
-const icons = [
-  "M2 20h20M2 15h20M6 15a6 6 0 0 1 12 0M12 3v2M3 6l2 2M21 6l-2 2",
-  "M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M7 3v18m4-13h5m-5 4h4",
-  "M3 20h18M5 16v-5m5 5V4m5 12V8m5 8V6",
-  "M5 21V4m0 1q3-4 8-1t7-1v10q-3 3-7 1t-8 0",
-  "M9 4H5v17h14V4h-4M9 2h6v4H9zM8 11l2 2 5-4m-7 8h7",
-];
+const icons: Record<Page,string> = {
+  Сегодня: "M2 20h20M2 15h20M6 15a6 6 0 0 1 12 0M12 3v2M3 6l2 2M21 6l-2 2",
+  Дневник: "M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M7 3v18m4-13h5m-5 4h4",
+  Аналитика: "M3 20h18M5 16v-5m5 5V4m5 12V8m5 8V6",
+  План: "M5 21V4m0 1q3-4 8-1t7-1v10q-3 3-7 1t-8 0",
+  Опросы: "M9 4H5v17h14V4h-4M9 2h6v4H9zM8 11l2 2 5-4m-7 8h7",
+};
 </script>

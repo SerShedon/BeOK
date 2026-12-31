@@ -40,8 +40,10 @@
     <p v-if="due.length" role="status">Ждут подарки · {{ due.length }}</p>
     <div v-for="q in due" :key="q.id" class="card">
       <b>✦ {{ q.gift }}</b><small>За цель «{{ q.title }}»</small>
-      <button @click="change({action:'receive',id:q.id})">Подарил себе</button>
-      <button @click="later=q.id; reminder=tomorrow()">Напомнить позже</button>
+      <div class="gift-actions">
+        <button class="gift-claim" @click="change({action:'receive',id:q.id})">Подарил себе</button>
+        <button class="gift-secondary" @click="later=q.id; reminder=tomorrow()">Напомнить позже</button>
+      </div>
       <form v-if="later===q.id" @submit.prevent="change({action:'remind',id:q.id,reminder})">
         <label>Напомнить с<input type="date" required :min="tomorrow()" v-model="reminder"></label>
         <button>Отложить</button>
@@ -75,8 +77,10 @@
       <small v-if="q.cancelled">Отменено</small>
       <template v-else-if="q.completedAt">
         <small>Выполнено {{ date(q.completedAt) }}</small>
-        <button v-if="!q.receivedAt" @click="change({action:'receive',id:q.id})">Подарил себе</button>
-        <button class="link" @click="change({action:'undo',id:q.id})">Вернуть в работу</button>
+        <div class="gift-actions">
+          <button class="gift-claim" v-if="!q.receivedAt" @click="change({action:'receive',id:q.id})">Подарил себе</button>
+          <button class="gift-secondary" @click="change({action:'undo',id:q.id})">Вернуть в работу</button>
+        </div>
       </template>
       <template v-else>
         <small v-if="q.previousId && !byId.get(q.previousId)?.completedAt">Сначала выполните предыдущую цель</small>

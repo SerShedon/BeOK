@@ -92,3 +92,10 @@ body.rpg {
 }
 @keyframes reveal-level{0%{opacity:0;scale:.7}15%{opacity:1;scale:1.05}24%,87%{opacity:1;scale:1}100%{opacity:0}}
 @keyframes rays{from{transform:rotate(-60deg) scale(.6)}to{transform:rotate(35deg) scale(1.15)}}
+
+.personal .gift-actions {display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
+.personal .gift-actions button {padding:10px 16px;min-height:44px;border-radius:12px}
+.personal .gift-claim {background:var(--accent);color:#092729}
+.personal .gift-secondary {border:1px solid #86b8c4;color:#d8f4fa}
+.personal .gift-claim:hover {background:#baf9df}
+.personal .gift-secondary:hover {background:#254956}

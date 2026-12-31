@@ -4,7 +4,7 @@ import { button, openProfile, journalFlow } from "./helpers.mjs";
 
 test("empty week → journal → reload → delete", async ({ page }) => {
   await openProfile(page, "unlocked");
-  await button(page, "Неделя").click();
+  await button(page, "Аналитика").click();
   await expect(page.getByText("За эти семь дней записей пока нет")).toBeVisible();
   await expect(page.locator(".effect-day")).toHaveCount(7);
   await journalFlow(page);
@@ -48,7 +48,7 @@ for (const width of [375, 1280]) {
   test("weekly effects at " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 });
     await openProfile(page, "start");
-    await button(page, "Неделя").click();
+    await button(page, "Аналитика").click();
     const days = page.locator(".effect-day");
     await expect(days).toHaveCount(7);
     await expect(days.nth(1)).toContainText("+ Дальний путь");
@@ -124,10 +124,11 @@ for (const width of [375, 1280]) {
     const expand = button(page, "Читать полностью").first();
     await expand.press("Enter");
     await expect(page.getByText("Я".repeat(500), { exact: true }).first()).toBeVisible();
-    for (const section of ["Сегодня", "Дневник", "Неделя", "План", "Опросы"]) {
+    await expect(page.locator("nav button").last()).toHaveText("Аналитика");
+    for (const section of ["Сегодня", "Дневник", "План", "Опросы", "Аналитика"]) {
       await button(page, section).click();
-      await expect(page.getByRole("heading", { name: ({ "План": "План восстановления", "Неделя": "Моя неделя" })[section] ?? section, exact: true })).toBeVisible();
-      if (section === "Неделя") {
+      await expect(page.getByRole("heading", { name: ({ "План": "План восстановления" })[section] ?? section, exact: true })).toBeVisible();
+      if (section === "Аналитика") {
         const days = page.getByRole("group", { name: "Количество записей за день" }).getByRole("button");
         await expect(days).toHaveCount(7);
         await days.last().click();
@@ -261,7 +262,7 @@ test("BAT-12 mobile: resume, score and keep separate history", async ({ page }) 
 test("weekly ideas: separate ratings, retry, reload, replace and clear", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await openProfile(page, "month");
-  await button(page, "Неделя").click();
+  await button(page, "Аналитика").click();
   const primary = page.locator(".suggestion");
   const secondary = page.locator(".other-actions article").first();
   await primary.getByText("Оценить идею").click();
@@ -275,7 +276,7 @@ test("weekly ideas: separate ratings, retry, reload, replace and clear", async (
   await button(secondary, "Без изменений").click();
   await expect(secondary.getByText("Ваша оценка · Без изменений")).toBeVisible();
   await page.reload();
-  await button(page, "Неделя").click();
+  await button(page, "Аналитика").click();
   await primary.getByText("Ваша оценка · Помогло").click();
   await button(primary, "Стало хуже").click();
   await primary.getByText("Ваша оценка · Стало хуже").click();
@@ -347,7 +348,7 @@ test("journal search combines context, event and kind before pagination", async 
 
 test("weekly graph opens only the selected UTC day in the journal", async ({ page }) => {
   await openProfile(page, "month");
-  await button(page, "Неделя").click();
+  await button(page, "Аналитика").click();
   const day = page.getByRole("group", { name: "Количество записей за день" }).getByRole("button").nth(2);
   await day.click();
   const label = await day.getAttribute("aria-label");
@@ -421,7 +422,7 @@ test("edit preserves the original time and updates weekly insights", async ({ pa
   await expect(entry).toHaveCount(1);
   await expect(entry).toContainText("Отдых");
   await expect(entry.locator("time")).toHaveAttribute("datetime", when);
-  await button(page, "Неделя").click();
+  await button(page, "Аналитика").click();
   await expect(page.locator(".legend")).toContainText("Дали силы 1");
 });
 
@@ -429,7 +430,7 @@ test("weekly comparison distinguishes missing history from zero change", async (
   await page.setViewportSize({ width: 375, height: 812 });
   for (const profile of ["month", "start"]) {
     await openProfile(page, profile);
-    await button(page, "Неделя").click();
+    await button(page, "Аналитика").click();
     await page.getByText("Сравнить две недели").click();
     const table = page.getByRole("table", { name: "Количество записей за две недели" });
     if (profile === "start") {
@@ -622,6 +623,9 @@ for (const [width, profile] of [[375, "empty"], [1280, "month"]]) {
     await button(personal,"Сохранить цель · +200 XP").click();
     await button(personal,"✓ Выполнить · +200 XP").click();
     await expect(view.getByText(/Всего 220 XP/)).toBeVisible();
+    await button(personal,"Подарки (1)").click();
+    await expect(button(personal,"Подарил себе")).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(button(personal,"Вернуть в работу")).toHaveCSS("border-top-style", "solid");
     await button(personal,"Подарил себе").click();
     await button(personal,"История целей").click();
     await button(personal,"Вернуть в работу").click();
@@ -636,7 +640,7 @@ for (const [width, profile] of [[375, "empty"], [1280, "month"]]) {
     await expect(page.getByRole("dialog")).toContainText("полуночи");
     await page.keyboard.press("Escape");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    for (const [section, heading] of [["Неделя","Моя неделя"],["Опросы","Опросы"],["План","План восстановления"],["Дневник","Дневник"]]) {
+    for (const [section, heading] of [["Аналитика","Аналитика"],["Опросы","Опросы"],["План","План восстановления"],["Дневник","Дневник"]]) {
       await button(page, section).click();
       await expect(page.getByRole("heading", {name:heading, exact:true})).toBeVisible();
     }
@@ -687,7 +691,7 @@ for (const [timezoneId, midnight] of [
       await page.clock.fastForward(31000);
       await expect(page.getByText("После полуночи", { exact: true })).toBeVisible();
       await expect.poll(() => zones).toEqual([timezoneId, timezoneId]);
-      await button(page, "Неделя").click();
+      await button(page, "Аналитика").click();
       await page.getByRole("group", { name: "Количество записей за день" }).getByRole("button").last().click();
       await button(page, "Записи за этот день →").click();
       await expect(page.locator(".journal-item")).toHaveCount(1);
@@ -712,8 +716,8 @@ test("RPG keeps the survey draft and opens diary actions across sections", async
   await expect(page.getByRole("heading", { name: "План восстановления", level: 1 })).toBeVisible();
   await button(page, "Опросы").click();
   await expect(button(page, "Выгорание · BAT-12")).toBeVisible();
-  await button(page, "Неделя").click();
-  await expect(page.getByRole("heading", { name: "Моя неделя" })).toBeVisible();
+  await button(page, "Аналитика").click();
+  await expect(page.getByRole("heading", { name: "Аналитика" })).toBeVisible();
   await button(page, "Дневник").click();
   await expect(button(page, "Дневник")).toBeVisible();
 });
@@ -733,7 +737,7 @@ for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 812 });
     await page.goto("/?profile=recovery#plan");
     await expect(page.getByRole("heading", { name: "План восстановления", level: 1 })).toBeVisible();
-    for (const section of ["План", "Опросы", "Неделя", "Дневник", "Сегодня"]) {
+    for (const section of ["План", "Опросы", "Аналитика", "Дневник", "Сегодня"]) {
       const tab = button(page, section);
       await tab.click();
       await expect(tab).toHaveAttribute("aria-current", "page");
@@ -870,7 +874,7 @@ test("RPG separates weekly survey, factor map, recovery and BAT unlocks", async 
     await page.goto("/?profile=unlocked&step="+level+"#today");
     await expect(page.locator(".level strong")).toContainText("Уровень "+level+" ·");
     await expect(button(page,"Дневник")).toHaveCount(1);
-    await expect(button(page,"Неделя")).toHaveCount(level>=8?1:0);
+    await expect(button(page,"Аналитика")).toHaveCount(level>=8?1:0);
     await expect(button(page,"План")).toHaveCount(level>=11?1:0);
     await expect(button(page,"Опросы")).toHaveCount(level>=9?1:0);
     if(level<9)continue;
@@ -902,7 +906,7 @@ test("RPG keeps existing data available and separates plan steps from check-ins"
   await expect(page.getByText(/История BAT-12/)).toBeVisible();
   await button(page,"Дневник").click();
   await expect(page.locator(".journal-item").first()).toBeVisible();
-  await expect(button(page,"Неделя")).toHaveCount(0);
+  await expect(button(page,"Аналитика")).toHaveCount(0);
   for(level of [3,11,13]){
     await page.goto("/?profile=recovery&step="+level+"#plan");
     await expect(page.locator(".plan .steps")).toBeVisible();
@@ -961,7 +965,7 @@ test("templates remain separate from entries and factors open their exact source
   await expect(button(dialog,"Подставить")).toHaveCount(0);
   await button(dialog,"Сохранить событие").click();
   await expect(dialog).toBeHidden();
-  await button(page,"Неделя").click();
+  await button(page,"Аналитика").click();
   const group=page.locator(".insight-panel").first();
   await expect(group.locator(".metric-item").first()).toBeVisible();
   const expand=group.getByRole("button",{name:/Показать все/});
@@ -1123,7 +1127,7 @@ test("week shows local dates, a missing day, and explicit event mood",async({pag
   await form.getByLabel(/Как изменилось настроение/).selectOption("-2");
   await button(form,"Сохранить событие").click();
   await expect(form).toBeHidden();
-  await button(page,"Неделя").click();
+  await button(page,"Аналитика").click();
   const chart=page.locator(".trends");
   await expect(chart.locator("svg")).toHaveCount(2);
   await button(chart,"30 дней").click();

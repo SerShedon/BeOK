@@ -44,7 +44,7 @@ for (const width of [375, 1280]) {
       return route.fulfill({ json: path === "/api/energy-insights" ? insights : [] });
     });
     await openProfile(page, "month");
-    await button(page, "Неделя").click();
+    await button(page, "Аналитика").click();
     await expect(page.getByText(insights.actions[0].title)).toBeVisible();
     await page.addStyleTag({ content: ".rail nav { visibility: hidden }" });
     await expect(page.getByRole("main")).toHaveScreenshot("week-" + width + ".png");

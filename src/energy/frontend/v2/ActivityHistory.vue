@@ -15,9 +15,9 @@
         <small>{{ date(q.occurrence ?? q.due) }} · {{ status(q) }}</small>
         <small>✦ {{ q.gift }} · {{ q.reward }} XP</small>
         <small v-if="q.receivedAt">Получено {{ new Date(q.receivedAt).toLocaleDateString("ru-RU") }}</small>
-        <div v-if="q.completedAt" class="actions">
-          <button v-if="!q.receivedAt" class="link" :disabled="busy" @click="emit('change',{action:'receive',id:q.id})">Подарил себе</button>
-          <button class="link" :disabled="busy" @click="emit('change',{action:'undo',id:q.id})">Вернуть в работу</button>
+        <div v-if="q.completedAt" class="gift-actions">
+          <button class="gift-claim" v-if="!q.receivedAt" :disabled="busy" @click="emit('change',{action:'receive',id:q.id})">Подарил себе</button>
+          <button class="gift-secondary" :disabled="busy" @click="emit('change',{action:'undo',id:q.id})">Вернуть в работу</button>
         </div>
         <div v-if="q.completedAt" class="ratings" role="group" aria-label="Как повлияло дело?">
           <small>Как повлияло дело?</small>
@@ -50,7 +50,7 @@ function status(q:PersonalQuest){
 </script>
 <style scoped>
 .activity-history { margin:14px 0; overflow-wrap:anywhere; }
-.totals,.actions,.ratings{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.totals,.ratings{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .totals{margin:18px 0 10px;gap:12px 24px}
 .totals b{color:var(--accent)}
 .ratings small{flex-basis:100%;margin:8px 0 0}

@@ -19,7 +19,7 @@ export async function journalFlow(page) {
   await dialog.getByLabel("Насколько сильно?").press("End");
   await button(dialog, "Сохранить событие").click();
   await expect(dialog).toBeHidden();
-  await button(page, "Неделя").click();
+  await button(page, "Аналитика").click();
   const restorers = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Что даёт силы" }) });
   await expect(restorers.getByText(title, { exact: true })).toBeVisible();
   await page.reload();
@@ -45,6 +45,6 @@ export async function journalFlow(page) {
   await expect(dialog).toBeHidden();
   expect(deletes).toHaveLength(1);
   await expect(page.locator(".journal-item")).toHaveCount(0);
-  await button(page, "Неделя").click();
+  await button(page, "Аналитика").click();
   await expect(page.getByText("За эти семь дней записей пока нет")).toBeVisible();
 }
