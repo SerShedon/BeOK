@@ -1,22 +1,20 @@
 <template>
   <section class="personal" aria-label="Личные цели">
-    <div class="row"><h2>Мои цели</h2><button v-if="!form" class="link" @click="open()">＋ Добавить цель</button></div>
-    <button v-if="progress.level>=5 && !form" class="link" @click="openActivity">＋ Своя активность</button>
-    <form ref="goalForm" v-if="form" @submit.prevent="save">
-      <h3 v-if="activity">Активность на сегодня</h3>
-      <label>Что сделать?<input v-model.trim="form.title" maxlength="120" required pattern=".*\S.*"></label>
-      <template v-if="activity">
-        <small>Первое дело появится сегодня. Выберите хотя бы один день повтора. В эти дни дело появится после опроса.</small>
-        <RepeatDays :mask="mask" :disabled="busy" @select="mask=$event" />
-        <button type="button" class="link" :disabled="busy" @click="mask=127">Каждый день</button>
-      </template>
-      <label v-else>Срок<select v-model.number="form.period" @change="form.due=deadline(form.period)">
+    <div class="row"><h2>Мои цели</h2>
+      <button class="add-goal" aria-haspopup="dialog" @click="open()">＋ Добавить цель</button>
+    </div>
+    <dialog class="editor" ref="editor" aria-labelledby="goal-title" @cancel.prevent="closeEditor">
+    <form v-if="form" @submit.prevent="save">
+      <div class="fields">
+      <h2 id="goal-title">{{ form.id ? "Изменить цель" : "Новая цель" }}</h2>
+      <label>Что сделать?<input autofocus v-model.trim="form.title" maxlength="120" required pattern=".*\S.*"></label>
+      <label>Срок<select v-model.number="form.period" @change="form.due=deadline(form.period)">
         <template v-for="(label,i) in periods" :key="i">
           <option v-if="progress.level >= progress.periodLevels[i]! || originalPeriod===i" :value="i">{{ label }} · {{ progress.rewards[i] }} XP</option>
         </template>
       </select></label>
-      <label v-if="!activity">Сделать до<input type="date" v-model="form.due" required></label>
-      <label v-if="!form.id && !activity && predecessors.length">После какой цели?
+      <label>Сделать до<input type="date" v-model="form.due" required></label>
+      <label v-if="!form.id && predecessors.length">После какой цели?
         <select v-model="form.previousId">
           <option :value="null">Независимая цель</option>
           <option v-for="q in predecessors" :key="q.id" :value="q.id">{{ q.title }} · {{ date(q.due) }}</option>
@@ -30,29 +28,23 @@
         <small v-if="form.stepKey">Выполнение отметит видимый шаг действующего плана. Возврат цели оставит отметку в плане.</small>
       </label>
       <label>Подарок себе<input v-model.trim="form.gift" :disabled="!!form.receivedAt" maxlength="120" required pattern=".*\S.*"></label>
-      <template v-if="activity">
-        <small>За каждое выполнение · +{{ progress.rewards[0] }} XP и подарок</small>
-        <small id="schedule-hint" role="status" class="schedule-hint">{{ !mask ? "Выберите день недели выше или нажмите «Каждый день»." : "" }}</small>
-        <button class="primary-button" :aria-describedby="!mask ? 'schedule-hint' : undefined" :disabled="busy || !mask">Создать активность</button>
-      </template>
-      <button v-else class="primary-button" :disabled="busy">Сохранить цель · +{{ progress.rewards[form.period] }} XP</button>
-      <button type="button" class="link" @click="form=null">Закрыть</button>
-    </form>
-    <p v-if="due.length" role="status">Ждут подарки · {{ due.length }}</p>
-    <div v-for="q in due" :key="q.id" class="card">
-      <b>✦ {{ q.gift }}</b><small>За цель «{{ q.title }}»</small>
-      <div class="gift-actions">
-        <button class="gift-claim" @click="change({action:'receive',id:q.id})">Подарил себе</button>
-        <button class="gift-secondary" @click="later=q.id; reminder=tomorrow()">Напомнить позже</button>
+      <details v-if="canRepeat" class="schedule">
+        <summary>Повторять · {{ mask===127 ? "каждый день" : mask ? "по дням" : "нет" }}</summary>
+        <small>Первое дело — сегодня. В выбранные дни после опроса появится новая цель с тем же подарком.</small>
+        <RepeatDays :mask="mask" :disabled="busy" @select="mask=$event" />
+        <button type="button" class="every-day" :aria-pressed="mask===127" :disabled="busy" @click="mask=mask===127?0:127">Каждый день</button>
+        <button v-if="mask" type="button" class="link" @click="mask=0">Без повтора</button>
+      </details>
+      <p role="alert" v-if="editorError">{{ editorError }}</p>
       </div>
-      <form v-if="later===q.id" @submit.prevent="change({action:'remind',id:q.id,reminder})">
-        <label>Напомнить с<input type="date" required :min="tomorrow()" v-model="reminder"></label>
-        <button>Отложить</button>
-      </form>
-      <button class="link" @click="change({action:'remind',id:q.id,reminder:null})">Больше не напоминать</button>
-    </div>
+      <div class="editor-buttons">
+        <button class="primary-button" :disabled="busy">Сохранить цель · +{{ progress.rewards[form.period] }} XP</button>
+        <button type="button" class="link" :disabled="busy" @click="closeEditor">Закрыть</button>
+      </div>
+    </form>
+    </dialog>
     <div class="row tabs">
-      <button v-for="(label,i) in tabs" :key="label" :aria-pressed="tab===i" @click="tab=i">{{ label }}<span v-if="i<2"> ({{ i===0 ? active.length : gifts.length }})</span></button>
+      <button v-for="(label,i) in tabs" :key="label" :class="{waiting:i===1 && hasReminder}" :aria-description="i===1 && hasReminder ? 'Есть напоминание о подарке' : undefined" :aria-pressed="tab===i" @click="tab=i">{{ label }}<span v-if="i<2"> ({{ i===0 ? active.length : gifts.length }})</span></button>
       <button v-if="progress.level>=5" :aria-pressed="tab===3" @click="tab=3">Расписание</button>
     </div>
     <section v-if="tab===3" class="rest">
@@ -82,6 +74,15 @@
           <button class="gift-claim" v-if="!q.receivedAt" @click="change({action:'receive',id:q.id})">Подарил себе</button>
           <button class="gift-secondary" @click="change({action:'undo',id:q.id})">Вернуть в работу</button>
         </div>
+        <template v-if="!q.receivedAt">
+          <small v-if="q.reminder">Напоминание · {{ date(q.reminder) }}</small>
+          <button class="gift-secondary" @click="later=q.id; reminder=tomorrow()">Напомнить позже</button>
+          <form v-if="later===q.id" @submit.prevent="change({action:'remind',id:q.id,reminder})">
+            <label>Напомнить с<input type="date" required :min="tomorrow()" v-model="reminder"></label>
+            <button>Отложить</button>
+          </form>
+          <button v-if="q.reminder" class="link" @click="change({action:'remind',id:q.id,reminder:null})">Больше не напоминать</button>
+        </template>
       </template>
       <template v-else>
         <small v-if="q.previousId && !byId.get(q.previousId)?.completedAt">Сначала выполните предыдущую цель</small>
@@ -113,7 +114,7 @@
   </section>
 </template>
 <script setup lang="ts">
-import { computed, ref, nextTick } from "vue";
+import { computed, ref, nextTick, watch } from "vue";
 import type { Command, PersonalQuest, Progress } from "./day";
 import { useDailyStore } from "../stores/daily";
 import RepeatDays from "./RepeatDays.vue";
@@ -136,14 +137,16 @@ const restLabel=computed(()=>["Пн","Вт","Ср","Чт","Пт","Сб","Вс"]
   .filter((_,i)=>props.progress.restDays & (1<<((i+1)%7))).join(", ") || "нет");
 const periods=["День","Неделя","Месяц","Год"];
 const tabs=["Активные","Подарки","История целей"];
-const activity=ref(false), mask=ref(0);
+const mask=ref(0), editor=ref<HTMLDialogElement>(), editorError=ref("");
 const repeat=(id:string, repeatMask:number)=>change({action:"repeat",id,repeatMask});
 const tab=ref(0), later=ref(""), reminder=ref("");
 const form=ref<Pick<PersonalQuest,"title"|"period"|"due"|"gift"> & Partial<PersonalQuest> | null>(null);
+const canRepeat=computed(()=>props.progress.level>=5 && form.value?.period===0 && form.value.due===props.day && !form.value.id && !form.value.previousId);
+watch(canRepeat,allowed=>{if(!allowed) mask.value=0});
 const originalPeriod=computed(()=>props.progress.quests.find(q=>q.id===form.value?.id)?.period);
-const due=computed(()=>tab.value===0 ? props.progress.quests.filter(q=>q.completedAt&&!q.receivedAt&&q.reminder&&q.reminder<=props.day):[]);
 const active=computed(()=>props.progress.quests.filter(q=>!q.cancelled&&!q.completedAt));
 const gifts=computed(()=>props.progress.quests.filter(q=>q.completedAt&&!q.receivedAt));
+const hasReminder=computed(()=>gifts.value.some(q=>q.reminder && q.reminder<=props.day));
 const visible=computed(()=>tab.value===0 ? active.value : tab.value===1 ? gifts.value :
   tab.value===3 ? props.progress.quests.filter(q=>!q.cancelled&&q.repeatMask>0) : []);
 const confirm=ref<HTMLDialogElement>(), cancelling=ref<PersonalQuest>(), cancelError=ref("");
@@ -173,38 +176,43 @@ function deadline(period:number,offset=0){
   return d.toISOString().slice(0,10);
 }
 const tomorrow=()=>deadline(0,1);
-function open(q?:PersonalQuest){
-  activity.value=false;
-  form.value=q?{...q,stepKey:linked(q)?q.stepKey:null,planId:linked(q)?q.planId:null}:
-    {title:"",gift:"",period:0,due:props.day,stepKey:null,previousId:null};
+let opener:HTMLElement|null;
+function closeEditor(){
+  if(props.busy)return;
+  editor.value?.close();
+  form.value=null;
+  opener?.focus({preventScroll:true});
 }
-const goalForm=ref<HTMLFormElement>();
-async function startExperiment(step:string){
-  if(form.value)return;
-  open();
-  form.value!.title=step;
+async function open(q?:PersonalQuest,title=""){
+  opener=document.activeElement as HTMLElement;
+  mask.value=0;
+  editorError.value="";
+  form.value=q?{...q,stepKey:linked(q)?q.stepKey:null,planId:linked(q)?q.planId:null}:
+    {title,gift:"",period:0,due:props.day,stepKey:null,previousId:null};
   await nextTick();
-  goalForm.value?.querySelector("input")?.focus();
+  editor.value?.showModal();
+}
+function startExperiment(step:string){
+  if(!form.value) return open(undefined,step);
 }
 defineExpose({form,startExperiment});
-function openActivity(){
-  open();
-  activity.value=true;
-  mask.value=0;
-}
 async function change(cmd:Command){
   if(props.busy)return;
   const refresh=cmd.action==="complete" && cmd.id && byId.value.get(cmd.id)?.planId;
   await store.change(cmd);
-  if(store.error)return;
+  if(store.error){editorError.value=store.error;return;}
   if(refresh && recovery.plan) await recovery.refreshRecovery(props.progress.level>=13 || !!props.progress.saved?.checkIns);
   later.value="";
-  if(["create","activity","edit","undo"].includes(cmd.action)){form.value=null;tab.value=0}
+  if(["create","activity","edit","undo"].includes(cmd.action)){
+    tab.value=0;
+    await nextTick();
+    if(form.value) closeEditor();
+  }
 }
 function save(){
   const {title,gift,period,due,id,planId,stepKey,previousId}=form.value!;
   const fields={title,gift,period,due,planId,stepKey,previousId};
-  if(activity.value) return change({action:"activity",...fields,repeatMask:mask.value});
+  if(canRepeat.value && mask.value) return change({action:"activity",...fields,repeatMask:mask.value});
   return change({action:id?"edit":"create",...fields,id});
 }
 </script>
@@ -220,8 +228,22 @@ dialog .row{flex-wrap:wrap;gap:12px;margin-top:22px}
 .card p,.card>b{color:#ffde92}
 .tabs { flex-wrap:wrap; justify-content:flex-start; gap:4px; }
 .tabs:has(button:nth-child(4)) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
-.schedule-hint{color:#ffde92;font-weight:600;margin:12px 0 0}
-.schedule-hint:empty{margin:0}
+.add-goal{background:#99ebce;color:#102732;padding:11px 16px}
+.add-goal:hover{background:#baf9df}
+.schedule{margin:16px 0}
+.schedule summary{color:var(--accent);cursor:pointer}
+.every-day,.gift-secondary{border:1px solid #86b8c4;padding:10px 16px}
+.tabs button[aria-pressed=true]{color:#adf4dc;background:#1b3944;box-shadow:inset 0 -3px #83cfbb}
+.tabs .waiting{position:relative}
+.waiting::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#ffde92}
+.editor{padding:0;overflow:hidden}
+.editor form{display:flex;flex-direction:column;max-height:calc(92dvh - 2px)}
+.fields{padding:18px;overflow:auto;overscroll-behavior:contain}
+.fields label{margin:14px 0 0}
+.editor-buttons{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}
+.editor-buttons .primary-button{margin:0;flex:1}
+.schedule :deep(.repeat-days){display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.schedule :deep(.repeat-days button){min-width:0;padding:4px 0}
 small,label{display:block;margin:6px 0}
 button{padding:9px 10px;border-radius:12px;min-height:44px}
 button[aria-pressed=true]{background:#99ebce;color:#102732}

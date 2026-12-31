@@ -62,15 +62,22 @@ for (const width of [375, 1280]) {
 for (const width of [375, 1280]) {
   test("RPG survey and effects at " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 });
+    let daily, saved;
     await page.route("**/api/**", route => {
       const req = route.request();
       const path = new URL(req.url()).pathname;
       if (path === "/api/recovery-plan") return route.fulfill({ status: 204 });
+      if (path === "/api/daily-state/quests") {
+        saved = req.postDataJSON();
+        daily.progress.quests = [{...saved,id:"goal",reward:10}];
+        return route.fulfill({json:daily});
+      }
       if (path !== "/api/daily-state") return route.fulfill({ json: path === "/api/energy-insights" ? insights : [] });
       const current = req.method() === "POST" ? { ...req.postDataJSON(), revision: 1, experience: 10 } : null;
-      return route.fulfill({ json: { day: "2026-12-24", current, recentWalk: null, yesterday: false,
-        progress: { level: 15, rewards:[10,30,80,200], week:current ? 10 : 0, total: current ? 2510 : 2500, today: current ? 10 : 0, thresholds:[0,0,20,60,120,200,300,450,600,800,1000,1300,1600,2000,2500], quests:[] },
-        effects: current ? ["steps", "screen"] : [], history: [] } });
+      daily = { day: "2026-12-24", current, recentWalk: null, yesterday: false,
+        progress: { level: 15, periodLevels:[3,7,12,15], rewards:[10,30,80,200], week:current ? 10 : 0, total: current ? 2510 : 2500, today: current ? 10 : 0, thresholds:[0,0,20,60,120,200,300,450,600,800,1000,1300,1600,2000,2500], quests:[] },
+        effects: current ? ["steps", "screen"] : [], history: [] };
+      return route.fulfill({json:daily});
     });
     await page.goto("/");
     const view = page.locator(".daily");
@@ -88,11 +95,29 @@ for (const width of [375, 1280]) {
     await button(view, "Настроить квесты").click();
     await view.getByRole("checkbox", { name: "Тренировка" }).uncheck();
     await expect(view.locator(".quest-options")).toHaveScreenshot("quest-options-" + width + ".png");
-    await button(view, "＋ Своя активность").click();
+    const add = button(view, "＋ Добавить цель");
+    await add.evaluate(el=>el.scrollIntoView({block:"center"}));
+    const top = await page.evaluate(()=>scrollY);
+    await add.click();
+    await page.keyboard.press("Escape");
+    await expect(add).toBeFocused();
+    expect(await page.evaluate(()=>scrollY)).toBe(top);
+    await add.click();
+    await view.locator(".schedule summary").click();
     await view.getByLabel("Что сделать?").fill("Играть на гитаре");
     await button(view, "Вт").click();
     await button(view, "Чт").click();
     await view.getByLabel("Подарок себе").fill("Любимый фильм");
-    await expect(view.locator(".personal")).toHaveScreenshot("activity-" + width + ".png");
+    await expect(view.getByRole("dialog")).toHaveScreenshot("activity-" + width + ".png");
+    await button(view, "Сохранить цель · +10 XP").click();
+    await expect(add).toBeFocused();
+    expect(await page.evaluate(()=>scrollY)).toBe(top);
+    expect(saved).toMatchObject({action:"activity",repeatMask:20});
+    await add.click();
+    await view.getByLabel("Что сделать?").fill("Прогулка");
+    await view.getByLabel("Подарок себе").fill("Чай");
+    await button(view, "Сохранить цель · +10 XP").click();
+    await expect(add).toBeFocused();
+    expect(saved.action).toBe("create");
   });
 }

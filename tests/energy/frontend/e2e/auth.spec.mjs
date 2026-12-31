@@ -26,6 +26,7 @@ test("Keycloak login, protected journal and reload", async ({ page }) => {
     if(weekly) await view.getByLabel("Срок").selectOption("1");
     await button(view,"Сохранить цель · +"+xp+" XP").click();
     await button(view,"✓ Выполнить · +"+xp+" XP").click();
+    await button(view,"Подарки (1)").click();
     await button(view,"Подарил себе").click();
     await expect(button(view,"Подарил себе")).toHaveCount(0);
   }
