@@ -793,12 +793,12 @@ test("personal activity persists with a schedule after collecting a gift", async
   await page.setViewportSize({ width: 1280, height: 812 });
   await page.reload();
   await button(panel, "Расписание").click();
-  await expect(button(panel, "Вс")).toHaveAttribute("aria-pressed", "false");
-  await expect(button(panel, "Пн")).toHaveAttribute("aria-pressed", "true");
+  await expect(button(panel.locator("article"), "Вс")).toHaveAttribute("aria-pressed", "false");
+  await expect(button(panel.locator("article"), "Пн")).toHaveAttribute("aria-pressed", "true");
   await button(panel, "Отключить повтор").click();
   await expect(panel.getByText(/Повторов пока нет/)).toBeVisible();
   await button(panel, "История целей").click();
-  await expect(panel.getByText("Играть на гитаре")).toBeVisible();
+  await expect(panel.locator(".entry").getByText("Играть на гитаре")).toBeVisible();
   await expect(panel.getByText(/Получено/)).toBeVisible();
 });
 
@@ -830,7 +830,7 @@ test("RPG weekly goal survives conflicting tabs and deferred gifts", async ({ pa
   await button(panel,"Отложить").click();
   await expect(button(panel,"Подарил себе")).toHaveCount(0);
   await page.reload();
-  await button(panel,"Подарки").click();
+  await button(panel,"Подарки (1)").click();
   await expect(panel.getByText("✦ Вечер кино")).toBeVisible();
   await button(panel,"Подарил себе").click();
   await expect(panel.getByText("Нет ожидающих подарков.")).toBeVisible();
@@ -1007,11 +1007,11 @@ test("chain, linked recovery step, weekly rest and personal feedback",async({pag
   await button(card("Второй урок"),finish).click();
   await expect(card("Второй урок")).toHaveCount(0);
   await button(panel,"Расписание").click();
-  await panel.locator(".rest summary").click();
+  await expect(panel.locator(".rest h3")).toBeVisible();
   await button(panel.locator(".rest"),"Сб").click();
-  await expect(panel.locator(".rest summary")).toContainText("Сб");
+  await expect(panel.locator(".rest h3")).toContainText("Сб");
   await button(panel,"История целей").click();
-  await panel.getByText("История активностей").click();
+  await expect(panel.locator(".activity-history select")).toBeVisible();
   const row=panel.locator(".entry").filter({hasText:"Первый урок"});
   await button(row,"Помогло").click();
   await expect(button(row,"Помогло")).toHaveAttribute("aria-pressed","true");
@@ -1020,9 +1020,9 @@ test("chain, linked recovery step, weekly rest and personal feedback",async({pag
   await page.reload();
   await button(page,"Сегодня").click();
   await button(panel,"Расписание").click();
-  await expect(panel.locator(".rest summary")).toContainText("Сб");
+  await expect(panel.locator(".rest h3")).toContainText("Сб");
   await button(panel,"История целей").click();
-  await panel.getByText("История активностей").click();
+  await expect(panel.locator(".activity-history select")).toBeVisible();
   await expect(button(row,"Помогло")).toHaveAttribute("aria-pressed","true");
 });
 
@@ -1058,4 +1058,83 @@ test("direction is voluntary, private until save, and transfers only the step",a
   await button(section,"Удалить размышление").click();
   await button(section,"Подтвердить удаление").click();
   await expect(section.getByText("Сохранённых записей пока нет.")).toBeVisible();
+});
+test("goal cancellation requires confirmation and counts reflect actual state", async({page})=>{
+  await prepareDay(page,"unlocked");
+  const panel=page.locator(".personal");
+  const title="Урок для друга";
+  await button(panel,"＋ Добавить цель").click();
+  await panel.getByLabel("Что сделать?").fill(title);
+  await panel.getByLabel("Подарок себе").fill("Книга");
+  await button(panel,"Сохранить цель · +10 XP").click();
+  await expect(button(panel,"Активные (1)")).toBeVisible();
+  await expect(button(panel,"Подарки (0)")).toBeVisible();
+  const cancel=button(panel,"Отменить цель");
+  const dialog=panel.getByRole("dialog");
+  const requests=[];
+  page.on("request",r=>{if(r.url().includes("/daily-state/quests"))requests.push(r.postDataJSON());});
+  await cancel.click();
+  await expect(dialog).toContainText(title);
+  await expect(button(dialog,"Оставить цель")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(cancel).toBeFocused();
+  await cancel.click();
+  await button(dialog,"Оставить цель").click();
+  expect(requests).toHaveLength(0);
+  await cancel.click();
+  await button(dialog,"Подтвердить отмену").click();
+  await expect(dialog).toBeHidden();
+  await expect(button(panel,"Активные (0)")).toBeVisible();
+  expect(requests.map(x=>x.action)).toEqual(["cancel"]);
+  await button(panel,"История целей").click();
+  await expect(panel.locator(".entry").getByText(title,{exact:true})).toHaveCount(1);
+  await expect(panel.locator(".entry")).toContainText("Отменено");
+  const totals=await panel.locator(".totals").boundingBox();
+  const field=await panel.locator(".activity-history select").boundingBox();
+  expect(totals.y-field.y-field.height).toBeGreaterThanOrEqual(12);
+});
+
+for(const width of [320,375,946,1280]){
+  test("journal spacing and select padding at "+width,async({page})=>{
+    await page.setViewportSize({width,height:729});
+    await openProfile(page,"month");
+    await button(page,"Дневник").click();
+    const add=button(page,"＋ Добавить событие");
+    const filter=page.getByLabel("Влияние на энергию");
+    await expect(filter).toBeVisible();
+    expect(await filter.evaluate(el=>parseFloat(getComputedStyle(el).paddingRight))).toBeGreaterThanOrEqual(36);
+    expect(await add.evaluate(el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().right<=innerWidth)).toBe(true);
+    await add.click();
+    const form=page.getByRole("dialog");
+    const save=await button(form,"Сохранить событие").boundingBox();
+    const template=await button(form,"Сохранить как шаблон").boundingBox();
+    expect(Math.max(template.y-save.y-save.height,template.x-save.x-save.width)).toBeGreaterThanOrEqual(10);
+    expect(await form.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  });
+}
+
+test("week shows local dates, a missing day, and explicit event mood",async({page})=>{
+  await openProfile(page,"month");
+  await button(page,"Дневник").click();
+  await button(page,"＋ Добавить событие").click();
+  const form=page.getByRole("dialog");
+  await form.getByLabel("Что произошло").fill("Трудный звонок");
+  await form.getByLabel("Контекст").fill("Утром");
+  await form.getByLabel(/Как изменилось настроение/).selectOption("-2");
+  await button(form,"Сохранить событие").click();
+  await expect(form).toBeHidden();
+  await button(page,"Неделя").click();
+  const chart=page.locator(".trends");
+  await expect(chart.locator("svg")).toHaveCount(2);
+  await button(chart,"30 дней").click();
+  await chart.locator("summary").click();
+  await expect(chart.locator("tbody tr")).toHaveCount(30);
+  await expect(chart.locator("tbody tr").nth(17).locator("td")).toHaveText(["—","—"]);
+  await expect(chart.locator("path").first()).toHaveAttribute("d",/M.+M/);
+  await button(chart,"7 дней").click();
+  await expect(chart.locator("tbody tr")).toHaveCount(7);
+  const mood=page.locator(".highlights .group").filter({hasText:"портит настроение"});
+  await mood.getByRole("button",{name:/Трудный звонок/}).click();
+  await expect(page.locator(".journal-item")).toHaveCount(1);
+  await expect(page.locator(".journal-item")).toContainText("Настроение -2");
 });

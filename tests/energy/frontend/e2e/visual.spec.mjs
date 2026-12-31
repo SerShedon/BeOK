@@ -8,6 +8,12 @@ const insights = {
   days: [[1, 0], [0, 1], [0, 0], [1, 2], [0, 0], [1, 0], [0, 1]]
     .map(([drainerCount, restorerCount], i) => ({ date: "2026-12-" + (18 + i), drainerCount, restorerCount })),
   summary: { drainerCount: 3, restorerCount: 4, averageImpact: 4.3 },
+  leaders: {
+    strongestLoss:[{type:"Встречи подряд",average:4,count:3,eventIds:["d1","d2","d3"]}],
+    mostFrequentLoss:[{type:"Встречи подряд",average:4,count:3,eventIds:["d1","d2","d3"]}],
+    strongestGain:[{type:"Прогулка",average:4.5,count:4,eventIds:walk.eventIds}],
+    moodLoss:[], moodGain:[{type:"Прогулка",average:1.5,count:2,eventIds:["w1","w2"]}]
+  },
   comparison: {
     previousPeriod: { startAt: "2026-12-11T00:00:00Z", endAt: "2026-12-17T23:59:59Z" },
     previousDrainerCount: 2, previousRestorerCount: 5, drainerChange: 1, restorerChange: -1,
@@ -34,7 +40,7 @@ for (const width of [375, 1280]) {
     await page.route("**/api/**", route => {
       const path = new URL(route.request().url()).pathname;
       if (path === "/api/recovery-plan") return route.fulfill({ status: 204 });
-      if (path === "/api/daily-state") return route.fulfill({ json: { current: null, history: [], effects: [], progress:{level:15,total:2500,today:0,week:0,quests:[],thresholds:[0,0,20,60,120,200,300,450,600,800,1000,1300,1600,2000,2500]} } });
+      if (path === "/api/daily-state") return route.fulfill({ json: { day:"2026-12-24",current: {mood:4,energy:3,steps:null,goal:7000,sleep:null,screen:null,experience:0}, history: insights.days.slice(0,-1).map(({date},i)=>({day:date,mood:[2,3,4,null,5,3][i],energy:[4,3,3,5,2,4][i],steps:null,screen:null,sleep:null})), effects: [], progress:{level:15,rewards:[10,30,80,200],total:2500,today:0,week:0,quests:[],thresholds:[0,0,20,60,120,200,300,450,600,800,1000,1300,1600,2000,2500]} } });
       return route.fulfill({ json: path === "/api/energy-insights" ? insights : [] });
     });
     await openProfile(page, "month");
