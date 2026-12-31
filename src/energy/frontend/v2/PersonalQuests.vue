@@ -6,7 +6,7 @@
       <h3 v-if="activity">Активность на сегодня</h3>
       <label>Что сделать?<input v-model.trim="form.title" maxlength="120" required pattern=".*\S.*"></label>
       <template v-if="activity">
-        <small>Первое дело появится сегодня. Выберите дни следующих повторов после опроса. Остальные дни — отдых.</small>
+        <small>Первое дело появится сегодня. Выберите хотя бы один день повтора. В эти дни дело появится после опроса.</small>
         <RepeatDays :mask="mask" :disabled="busy" @select="mask=$event" />
         <button type="button" class="link" :disabled="busy" @click="mask=127">Каждый день</button>
       </template>
@@ -32,7 +32,8 @@
       <label>Подарок себе<input v-model.trim="form.gift" :disabled="!!form.receivedAt" maxlength="120" required pattern=".*\S.*"></label>
       <template v-if="activity">
         <small>За каждое выполнение · +{{ progress.rewards[0] }} XP и подарок</small>
-        <button class="primary-button" :disabled="busy || !mask">Создать активность</button>
+        <small id="schedule-hint" role="status" class="schedule-hint">{{ !mask ? "Выберите день недели выше или нажмите «Каждый день»." : "" }}</small>
+        <button class="primary-button" :aria-describedby="!mask ? 'schedule-hint' : undefined" :disabled="busy || !mask">Создать активность</button>
       </template>
       <button v-else class="primary-button" :disabled="busy">Сохранить цель · +{{ progress.rewards[form.period] }} XP</button>
       <button type="button" class="link" @click="form=null">Закрыть</button>
@@ -219,6 +220,8 @@ dialog .row{flex-wrap:wrap;gap:12px;margin-top:22px}
 .card p,.card>b{color:#ffde92}
 .tabs { flex-wrap:wrap; justify-content:flex-start; gap:4px; }
 .tabs:has(button:nth-child(4)) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.schedule-hint{color:#ffde92;font-weight:600;margin:12px 0 0}
+.schedule-hint:empty{margin:0}
 small,label{display:block;margin:6px 0}
 button{padding:9px 10px;border-radius:12px;min-height:44px}
 button[aria-pressed=true]{background:#99ebce;color:#102732}

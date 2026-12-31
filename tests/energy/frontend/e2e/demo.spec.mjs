@@ -784,7 +784,15 @@ test("personal activity persists with a schedule after collecting a gift", async
   await panel.getByLabel("Что сделать?").fill("Играть на гитаре");
   await panel.getByLabel("Подарок себе").fill("Любимый фильм");
   await expect(button(panel, "Создать активность")).toBeDisabled();
+  const hint = panel.getByText("Выберите день недели выше или нажмите «Каждый день».");
+  await expect(hint).toBeVisible();
+  await button(panel, "Пн").click();
+  await expect(hint).toBeHidden();
+  await expect(button(panel, "Создать активность")).toBeEnabled();
+  await button(panel, "Пн").click();
+  await expect(hint).toBeVisible();
   await button(panel, "Каждый день").click();
+  await expect(hint).toBeHidden();
   await button(panel, "Вс").click();
   await expect(button(panel, "Вс")).toHaveAttribute("aria-pressed", "false");
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
