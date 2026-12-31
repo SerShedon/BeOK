@@ -16,6 +16,7 @@ public sealed record CreateEnergyEventRequest
         Effort = effort;
     }
 
+    public int? MoodImpact { get; init; }
     public string? TimeZoneId { get; init; }
 
     public string Kind { get; }

@@ -1,5 +1,9 @@
 namespace BeOk.Energy.Api.Contracts.Insights;
 
+public sealed record FactorLeader(string Type, int Count, double Average, Guid[] EventIds);
+public sealed record WeeklyLeaders(FactorLeader[] StrongestLoss, FactorLeader[] MostFrequentLoss,
+    FactorLeader[] StrongestGain, FactorLeader[] MoodLoss, FactorLeader[] MoodGain);
+
 public sealed record EnergyInsightsResponse
 {
     public EnergyInsightsResponse(
@@ -21,6 +25,8 @@ public sealed record EnergyInsightsResponse
         Actions = actions;
         Comparison = comparison;
     }
+
+    public WeeklyLeaders? Leaders { get; init; }
 
     /// <summary>Reporting window in UTC.</summary>
     public PeriodResponse Period { get; }

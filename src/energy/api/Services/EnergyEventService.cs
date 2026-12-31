@@ -54,6 +54,7 @@ public sealed class EnergyEventService : IEnergyEventService
             Type = request.Type.Trim(),
             Context = request.Context.Trim(),
             Impact = request.Impact,
+            MoodImpact = request.MoodImpact,
             Effort = request.Effort,
             CreatedAt = DateTimeOffset.UtcNow,
         };
@@ -85,6 +86,7 @@ public sealed class EnergyEventService : IEnergyEventService
         entity.Type = request.Type.Trim();
         entity.Context = request.Context.Trim();
         entity.Impact = request.Impact;
+        entity.MoodImpact = request.MoodImpact;
         entity.Effort = request.Effort;
         try
         {

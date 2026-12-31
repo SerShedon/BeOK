@@ -90,7 +90,40 @@ public sealed class EnergyInsightsService : IEnergyInsightsService
                 action.Difficulty,
                 keys[index],
                 ratings.GetValueOrDefault(keys[index]))).ToList(),
-            comparison);
+            comparison)
+        {
+            Leaders = BuildLeaders(events, drainers, restorers)
+        };
+    }
+
+    private static WeeklyLeaders BuildLeaders(IReadOnlyList<EnergyEvent> events,
+        IReadOnlyList<EnergyTypeAggregate> drainers, IReadOnlyList<EnergyTypeAggregate> restorers)
+    {
+        static FactorLeader Energy(EnergyTypeAggregate group) =>
+            new(group.Type, group.Count, group.AverageImpact, group.EventIds);
+
+        static FactorLeader[] Top(IEnumerable<FactorLeader> values, Func<FactorLeader, double> score)
+        {
+            var rows = values.ToArray();
+            if (rows.Length == 0)
+            {
+                return [];
+            }
+
+            var best = rows.Max(score);
+            return rows.Where(x => score(x) == best).OrderByDescending(x => x.Count)
+                .ThenBy(x => x.Type, StringComparer.Ordinal).ToArray();
+        }
+
+        var mood = events.Where(x => x.MoodImpact.HasValue)
+            .GroupBy(x => x.Type.Trim().ToLowerInvariant())
+            .Select(g => new FactorLeader(g.First().Type.Trim(), g.Count(),
+                g.Average(x => x.MoodImpact!.Value), g.Select(x => x.Id).ToArray())).ToArray();
+        return new(Top(drainers.Select(Energy), x => x.Average),
+            Top(drainers.Select(Energy), x => x.Count),
+            Top(restorers.Select(Energy), x => x.Average),
+            Top(mood.Where(x => x.Average < 0), x => -x.Average),
+            Top(mood.Where(x => x.Average > 0), x => x.Average));
     }
 
     private static EnergyTypeAggregateResponse ToResponse(EnergyTypeAggregate aggregate)

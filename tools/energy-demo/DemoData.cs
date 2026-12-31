@@ -48,6 +48,29 @@ internal static class DemoData
 
             if (profile == "month")
             {
+                int[] mood = [3, 4, 5, 4, 2, 3, 2, 4, 3, 5];
+                int[] energy = [4, 2, 3, 5, 3, 4, 2, 3, 3, 4, 5];
+                for (var offset = 1; offset < 30; offset++)
+                {
+                    if (offset == 12)
+                    {
+                        continue;
+                    }
+
+                    var at = now.AddDays(-offset);
+                    var state = new DailyState
+                    {
+                        OwnerId = owner,
+                        Day = DateOnly.FromDateTime(at.UtcDateTime),
+                        Zone = "UTC",
+                        UpdatedAt = at,
+                        Revision = 1,
+                        Goal = 7000
+                    };
+                    state.UpdateRatings(mood[offset % mood.Length], energy[offset % energy.Length], at);
+                    db.Add(state);
+                }
+
                 db.AddRange(
                     new Bat12Assessment { OwnerId = owner, CreatedAt = now.AddDays(-28), Answers = [4, 4, 4, 3, 3, 3, 2, 2, 2, 3, 3, 3] },
                     new Bat12Assessment { OwnerId = owner, CreatedAt = now.AddDays(-14), Answers = [3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2] },
@@ -81,6 +104,7 @@ internal static class DemoData
                         Type = extreme ? new string('Я', 500) : names[(day + slot) % names.Length],
                         Context = extreme ? new string('Д', 500) : slot % 2 == 0 ? "После обеда" : "Между встречами",
                         Impact = extreme ? 1 : restores || profile == "busy" ? 5 : 3,
+                        MoodImpact = profile == "month" ? restores ? 1 + slot % 2 : -1 - slot % 2 : null,
                         Effort = restores ? 1 + day % 3 : null,
                         CreatedAt = now.AddDays(-day).AddMinutes(-slot * 35),
                     });

@@ -105,6 +105,7 @@ public sealed class BeOkDbContext(DbContextOptions<BeOkDbContext> options) : DbC
         var entity = modelBuilder.Entity<EnergyEvent>();
         entity.ToTable("energy_events", table =>
         {
+            table.HasCheckConstraint("ck_energy_events_mood", "\"MoodImpact\" BETWEEN -2 AND 2");
             table.HasCheckConstraint("ck_energy_events_kind", "\"Kind\" IN (1, 2)");
             table.HasCheckConstraint("ck_energy_events_impact", "\"Impact\" BETWEEN 1 AND 5");
             table.HasCheckConstraint("ck_energy_events_effort", "\"Effort\" IS NULL OR \"Effort\" BETWEEN 1 AND 5");

@@ -26,6 +26,11 @@ public static class EnergyEventValidation
             errors["context"] = [$"Контекст обязателен и должен содержать не более {MaxTextLength} символов."];
         }
 
+        if (request.MoodImpact is < -2 or > 2)
+        {
+            errors["moodImpact"] = ["Изменение настроения должно быть от −2 до +2."];
+        }
+
         if (request.Impact is < 1 or > 5)
         {
             errors["impact"] = ["Влияние должно быть числом от 1 до 5."];

@@ -8,6 +8,27 @@ namespace BeOk.Energy.Api.Tests;
 [Collection(PostgresApiCollection.Name)]
 public sealed class ActivityToolsTests(PostgresApiFixture fixture)
 {
+    [Fact]
+    public async Task Mood_impact_is_optional_validated_and_editable()
+    {
+        await fixture.ResetAsync();
+        var api = fixture.Client;
+        const string path = "/api/energy-events";
+        var input = new { kind = "drainer", type = "A", context = "B", impact = 3, moodImpact = (int?)-2, timeZoneId = "UTC" };
+        (await api.PostAsJsonAsync(path, input with { moodImpact = 3 })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var response = await api.PostAsJsonAsync(path, input);
+        response.EnsureSuccessStatusCode();
+        var created = await response.Content.ReadFromJsonAsync<JsonElement>();
+        created.GetProperty("moodImpact").GetInt32().Should().Be(-2);
+        var url = path + "/" + created.GetProperty("id").GetGuid();
+        foreach (var score in new int?[] { 2, 0, null })
+        {
+            (await api.PostAsJsonAsync(url, input with { moodImpact = score })).EnsureSuccessStatusCode();
+            var saved = (await api.GetFromJsonAsync<JsonElement>(path))[0];
+            saved.GetProperty("moodImpact").Deserialize<int?>().Should().Be(score);
+        }
+    }
+
     [Theory]
     [InlineData("/api/reflections")]
     [InlineData("/api/event-templates")]

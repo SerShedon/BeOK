@@ -227,6 +227,9 @@ namespace BeOk.Energy.Api.Data.Migrations
                     b.Property<short>("Kind")
                         .HasColumnType("smallint");
 
+                    b.Property<int?>("MoodImpact")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uuid");
 
@@ -253,6 +256,8 @@ namespace BeOk.Energy.Api.Data.Migrations
                             t.HasCheckConstraint("ck_energy_events_impact", "\"Impact\" BETWEEN 1 AND 5");
 
                             t.HasCheckConstraint("ck_energy_events_kind", "\"Kind\" IN (1, 2)");
+
+                            t.HasCheckConstraint("ck_energy_events_mood", "\"MoodImpact\" BETWEEN -2 AND 2");
                         });
                 });
 

@@ -90,6 +90,7 @@ public sealed class EnergyEvent
     /// Gets or sets the perceived impact on energy, from 1 to 5.
     /// </summary>
     public int Impact { get; set; }
+    public int? MoodImpact { get; set; }
 
     /// <summary>
     /// Gets or sets the effort required for a restorative event, from 1 to 5.

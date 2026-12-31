@@ -11,6 +11,29 @@ public sealed class EnergyInsightsServiceTests
     private static readonly DateTimeOffset Reference = new(2026, 11, 24, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
+    public async Task Weekly_leaders_separate_frequency_from_strength_and_skip_missing_mood()
+    {
+        await using var db = CreateDbContext();
+        var meeting = CreateEvent(EnergyEventKind.Drainer, "Встречи", 2, Reference);
+        meeting.MoodImpact = -2;
+        var trip = CreateEvent(EnergyEventKind.Drainer, "Дорога", 5, Reference);
+        trip.MoodImpact = 0;
+        var walk = CreateEvent(EnergyEventKind.Restorer, "Прогулка", 4, Reference);
+        walk.MoodImpact = 2;
+        db.AddRange(meeting, trip, walk, CreateEvent(EnergyEventKind.Drainer, "встречи", 3, Reference),
+            CreateEvent(EnergyEventKind.Restorer, "Чтение", 4, Reference));
+        await db.SaveChangesAsync();
+        var service = new EnergyInsightsService(db, new FixedCurrentUser(OwnerId));
+        var leaders = (await service.GetAsync(Reference, default)).Leaders!;
+        leaders.StrongestLoss.Single().Type.Should().Be("Дорога");
+        leaders.MostFrequentLoss.Single().Count.Should().Be(2);
+        leaders.StrongestGain.Should().HaveCount(2);
+        leaders.MoodLoss.Single().Average.Should().Be(-2);
+        leaders.MoodLoss.Single().EventIds.Should().Equal(meeting.Id);
+        leaders.MoodGain.Single().EventIds.Should().Equal(walk.Id);
+    }
+
+    [Fact]
     public async Task Factor_sources_match_the_group_owner_kind_and_week()
     {
         await using var db = CreateDbContext();

@@ -22,6 +22,7 @@ public sealed record EnergyEventResponse
         CreatedAt = createdAt;
     }
 
+    public int? MoodImpact { get; init; }
     public Guid Id { get; }
 
     /// <summary>Stable lower-case API value for the event kind.</summary>
@@ -49,5 +50,6 @@ public sealed record EnergyEventResponse
         entity.Context,
         entity.Impact,
         entity.Effort,
-        entity.CreatedAt);
+        entity.CreatedAt)
+    { MoodImpact = entity.MoodImpact };
 }
